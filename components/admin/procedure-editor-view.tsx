@@ -32,6 +32,12 @@ import { NotionBlockList } from "@/app/[locale]/admin/library/new/notion-block-l
 
 import { cn } from "@/lib/utils";
 
+import {
+  Modal,
+  ModalHeader,
+  ModalBody,
+  ModalFooter,
+} from "@/components/ui/modal";
 import type { ProcedureBlock } from "@/lib/types";
 
 import {
@@ -98,6 +104,8 @@ export function ProcedureEditorView({
     setAudience,
     protection,
     setProtection,
+    showInListing,
+    setShowInListing,
     previewOpen,
     setPreviewOpen,
     dirty,
@@ -187,6 +195,28 @@ export function ProcedureEditorView({
     save,
     published,
   } = model;
+
+  const [republishModalOpen, setRepublishModalOpen] = React.useState(false);
+  const [createNewVersion, setCreateNewVersion] = React.useState(true);
+  const [changeSummary, setChangeSummary] = React.useState("");
+  const [bumpLinkedCourses, setBumpLinkedCourses] = React.useState(false);
+
+  const handlePublishClick = () => {
+    if (isEdit && published) {
+      setRepublishModalOpen(true);
+    } else {
+      save("published");
+    }
+  };
+
+  const handleConfirmRepublish = () => {
+    setRepublishModalOpen(false);
+    save("published", {
+      createNewVersion,
+      changeSummary: changeSummary.trim() || undefined,
+      bumpLinkedCourses,
+    });
+  };
   return (
     <div>
       <div className="mx-auto max-w-page">
@@ -484,6 +514,29 @@ export function ProcedureEditorView({
                     emptyText={t("stationsEmpty")}
                   />
                 </div>
+
+                <div className="mt-5 border-t border-[var(--color-line)] pt-4">
+                  <label className="flex items-start gap-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={showInListing}
+                      onChange={(e) => edit(setShowInListing)(e.target.checked)}
+                      className="mt-1 h-4 w-4 rounded border-[var(--color-line-2)] text-[var(--color-brand)] focus:ring-[var(--color-brand-tint)]"
+                    />
+                    <div>
+                      <span className="text-sm font-semibold text-[var(--color-ink)]">
+                        {isEs
+                          ? "Mostrar en el directorio general de procedimientos"
+                          : "Show in general procedure directory"}
+                      </span>
+                      <p className="text-xs text-[var(--color-ink-3)] leading-relaxed mt-1">
+                        {isEs
+                          ? "Si desmarcas esta opción, el procedimiento solo será visible cuando el empleado complete el capítulo del curso al que esté vinculado."
+                          : "If unchecked, this procedure will remain hidden from the standard directory until the employee completes the course chapter where it is taught."}
+                      </p>
+                    </div>
+                  </label>
+                </div>
               </section>
             ) : null}
 
@@ -604,7 +657,7 @@ export function ProcedureEditorView({
                 type="button"
                 variant="surface"
                 disabled={pending || translating}
-                onClick={() => save("published")}
+                onClick={handlePublishClick}
                 size="sm"
                 className="text-xs sm:text-sm h-8 sm:h-9"
               >
@@ -627,7 +680,7 @@ export function ProcedureEditorView({
               <Button
                 type="button"
                 disabled={pending || translating}
-                onClick={() => save("published")}
+                onClick={handlePublishClick}
                 size="sm"
                 className="text-xs sm:text-sm h-8 sm:h-9"
               >
@@ -841,6 +894,141 @@ export function ProcedureEditorView({
           })()}
         </div>
       </Drawer>
+
+      {/* Republish Confirmation Modal */}
+      <Modal
+        open={republishModalOpen}
+        onClose={() => setRepublishModalOpen(false)}
+        size="lg"
+      >
+        <ModalHeader
+          title={
+            isEs
+              ? "Publicar cambios del procedimiento"
+              : "Publish Procedure Updates"
+          }
+          description={
+            isEs
+              ? "Este procedimiento ya está publicado. Elige cómo deseas guardar estos cambios."
+              : "This procedure is already published. Choose how you would like to apply these changes."
+          }
+          onClose={() => setRepublishModalOpen(false)}
+          closeLabel={isEs ? "Cerrar" : "Close"}
+        />
+        <ModalBody className="space-y-4">
+          <div className="flex flex-col gap-3 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface-2)] p-4 text-xs">
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                type="radio"
+                name="versionChoice"
+                checked={createNewVersion}
+                onChange={() => setCreateNewVersion(true)}
+                className="mt-1 text-[var(--color-brand)] focus:ring-[var(--color-brand-tint)]"
+              />
+              <div className="space-y-1">
+                <span className="font-semibold text-sm text-[var(--color-ink)]">
+                  {isEs
+                    ? "Crear nueva versión (v" +
+                      ((model.initial?.version || 1) + 1) +
+                      ") (Recomendado)"
+                    : "Create New Version (v" +
+                      ((model.initial?.version || 1) + 1) +
+                      ") (Recommended)"}
+                </span>
+                <p className="text-[var(--color-ink-3)] text-xs leading-relaxed">
+                  {isEs
+                    ? "Archiva la versión anterior en el historial de auditoría y publica la nueva versión con nota de cambios."
+                    : "Keeps the previous version in audit history and increments the version with a changelog note."}
+                </p>
+              </div>
+            </label>
+
+            <label className="flex items-start gap-3 cursor-pointer pt-3 border-t border-[var(--color-line)]">
+              <input
+                type="radio"
+                name="versionChoice"
+                checked={!createNewVersion}
+                onChange={() => setCreateNewVersion(false)}
+                className="mt-1 text-[var(--color-brand)] focus:ring-[var(--color-brand-tint)]"
+              />
+              <div className="space-y-1">
+                <span className="font-semibold text-sm text-[var(--color-ink)]">
+                  {isEs
+                    ? "Sobrescribir versión actual (Corrección menor)"
+                    : "Overwrite current version (Minor fix)"}
+                </span>
+                <p className="text-[var(--color-ink-3)] text-xs leading-relaxed">
+                  {isEs
+                    ? "Ideal para corregir erratas o texto sin generar un nuevo número de versión."
+                    : "Ideal for fixing typos or minor wording without creating a new version number."}
+                </p>
+              </div>
+            </label>
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold text-[var(--color-ink)]">
+              {isEs
+                ? "¿Qué cambió en esta versión? (Nota para el personal)"
+                : "What changed in this version? (Staff Changelog Note)"}
+            </label>
+            <input
+              type="text"
+              value={changeSummary}
+              onChange={(e) => setChangeSummary(e.target.value)}
+              placeholder={
+                isEs
+                  ? "Ej: Se actualizó la temperatura del aceite en el paso 3..."
+                  : "e.g. Updated oil cooking temperature in step 3..."
+              }
+              className="w-full rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-ink)] focus:outline-none focus:ring-1 focus:ring-[var(--color-brand)]"
+            />
+          </div>
+
+          {createNewVersion && (
+            <div className="pt-3 border-t border-[var(--color-line)]">
+              <label className="flex items-start gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={bumpLinkedCourses}
+                  onChange={(e) => setBumpLinkedCourses(e.target.checked)}
+                  className="mt-1 h-4 w-4 rounded border-[var(--color-line-2)] text-[var(--color-brand)] focus:ring-[var(--color-brand-tint)]"
+                />
+                <div className="space-y-1">
+                  <span className="font-semibold text-sm text-[var(--color-ink)] block">
+                    {isEs
+                      ? "¿Publicar también nueva versión de los cursos vinculados?"
+                      : "Also release a new version of linked course(s)?"}
+                  </span>
+                  <p className="text-[var(--color-ink-3)] text-xs leading-relaxed">
+                    {isEs
+                      ? "Si este procedimiento está incluido en cursos de capacitación, genera automáticamente una nueva versión para esos cursos."
+                      : "If this procedure is used in any training courses, automatically releases an updated version for those courses too."}
+                  </p>
+                </div>
+              </label>
+            </div>
+          )}
+        </ModalBody>
+        <ModalFooter>
+          <Button
+            type="button"
+            variant="neutral"
+            size="sm"
+            onClick={() => setRepublishModalOpen(false)}
+          >
+            {isEs ? "Cancelar" : "Cancel"}
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            onClick={handleConfirmRepublish}
+          >
+            {isEs ? "Guardar y Publicar" : "Save & Publish"}
+          </Button>
+        </ModalFooter>
+      </Modal>
     </div>
   );
 }

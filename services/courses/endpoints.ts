@@ -13,5 +13,6 @@ export const COURSES_ENDPOINTS = {
   UNASSIGN: (id: string) => `/api/v1/courses/${id}/unassign`,
   ASSIGNMENTS: (id: string) => `/api/v1/courses/${id}/assignments`,
   PROGRESS: "/api/v1/courses/admin/progress",
+  VERSIONS: (id: string) => `/api/v1/courses/${id}/versions`,
   DELETE: (id: string) => `/api/v1/courses/${id}`,
 } as const;

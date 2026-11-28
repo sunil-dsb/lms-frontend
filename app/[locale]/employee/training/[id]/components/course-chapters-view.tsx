@@ -137,6 +137,23 @@ export function CourseChaptersView({
             showProgress={showProgress}
           />
 
+          {/* Version Changelog Notice Banner */}
+          {data.changeSummary && (
+            <div className="rounded-xl border border-blue-200 bg-blue-50/80 p-4 text-blue-900 shadow-xs">
+              <div className="flex items-center gap-2 font-semibold text-sm">
+                <span>📌</span>
+                <span>
+                  {locale === "es"
+                    ? `Actualización (Versión ${data.version || 2}):`
+                    : `Version Update (Version ${data.version || 2}):`}
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-blue-800 leading-relaxed">
+                {data.changeSummary}
+              </p>
+            </div>
+          )}
+
           {/* Course Chapters Cards List */}
           <section aria-label="Course chapters" className="pt-2">
             <ul className="flex flex-col gap-4">

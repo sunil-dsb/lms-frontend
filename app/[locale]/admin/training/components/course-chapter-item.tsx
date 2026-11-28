@@ -18,6 +18,7 @@ interface CourseChapterItemProps {
   isEs: boolean;
   proceduresMap: Map<string, Procedure>;
   fetchedProcedures: Record<string, Procedure>;
+  courseUpdatedAt?: string;
   isReordering: boolean;
   isDeleting: boolean;
   onSelect: (chapter: EditorChapter) => void;
@@ -33,6 +34,7 @@ export function CourseChapterItem({
   isEs,
   proceduresMap,
   fetchedProcedures,
+  courseUpdatedAt,
   isReordering,
   isDeleting,
   onSelect,
@@ -84,6 +86,23 @@ export function CourseChapterItem({
   const contentBlocksCount =
     chapter.blocks?.filter((b) => b.kind !== "linked_procedures").length ?? 0;
 
+  let hasUpdatedProcedure = false;
+  let updatedProcedureVersion = 1;
+
+  if (courseUpdatedAt) {
+    const courseTime = new Date(courseUpdatedAt).getTime();
+    for (const lp of linkedProcedures) {
+      const sop = proceduresMap.get(lp.id) || fetchedProcedures[lp.id];
+      if (sop && (sop.version || 1) > 1 && sop.updatedAt) {
+        if (new Date(sop.updatedAt).getTime() > courseTime) {
+          hasUpdatedProcedure = true;
+          updatedProcedureVersion = sop.version || 2;
+          break;
+        }
+      }
+    }
+  }
+
   return (
     <li
       onClick={() => onSelect(chapter)}
@@ -118,6 +137,12 @@ export function CourseChapterItem({
                         isEs ? "procedimientos vinculados" : "linked procedures"
                       }`}
                 </span>
+                {hasUpdatedProcedure && (
+                  <span className="rounded px-2 py-1 text-xs font-semibold leading-none bg-[var(--color-warn-tint)] text-[var(--color-warn-ink)] border border-[var(--color-warn)]">
+                    v{updatedProcedureVersion}{" "}
+                    {isEs ? "actualizado" : "updated"}
+                  </span>
+                )}
               </span>
             )}
 

@@ -13,7 +13,9 @@ import type { StationFilterOptions } from "./types";
 
 export const STATIONS_QUERY_KEY = ["stations"] as const;
 
-export function useStations(options: StationFilterOptions = {}) {
+export function useStations(
+  options: StationFilterOptions & { enabled?: boolean } = {},
+) {
   return useQuery({
     queryKey: [
       ...STATIONS_QUERY_KEY,
@@ -23,5 +25,7 @@ export function useStations(options: StationFilterOptions = {}) {
       },
     ],
     queryFn: () => fetchStations(options).then((r) => r.stations),
+    staleTime: 5 * 60 * 1000,
+    enabled: options.enabled ?? true,
   });
 }

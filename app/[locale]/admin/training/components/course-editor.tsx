@@ -15,6 +15,13 @@ import {
 import { isUuid } from "@/services/courses/api";
 import type { BilingualValue } from "@/components/ui/bilingual-input";
 import { toast } from "@/components/ui/toast";
+import {
+  Modal,
+  ModalHeader,
+  ModalBody,
+  ModalFooter,
+} from "@/components/ui/modal";
+import { Button } from "@/components/ui/button";
 import { ChapterContentEditor } from "./chapter-content-editor";
 import { CourseDetailsStep } from "./course-details-step";
 import { CourseChaptersStep } from "./course-chapters-step";
@@ -153,6 +160,10 @@ export function CourseEditor({
   const [fetchedProcedures, setFetchedProcedures] = React.useState<
     Record<string, Procedure>
   >({});
+  const [republishModalOpen, setRepublishModalOpen] = React.useState(false);
+  const [createNewVersion, setCreateNewVersion] = React.useState(true);
+  const [changeSummary, setChangeSummary] = React.useState("");
+  const [reassignCompleted, setReassignCompleted] = React.useState(false);
 
   // Merge availableSops and fetched procedures into a lookup map
   const proceduresMap = React.useMemo(() => {
@@ -329,6 +340,9 @@ export function CourseEditor({
   // Save the entire course (persisting to server)
   const handleSaveCourse = async (options?: {
     redirectAfter?: boolean;
+    createNewVersion?: boolean;
+    changeSummary?: string;
+    reassignCompleted?: boolean;
   }): Promise<string | null> => {
     const valErr = validateCourseForm({
       scope: "all",
@@ -397,7 +411,15 @@ export function CourseEditor({
         purposeEs: effectivePurposeEs,
         linkedSops,
         chapters,
-      });
+        ...(options?.createNewVersion ? { createNewVersion: true } : {}),
+        ...(options?.changeSummary
+          ? {
+              changeSummaryEn: options.changeSummary,
+              changeSummaryEs: options.changeSummary,
+            }
+          : {}),
+        ...(options?.reassignCompleted ? { reassignCompleted: true } : {}),
+      } as any);
 
       if (savedCourse?.id) {
         setCourseId(savedCourse.id);
@@ -460,6 +482,27 @@ export function CourseEditor({
     if (finalId) {
       router.push(`/${locale}/admin/training/${finalId}`);
     }
+  };
+
+  const handleTriggerSave = async (opts?: {
+    redirectAfter?: boolean;
+  }): Promise<string | null> => {
+    if (isEditMode && initialCourse?.status === "published") {
+      setRepublishModalOpen(true);
+      return null;
+    } else {
+      return handleSaveCourse(opts);
+    }
+  };
+
+  const handleConfirmRepublish = () => {
+    setRepublishModalOpen(false);
+    handleSaveCourse({
+      redirectAfter: true,
+      createNewVersion,
+      changeSummary: changeSummary.trim() || undefined,
+      reassignCompleted,
+    });
   };
 
   const handleRemoveChapter = async (id: string) => {
@@ -609,42 +652,172 @@ export function CourseEditor({
      STEP 2: CHAPTERS VIEW (Matching Screenshot 2 - No draft/publish buttons)
      ========================================================================= */
   return (
-    <CourseChaptersStep
-      locale={locale}
-      isEs={isEs}
-      courseId={courseId}
-      propCourseId={propCourseId}
-      initialCourseId={initialCourse?.id}
-      courseTitle={courseTitle}
-      coursePurpose={coursePurpose}
-      chapters={chapters}
-      proceduresMap={proceduresMap}
-      fetchedProcedures={fetchedProcedures}
-      isDirty={isDirty}
-      isSaving={isSaving}
-      saveSuccess={saveSuccess}
-      isReordering={reorderChaptersMutation.isPending}
-      isDeleting={deleteChapterMutation.isPending}
-      onSaveDetails={handleSaveDetails}
-      handlePreviewCourse={handlePreviewCourse}
-      handleSaveCourse={handleSaveCourse}
-      handleMoveChapter={handleMoveChapter}
-      handleRemoveChapter={handleRemoveChapter}
-      onAddChapter={() => {
-        setEditingChapter(null);
-        setChapterInitialStep("content");
-        setStep("chapter-editor");
-      }}
-      onSelectChapter={(ch) => {
-        setEditingChapter(ch);
-        setChapterInitialStep("content");
-        setStep("chapter-editor");
-      }}
-      onEditChapterQuiz={(ch) => {
-        setEditingChapter(ch);
-        setChapterInitialStep("quiz");
-        setStep("chapter-editor");
-      }}
-    />
+    <>
+      <CourseChaptersStep
+        locale={locale}
+        isEs={isEs}
+        courseId={courseId}
+        propCourseId={propCourseId}
+        initialCourseId={initialCourse?.id}
+        initialCourse={initialCourse}
+        courseTitle={courseTitle}
+        coursePurpose={coursePurpose}
+        chapters={chapters}
+        proceduresMap={proceduresMap}
+        fetchedProcedures={fetchedProcedures}
+        isDirty={isDirty}
+        isSaving={isSaving}
+        saveSuccess={saveSuccess}
+        isReordering={reorderChaptersMutation.isPending}
+        isDeleting={deleteChapterMutation.isPending}
+        onSaveDetails={handleSaveDetails}
+        handlePreviewCourse={handlePreviewCourse}
+        handleSaveCourse={handleTriggerSave}
+        handleMoveChapter={handleMoveChapter}
+        handleRemoveChapter={handleRemoveChapter}
+        onAddChapter={() => {
+          setEditingChapter(null);
+          setChapterInitialStep("content");
+          setStep("chapter-editor");
+        }}
+        onSelectChapter={(ch) => {
+          setEditingChapter(ch);
+          setChapterInitialStep("content");
+          setStep("chapter-editor");
+        }}
+        onEditChapterQuiz={(ch) => {
+          setEditingChapter(ch);
+          setChapterInitialStep("quiz");
+          setStep("chapter-editor");
+        }}
+      />
+
+      {/* Course Republish Confirmation Modal */}
+      <Modal
+        open={republishModalOpen}
+        onClose={() => setRepublishModalOpen(false)}
+        size="lg"
+      >
+        <ModalHeader
+          title={isEs ? "Publicar cambios del curso" : "Publish Course Updates"}
+          description={
+            isEs
+              ? "Este curso ya está publicado. Elige cómo deseas guardar estos cambios."
+              : "This course is already published. Choose how you would like to apply these changes."
+          }
+          onClose={() => setRepublishModalOpen(false)}
+          closeLabel={isEs ? "Cerrar" : "Close"}
+        />
+        <ModalBody className="space-y-4">
+          <div className="flex flex-col gap-3 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface-2)] p-4 text-xs">
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                type="radio"
+                name="courseVersionChoice"
+                checked={createNewVersion}
+                onChange={() => setCreateNewVersion(true)}
+                className="mt-1 text-[var(--color-brand)] focus:ring-[var(--color-brand-tint)]"
+              />
+              <div className="space-y-1">
+                <span className="font-semibold text-sm text-[var(--color-ink)]">
+                  {isEs
+                    ? `Crear nueva versión (v${(initialCourse?.version || 1) + 1})`
+                    : `Create New Version (v${(initialCourse?.version || 1) + 1})`}
+                </span>
+                <p className="text-[var(--color-ink-3)] text-xs leading-relaxed">
+                  {isEs
+                    ? "Archiva la versión anterior en el historial y publica la nueva versión con nota de cambios."
+                    : "Preserves the previous version in history and increments version with a changelog note."}
+                </p>
+              </div>
+            </label>
+
+            <label className="flex items-start gap-3 cursor-pointer pt-3 border-t border-[var(--color-line)]">
+              <input
+                type="radio"
+                name="courseVersionChoice"
+                checked={!createNewVersion}
+                onChange={() => setCreateNewVersion(false)}
+                className="mt-1 text-[var(--color-brand)] focus:ring-[var(--color-brand-tint)]"
+              />
+              <div className="space-y-1">
+                <span className="font-semibold text-sm text-[var(--color-ink)]">
+                  {isEs
+                    ? "Sobrescribir versión actual (Corrección menor)"
+                    : "Overwrite current version (Minor fix)"}
+                </span>
+                <p className="text-[var(--color-ink-3)] text-xs leading-relaxed">
+                  {isEs
+                    ? "Ideal para corregir erratas sin generar un nuevo número de versión."
+                    : "Ideal for fixing typos or minor details without creating a new version."}
+                </p>
+              </div>
+            </label>
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold text-[var(--color-ink)]">
+              {isEs
+                ? "¿Qué cambió en esta versión? (Nota para el personal)"
+                : "What changed in this version? (Staff Changelog Note)"}
+            </label>
+            <input
+              type="text"
+              value={changeSummary}
+              onChange={(e) => setChangeSummary(e.target.value)}
+              placeholder={
+                isEs
+                  ? "Ej: Se actualizó el procedimiento de preparación en el capítulo 2..."
+                  : "e.g. Updated preparation steps in chapter 2..."
+              }
+              className="w-full rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-ink)] focus:outline-none focus:ring-1 focus:ring-[var(--color-brand)]"
+            />
+          </div>
+
+          {createNewVersion && (
+            <div className="pt-3 border-t border-[var(--color-line)]">
+              <label className="flex items-start gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={reassignCompleted}
+                  onChange={(e) => setReassignCompleted(e.target.checked)}
+                  className="mt-1 h-4 w-4 rounded border-[var(--color-line-2)] text-[var(--color-brand)] focus:ring-[var(--color-brand-tint)]"
+                />
+                <div className="space-y-1">
+                  <span className="font-semibold text-sm text-[var(--color-ink)]">
+                    {isEs
+                      ? "Requerir a los empleados que ya completaron el curso que lo retomen"
+                      : "Require employees who completed this course to retake it"}
+                  </span>
+                  <p className="text-[var(--color-ink-3)] text-xs leading-relaxed">
+                    {isEs
+                      ? "Si se marca, el estado de los empleados completados cambiará a 'Pendiente de retoma'."
+                      : "If checked, completed employees will have their completion reset and need to retake the updated course."}
+                  </p>
+                </div>
+              </label>
+            </div>
+          )}
+        </ModalBody>
+        <ModalFooter>
+          <Button
+            type="button"
+            variant="neutral"
+            size="sm"
+            onClick={() => setRepublishModalOpen(false)}
+          >
+            {isEs ? "Cancelar" : "Cancel"}
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            onClick={handleConfirmRepublish}
+          >
+            {isEs ? "Guardar y Publicar" : "Save & Publish"}
+          </Button>
+        </ModalFooter>
+      </Modal>
+    </>
   );
 }

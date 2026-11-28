@@ -18,5 +18,6 @@ export function useLocations() {
   return useQuery({
     queryKey: LOCATIONS_QUERY_KEY,
     queryFn: () => fetchLocations(),
+    staleTime: 5 * 60 * 1000,
   });
 }

@@ -22,7 +22,7 @@ import {
   BilingualInput,
   type BilingualValue,
 } from "@/components/ui/bilingual-input";
-import type { Procedure } from "@/lib/types";
+import type { Procedure, ProcedureBlock } from "@/lib/types";
 import type { EditorChapter } from "./course-editor";
 import { CourseChapterItem } from "./course-chapter-item";
 import { CourseAssignmentModal } from "./course-assignment-modal";
@@ -35,6 +35,7 @@ interface CourseChaptersStepProps {
   courseId?: string;
   propCourseId?: string;
   initialCourseId?: string;
+  initialCourse?: Procedure | null;
   courseTitle: BilingualValue;
   coursePurpose: BilingualValue;
   chapters: EditorChapter[];
@@ -66,6 +67,7 @@ export function CourseChaptersStep({
   courseId,
   propCourseId,
   initialCourseId,
+  initialCourse,
   courseTitle,
   coursePurpose,
   chapters,
@@ -107,6 +109,58 @@ export function CourseChaptersStep({
     coursePurpose.en ||
     coursePurpose.es ||
     "";
+
+  // Check if any chapter has a linked procedure whose version > 1 and was updated after the course
+  const updatedProceduresAlerts = React.useMemo(() => {
+    if (!initialCourse?.updatedAt) return [];
+    const courseTime = new Date(initialCourse.updatedAt).getTime();
+    const alerts: {
+      chapterNumber: number;
+      chapterTitle: string;
+      procedureTitle: string;
+      procedureVersion: number;
+    }[] = [];
+
+    chapters.forEach((ch, idx) => {
+      const procIds = [
+        ...(ch.procedureId ? [ch.procedureId] : []),
+        ...(ch.blocks ?? [])
+          .filter(
+            (b): b is Extract<ProcedureBlock, { kind: "linked_procedures" }> =>
+              b.kind === "linked_procedures" && Array.isArray(b.procedureIds),
+          )
+          .flatMap((b) => b.procedureIds || []),
+      ];
+
+      const seen = new Set<string>();
+      procIds.forEach((pid) => {
+        if (!pid || seen.has(pid)) return;
+        seen.add(pid);
+        const sop = proceduresMap.get(pid) || fetchedProcedures[pid];
+        if (sop && (sop.version || 1) > 1 && sop.updatedAt) {
+          if (new Date(sop.updatedAt).getTime() > courseTime) {
+            const title = isEs
+              ? sop.titleEs || sop.titleEn
+              : sop.titleEn || sop.titleEs;
+            alerts.push({
+              chapterNumber: idx + 1,
+              chapterTitle: ch.title,
+              procedureTitle: title || (isEs ? "Procedimiento" : "Procedure"),
+              procedureVersion: sop.version || 2,
+            });
+          }
+        }
+      });
+    });
+
+    return alerts;
+  }, [
+    chapters,
+    initialCourse?.updatedAt,
+    proceduresMap,
+    fetchedProcedures,
+    isEs,
+  ]);
 
   const [chapterToDelete, setChapterToDelete] = React.useState<{
     id: string;
@@ -392,6 +446,27 @@ export function CourseChaptersStep({
           </div>
         )}
 
+        {/* Subtle Alert if any linked procedure was updated to a newer version */}
+        {updatedProceduresAlerts.length > 0 && (
+          <div className="rounded-xl border border-[var(--color-warn)] bg-[var(--color-warn-tint)] p-4 text-xs text-[var(--color-warn-ink)] flex items-start gap-3 shadow-xs">
+            <LuTriangleAlert className="size-5 shrink-0 text-[var(--color-warn)] mt-1" />
+            <div className="space-y-1 min-w-0 flex-1">
+              <span className="font-semibold text-sm text-[var(--color-ink)] block">
+                {isEs
+                  ? "Procedimientos vinculados actualizados"
+                  : "Linked procedures updated"}
+              </span>
+              {updatedProceduresAlerts.map((alert, i) => (
+                <p key={i} className="leading-relaxed">
+                  {isEs
+                    ? `El procedimiento vinculado del Capítulo ${alert.chapterNumber} ("${alert.procedureTitle}") se actualizó a v${alert.procedureVersion}. Publica una nueva versión del curso si es necesario.`
+                    : `Chapter ${alert.chapterNumber}'s linked procedure "${alert.procedureTitle}" was updated to v${alert.procedureVersion}. Publish a new course version if needed.`}
+                </p>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Chapters Container matching Screenshot 2 */}
         <div
           id="course-chapters-container"
@@ -445,6 +520,7 @@ export function CourseChaptersStep({
                     isEs={isEs}
                     proceduresMap={proceduresMap}
                     fetchedProcedures={fetchedProcedures}
+                    courseUpdatedAt={initialCourse?.updatedAt}
                     isReordering={isReordering}
                     isDeleting={isDeleting}
                     onSelect={onSelectChapter}

@@ -10,6 +10,7 @@ import {
   LuArrowLeft,
   LuCircleCheck,
   LuPencil,
+  LuLoader,
   LuSparkles,
   LuTrash2,
 } from "react-icons/lu";
@@ -27,7 +28,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   PROCEDURES_QUERY_KEY,
   ASSIGNED_PROCEDURES_QUERY_KEY,
+  useProcedureVersions,
 } from "@/services/library/hooks";
+import { VersionSelector } from "@/components/admin/version-selector";
 import type { Employee, Procedure, ProcedureStatus } from "@/lib/types";
 import { canManageProcedures } from "@/lib/rbac";
 import { Button } from "@/components/ui/button";
@@ -56,6 +59,10 @@ export function AdminProcedureView({
   const [proc, setProc] = React.useState<Procedure>(initial);
   const [error, setError] = React.useState<string | null>(null);
   const [promoModalOpen, setPromoModalOpen] = React.useState(false);
+  const [isNavigatingToEdit, setIsNavigatingToEdit] = React.useState(false);
+
+  const { data: versions = [], isLoading: isLoadingVersions } =
+    useProcedureVersions(proc?.rootProcedureId || proc?.id);
 
   const handleSavePromo = async (data: PromoData) => {
     if (!proc) return;
@@ -235,6 +242,30 @@ export function AdminProcedureView({
           >
             {t("eyebrow")}
           </Link>
+
+          <VersionSelector
+            currentId={proc.id}
+            currentVersion={proc.version || 1}
+            isCurrentArchived={Boolean(
+              proc.isArchived || proc.status === "archived",
+            )}
+            versions={versions}
+            isLoading={isLoadingVersions}
+            locale={locale}
+            onSelectVersion={(targetId) => {
+              const target = versions.find((v) => v.id === targetId);
+              if (target) {
+                setProc(target);
+                if (typeof window !== "undefined") {
+                  window.history.replaceState(
+                    null,
+                    "",
+                    `/${locale}/admin/library/${target.slug || target.id}`,
+                  );
+                }
+              }
+            }}
+          />
         </div>
         <div className="flex items-center gap-2 sm:gap-3 flex-wrap justify-end">
           {cookBlockId ? (
@@ -246,22 +277,38 @@ export function AdminProcedureView({
           ) : null}
           {canManage ? (
             <div className="flex items-center gap-2 sm:gap-2 shrink-0">
-              <Button
-                variant="secondary"
-                icon={LuPencil}
-                onClick={() => {
-                  window.scrollTo({
-                    top: 0,
-                    left: 0,
-                    behavior: "instant" as ScrollBehavior,
-                  });
-                  router.push(
-                    `/${locale}/admin/library/${proc.slug || proc.id}/edit`,
-                  );
-                }}
-              >
-                <span className="hidden sm:inline">{t("actionsEdit")}</span>
-              </Button>
+              {proc.isArchived ? (
+                <span className="rounded px-3 py-1 text-xs font-semibold bg-[var(--color-panel-2)] text-[var(--color-ink-3)]">
+                  {locale === "es"
+                    ? "Versión archivada (solo lectura)"
+                    : "Archived version (read-only)"}
+                </span>
+              ) : (
+                <Button
+                  variant="secondary"
+                  icon={isNavigatingToEdit ? LuLoader : LuPencil}
+                  disabled={isNavigatingToEdit}
+                  onClick={() => {
+                    setIsNavigatingToEdit(true);
+                    window.scrollTo({
+                      top: 0,
+                      left: 0,
+                      behavior: "instant" as ScrollBehavior,
+                    });
+                    router.push(
+                      `/${locale}/admin/library/${proc.slug || proc.id}/edit`,
+                    );
+                  }}
+                >
+                  <span className="hidden sm:inline">
+                    {isNavigatingToEdit
+                      ? locale === "es"
+                        ? "Cargando..."
+                        : "Loading..."
+                      : t("actionsEdit")}
+                  </span>
+                </Button>
+              )}
               <RowActions
                 triggerLabel={tRow("rowActionsLabel")}
                 items={actionItems}

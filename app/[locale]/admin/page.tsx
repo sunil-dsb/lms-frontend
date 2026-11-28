@@ -108,12 +108,14 @@ export default async function AdminHomePage({
       trainingProgress,
       recentCourses,
     ] = await Promise.all([
-      fetchAllVisibleEmployees(cookieHeader).then((visibleEmployees) => ({
-        employees: visibleEmployees,
-      })),
-      listProcedures({}, cookieHeader),
-      listRoles(cookieHeader),
-      listStations(locationId, cookieHeader),
+      fetchAllVisibleEmployees(cookieHeader)
+        .then((visibleEmployees) => ({
+          employees: visibleEmployees,
+        }))
+        .catch(() => ({ employees: [] })),
+      listProcedures({}, cookieHeader).catch(() => ({ procedures: [] })),
+      listRoles(cookieHeader).catch(() => ({ roles: [] })),
+      listStations(locationId, cookieHeader).catch(() => ({ stations: [] })),
       // The training card + stat share the admin/progress payload (with a
       // local catch so a backend blip empties the card instead of 500ing).
       fetchTrainingProgress(cookieHeader, { includeAssignments: true })

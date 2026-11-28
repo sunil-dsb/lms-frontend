@@ -638,6 +638,14 @@ export interface Procedure {
   isPromo?: boolean;
   /** Expiration timestamp for the promo status. After this time, reverts to regular procedure. */
   promoExpiresAt?: string | null;
+  /** Whether the procedure should appear in the general employee browse directory */
+  showInListing?: boolean;
+  /** Changelog description for new versions */
+  changeSummaryEn?: string | null;
+  changeSummaryEs?: string | null;
+  createNewVersion?: boolean;
+  bumpLinkedCourses?: boolean;
+  rootProcedureId?: string | null;
   /** Employees selected in the promo editor. Persisted via `assignUsers`. */
   promoEmployeeIds?: string[] | null;
   /** Start timestamp of the promo run window. Before this instant the dish
@@ -722,6 +730,14 @@ export interface CreateProcedureInput {
   isPromo?: boolean;
   /** Expiration timestamp for the promo status. After this time, reverts to regular procedure. */
   promoExpiresAt?: string | null;
+  /** Whether the procedure should appear in the general employee browse directory */
+  showInListing?: boolean;
+  /** Changelog description for new versions */
+  changeSummaryEn?: string | null;
+  changeSummaryEs?: string | null;
+  createNewVersion?: boolean;
+  bumpLinkedCourses?: boolean;
+  rootProcedureId?: string | null;
   /** Employee IDs selected for this promo; the API persists them in assignUsers. */
   promoEmployeeIds?: string[];
   /** Start timestamp of the promo run window. Before this instant the dish

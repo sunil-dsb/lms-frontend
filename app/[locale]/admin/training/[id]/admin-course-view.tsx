@@ -17,7 +17,7 @@ import {
   calculateChapterEstimatedMinutes,
   type ChapterDefinition,
 } from "@/lib/course-chapters-data";
-import { useCourse } from "@/services/courses/hooks";
+import { useCourse, useCourseVersions } from "@/services/courses/hooks";
 import { useChapter } from "@/services/chapters/hooks";
 import { CourseDetailSkeleton } from "@/components/admin/training-courses-skeleton";
 import { CourseChaptersView } from "@/app/[locale]/employee/training/[id]/components/course-chapters-view";
@@ -25,7 +25,9 @@ import { ChapterLearnView } from "@/app/[locale]/employee/training/[id]/componen
 import { ChapterQuizView } from "@/app/[locale]/employee/training/[id]/components/chapter-quiz-view";
 import { useMe } from "@/services/auth/hooks";
 import { canManageCourses } from "@/lib/rbac";
+import type { BackendCourse } from "@/services/courses/types";
 import { CourseAssignmentModal } from "../components/course-assignment-modal";
+import { VersionSelector } from "@/components/admin/version-selector";
 
 interface AdminCourseViewProps {
   locale: string;
@@ -34,6 +36,7 @@ interface AdminCourseViewProps {
   chapterNumber?: number | null;
   mode?: string | null;
   linkedProcedure?: Procedure | null;
+  initialRole?: string;
 }
 
 function isQuestionAuthored(q: any): boolean {
@@ -67,6 +70,7 @@ export function AdminCourseView({
   chapterNumber,
   mode,
   linkedProcedure,
+  initialRole,
 }: AdminCourseViewProps): React.ReactElement {
   const isEs = locale === "es";
 
@@ -90,30 +94,37 @@ export function AdminCourseView({
   >(null);
   const [mounted, setMounted] = React.useState(false);
   const [isAssignModalOpen, setIsAssignModalOpen] = React.useState(false);
+  const [selectedCourse, setSelectedCourse] =
+    React.useState<BackendCourse | null>(null);
+
+  const { data: versions = [], isLoading: isLoadingVersions } =
+    useCourseVersions(apiCourse?.rootCourseId || courseId);
 
   React.useEffect(() => {
     setMounted(true);
   }, []);
 
+  const activeCourseData = selectedCourse ?? apiCourse;
+
   React.useEffect(() => {
-    if (apiCourse) {
+    if (activeCourseData) {
       const proc = {
-        id: apiCourse.id,
-        slug: apiCourse.id,
-        titleEn: apiCourse.titleEn,
-        titleEs: apiCourse.titleEs,
-        purposeEn: apiCourse.purposeEn,
-        purposeEs: apiCourse.purposeEs,
-        status: apiCourse.status as any,
-        createdAt: apiCourse.createdAt,
-        updatedAt: apiCourse.updatedAt,
+        id: activeCourseData.id,
+        slug: activeCourseData.id,
+        titleEn: activeCourseData.titleEn,
+        titleEs: activeCourseData.titleEs,
+        purposeEn: activeCourseData.purposeEn,
+        purposeEs: activeCourseData.purposeEs,
+        status: activeCourseData.status as any,
+        createdAt: activeCourseData.createdAt,
+        updatedAt: activeCourseData.updatedAt,
         attachedToTraining: true,
-        chapterCount: apiCourse.chapters?.length ?? 0,
+        chapterCount: activeCourseData.chapters?.length ?? 0,
       } as unknown as Procedure;
       setCourse(proc);
 
-      if (apiCourse.chapters && apiCourse.chapters.length > 0) {
-        const chapterDefs: ChapterDefinition[] = apiCourse.chapters.map(
+      if (activeCourseData.chapters && activeCourseData.chapters.length > 0) {
+        const chapterDefs: ChapterDefinition[] = activeCourseData.chapters.map(
           (ch) => ({
             id: ch.id,
             number: ch.number,
@@ -129,10 +140,10 @@ export function AdminCourseView({
             estimatedMinutes: calculateChapterEstimatedMinutes(ch),
           }),
         );
-        registerCourseChapters(apiCourse.id, chapterDefs);
+        registerCourseChapters(activeCourseData.id, chapterDefs);
       }
     }
-  }, [apiCourse]);
+  }, [activeCourseData]);
 
   React.useEffect(() => {
     if (chapterNumber && mode === "quiz") {
@@ -239,7 +250,8 @@ export function AdminCourseView({
   const backHref = `/${locale}/admin/training`;
 
   const { employee: me } = useMe();
-  const canManage = canManageCourses(me?.role);
+  const effectiveRole = me?.role || initialRole;
+  const canManage = canManageCourses(effectiveRole);
 
   // Default chapters view data (all chapters unlocked for admin inspection)
   const chaptersViewData = React.useMemo(() => {
@@ -518,6 +530,22 @@ export function AdminCourseView({
         isAdmin={true}
         extraHeaderActions={
           <div className="flex items-center gap-2">
+            <VersionSelector
+              currentId={activeCourseData?.id || courseId}
+              currentVersion={activeCourseData?.version || 1}
+              isCurrentArchived={Boolean(
+                activeCourseData?.status === "archived",
+              )}
+              versions={versions}
+              isLoading={isLoadingVersions}
+              locale={locale}
+              onSelectVersion={(targetId) => {
+                const target = versions.find((v) => v.id === targetId);
+                if (target) {
+                  setSelectedCourse(target);
+                }
+              }}
+            />
             <Button
               size="sm"
               variant="surface"

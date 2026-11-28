@@ -20,6 +20,8 @@ import {
   unassignCourse,
   fetchAssignableEmployees,
   fetchCourseAssignments,
+  checkAssignmentReadiness,
+  type AssignmentWarning,
 } from "@/lib/api/training";
 import { useMe } from "@/services/auth/hooks";
 import { canManageCourses } from "@/lib/rbac";
@@ -119,6 +121,11 @@ export function CourseAssignmentModal({
   const [unassigningEmployeeId, setUnassigningEmployeeId] = React.useState<
     string | null
   >(null);
+  const [stationWarnings, setStationWarnings] = React.useState<
+    AssignmentWarning[]
+  >([]);
+  const [confirmStationMismatch, setConfirmStationMismatch] =
+    React.useState(false);
   const [confirmUnassignPerson, setConfirmUnassignPerson] = React.useState<{
     employeeId: string;
     name: string;
@@ -540,6 +547,23 @@ export function CourseAssignmentModal({
       return;
     }
 
+    // Check station readiness before assignment if not already acknowledged
+    if (!confirmStationMismatch && targetIds.length > 0) {
+      setIsSubmitting(true);
+      try {
+        const readiness = await checkAssignmentReadiness(course.id, targetIds);
+        if (readiness.hasMismatches && readiness.warnings.length > 0) {
+          setStationWarnings(readiness.warnings);
+          setConfirmStationMismatch(true);
+          setIsSubmitting(false);
+          return;
+        }
+      } catch (err) {
+        console.error("Readiness check error:", err);
+      }
+      setIsSubmitting(false);
+    }
+
     setIsSubmitting(true);
     try {
       const response = await assignCourse({
@@ -734,6 +758,30 @@ export function CourseAssignmentModal({
             setConfirmUnassignPerson(null);
           }
         }}
+      />
+
+      <ConfirmModal
+        open={confirmStationMismatch}
+        title={isEs ? "Aviso de estación requerida" : "Station Access Warning"}
+        description={
+          isEs
+            ? `Se detectó que ${stationWarnings.length} asignación(es) involucran procedimientos vinculados a estaciones que los empleados no tienen asignadas actualmente. ¿Deseas continuar y otorgarles acceso a nivel de curso?`
+            : `${stationWarnings.length} assigned employee(s) do not currently belong to the station required by procedures in this course. Do you want to proceed and grant them training-level access?`
+        }
+        confirmLabel={isEs ? "Continuar y Asignar" : "Proceed & Assign"}
+        cancelLabel={isEs ? "Cancelar" : "Cancel"}
+        isLoading={isSubmitting}
+        onConfirm={async () => {
+          setConfirmStationMismatch(false);
+          const targetIds: string[] =
+            scope === "everyone"
+              ? employees.map((e) => e.id)
+              : scope === "station"
+                ? mainScopeEmployeeIds
+                : Array.from(selectedPeopleIds);
+          await executeAssignment(targetIds);
+        }}
+        onClose={() => setConfirmStationMismatch(false)}
       />
     </>
   );

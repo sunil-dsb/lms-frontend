@@ -45,6 +45,9 @@ export interface CourseChaptersViewData {
   totalChaptersCount: number;
   estimatedMinutesLeft?: number;
   totalEstimatedMinutes?: number;
+  version?: number;
+  changeSummary?: string | null;
+  needsRetake?: boolean;
 }
 
 /**

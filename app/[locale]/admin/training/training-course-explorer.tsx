@@ -447,6 +447,13 @@ export function TrainingCourseExplorer({
                         </StatusPill>
                       )}
 
+                      {/* Version Pill */}
+                      {row.course.version && row.course.version > 1 ? (
+                        <StatusPill tone="info">
+                          v{row.course.version}
+                        </StatusPill>
+                      ) : null}
+
                       {/* Quiz Pill */}
                       {hasQuiz ? null : (
                         <StatusPill tone="warn">{t("noQuiz")}</StatusPill>

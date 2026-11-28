@@ -24,6 +24,10 @@ export interface BackendCourse {
   purposeEn: string;
   purposeEs: string;
   status: TrainingCourseStatus;
+  version?: number;
+  rootCourseId?: string | null;
+  changeSummaryEn?: string | null;
+  changeSummaryEs?: string | null;
   assignUsers?: string[] | null;
   stationIds?: string[] | null;
   locationIds?: string[] | null;
@@ -149,6 +153,10 @@ export interface UpdateCourseInput {
   assignUsers?: string[];
   stationIds?: string[];
   chapters?: ChapterInput[];
+  createNewVersion?: boolean;
+  changeSummaryEn?: string | null;
+  changeSummaryEs?: string | null;
+  reassignCompleted?: boolean;
 }
 
 export interface CoursesFilterOptions {

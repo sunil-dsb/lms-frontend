@@ -1,5 +1,7 @@
 import * as React from "react";
+import { cookies } from "next/headers";
 import { setRequestLocale } from "next-intl/server";
+import { fetchMe } from "@/lib/api";
 import { AdminCourseView } from "./admin-course-view";
 
 interface PageProps {
@@ -17,6 +19,20 @@ export default async function AdminTrainingCoursePage({
   const { chapter, mode } = await searchParams;
   setRequestLocale(locale);
 
+  const cookieStore = await cookies();
+  const cookieHeader = cookieStore
+    .getAll()
+    .map((c) => `${c.name}=${c.value}`)
+    .join("; ");
+
+  let initialRole: string | undefined = undefined;
+  try {
+    const { employee } = await fetchMe(cookieHeader);
+    initialRole = employee.role;
+  } catch {
+    // fallback
+  }
+
   const chapterNumber = chapter ? parseInt(chapter, 10) : null;
 
   return (
@@ -25,6 +41,7 @@ export default async function AdminTrainingCoursePage({
       courseId={id}
       chapterNumber={chapterNumber}
       mode={mode}
+      initialRole={initialRole}
     />
   );
 }

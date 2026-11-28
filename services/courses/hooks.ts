@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   fetchCourses,
   fetchCourseById,
+  fetchCourseVersions,
   createCourse,
   updateCourse,
   archiveCourse,
@@ -44,6 +45,18 @@ export function useCourse(id: string) {
   });
 }
 
+export const COURSE_VERSIONS_QUERY_KEY = ["course_versions"] as const;
+
+export function useCourseVersions(courseId?: string) {
+  return useQuery({
+    queryKey: [...COURSE_VERSIONS_QUERY_KEY, courseId],
+    queryFn: () =>
+      courseId ? fetchCourseVersions(courseId) : Promise.resolve([]),
+    enabled: Boolean(courseId),
+    staleTime: 60 * 1000,
+  });
+}
+
 export function useCreateCourse() {
   const queryClient = useQueryClient();
 
@@ -53,6 +66,9 @@ export function useCreateCourse() {
       queryClient.invalidateQueries({
         queryKey: COURSES_QUERY_KEY,
         exact: true,
+      });
+      queryClient.invalidateQueries({
+        queryKey: COURSE_VERSIONS_QUERY_KEY,
       });
       if (created?.id) {
         queryClient.setQueryData([...COURSES_QUERY_KEY, created.id], created);
@@ -71,6 +87,9 @@ export function useUpdateCourse() {
       queryClient.invalidateQueries({
         queryKey: COURSES_QUERY_KEY,
         exact: true,
+      });
+      queryClient.invalidateQueries({
+        queryKey: COURSE_VERSIONS_QUERY_KEY,
       });
       const effectiveId = updated?.id || variables.id;
       if (effectiveId && updated) {
@@ -161,6 +180,9 @@ export function useSaveCourse() {
       queryClient.invalidateQueries({
         queryKey: COURSES_QUERY_KEY,
         exact: true,
+      });
+      queryClient.invalidateQueries({
+        queryKey: COURSE_VERSIONS_QUERY_KEY,
       });
       if (saved?.id) {
         queryClient.setQueryData([...COURSES_QUERY_KEY, saved.id], saved);

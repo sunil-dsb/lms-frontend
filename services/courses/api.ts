@@ -154,6 +154,18 @@ export async function fetchCourseById(id: string): Promise<BackendCourse> {
   return promise;
 }
 
+export async function fetchCourseVersions(
+  id: string,
+): Promise<BackendCourse[]> {
+  const { data } = await http.get<{
+    success: boolean;
+    message: string;
+    data: { versions: BackendCourse[] };
+  }>(COURSES_ENDPOINTS.VERSIONS(id));
+
+  return data.data.versions ?? [];
+}
+
 /**
  * POST /api/v1/courses — Creates a new course with optional initial chapters
  */
@@ -464,6 +476,10 @@ export interface SaveCourseInput {
   stationIds?: string[];
   linkedSops?: string[];
   chapters?: SaveCourseChapterInput[];
+  createNewVersion?: boolean;
+  changeSummaryEn?: string;
+  changeSummaryEs?: string;
+  reassignCompleted?: boolean;
 }
 
 /**
@@ -568,6 +584,14 @@ export async function saveCourse(
       ...(input.stationIds !== undefined
         ? { stationIds: input.stationIds }
         : {}),
+      ...(input.createNewVersion ? { createNewVersion: true } : {}),
+      ...(input.changeSummaryEn
+        ? { changeSummaryEn: input.changeSummaryEn }
+        : {}),
+      ...(input.changeSummaryEs
+        ? { changeSummaryEs: input.changeSummaryEs }
+        : {}),
+      ...(input.reassignCompleted ? { reassignCompleted: true } : {}),
       chapters: backendChapters,
     });
   } else {
@@ -582,6 +606,14 @@ export async function saveCourse(
       ...(input.stationIds !== undefined
         ? { stationIds: input.stationIds }
         : {}),
+      ...(input.createNewVersion ? { createNewVersion: true } : {}),
+      ...(input.changeSummaryEn
+        ? { changeSummaryEn: input.changeSummaryEn }
+        : {}),
+      ...(input.changeSummaryEs
+        ? { changeSummaryEs: input.changeSummaryEs }
+        : {}),
+      ...(input.reassignCompleted ? { reassignCompleted: true } : {}),
       chapters: backendChapters,
     });
   }

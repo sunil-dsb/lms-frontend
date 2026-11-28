@@ -188,3 +188,43 @@ export async function unassignCourse(
     data: result,
   };
 }
+
+export interface AssignmentWarning {
+  employeeId: string;
+  employeeName: string;
+  procedureId: string;
+  procedureTitle: string;
+  requiredStationIds: string[];
+}
+
+export interface AssignmentReadinessResponse {
+  hasMismatches: boolean;
+  warnings: AssignmentWarning[];
+}
+
+/**
+ * Validates course assignment against procedure station requirements.
+ */
+export async function checkAssignmentReadiness(
+  courseId: string,
+  employeeIds: string[],
+): Promise<AssignmentReadinessResponse> {
+  try {
+    const res = await fetch(
+      `/api/v1/courses/${courseId}/assignment-readiness`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ employeeIds }),
+      },
+    );
+    if (!res.ok) {
+      return { hasMismatches: false, warnings: [] };
+    }
+    const json = await res.json();
+    return json.data || { hasMismatches: false, warnings: [] };
+  } catch (err) {
+    console.error("Failed to check assignment readiness:", err);
+    return { hasMismatches: false, warnings: [] };
+  }
+}
