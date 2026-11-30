@@ -50,6 +50,7 @@ export interface HomeRow {
   locked?: boolean;
   lockedHref?: string;
   lockedReason?: string;
+  version?: number | null;
 }
 
 export interface TrainingSummary {

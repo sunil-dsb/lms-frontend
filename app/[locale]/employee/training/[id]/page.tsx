@@ -81,6 +81,9 @@ export default async function EmployeeTrainingCoursePage({
     titleEs: backendCourse.titleEs,
     purposeEn: backendCourse.purposeEn,
     purposeEs: backendCourse.purposeEs,
+    version: backendCourse.version ?? 1,
+    changeSummaryEn: backendCourse.changeSummaryEn,
+    changeSummaryEs: backendCourse.changeSummaryEs,
     status: "published" as any,
     createdAt: employeeTraining.assignment.assignedAt,
     updatedAt: employeeTraining.assignment.assignedAt,
@@ -122,6 +125,7 @@ export default async function EmployeeTrainingCoursePage({
     completedStepIds: completedChapterIds,
     quizPassedAt: employeeTraining.assignment.courseCompletedAt,
     acknowledgedAt: null,
+    needsRetake: employeeTraining.assignment.needsRetake ?? false,
   } as TrainingAssignment;
 
   const isEs = locale === "es";

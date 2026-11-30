@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useTranslations } from "next-intl";
+import { LuSparkles, LuTriangleAlert } from "react-icons/lu";
 import type { CourseChaptersViewData } from "@/lib/course-chapters-data";
 import { CourseChaptersHeader } from "./course-chapters-header";
 import { CourseChapterItem } from "./course-chapter-item";
@@ -126,6 +127,7 @@ export function CourseChaptersView({
             locale={locale}
             title={title}
             purpose={purpose}
+            version={data.version}
             progressPercent={effectiveProgressPercent}
             completedChaptersCount={effectiveCompletedCount}
             totalChaptersCount={totalChaptersCount}
@@ -137,18 +139,37 @@ export function CourseChaptersView({
             showProgress={showProgress}
           />
 
+          {/* Retake Required Warning Banner */}
+          {data.needsRetake && (
+            <div className="rounded-xl border border-[var(--color-warn)] bg-[var(--color-warn-tint)] p-4 text-xs text-[var(--color-warn-ink)] flex items-start gap-3 shadow-xs">
+              <LuTriangleAlert className="size-5 shrink-0 text-[var(--color-warn)] mt-0.5" />
+              <div className="space-y-1 min-w-0 flex-1">
+                <span className="font-semibold text-sm text-[var(--color-ink)] block">
+                  {locale === "es"
+                    ? "Curso actualizado — Requiere repetir"
+                    : "Course Updated — Retake Required"}
+                </span>
+                <p className="leading-relaxed text-[var(--color-ink-2)]">
+                  {locale === "es"
+                    ? "Este curso ha sido actualizado a una nueva versión. Revisa el contenido actualizado y completa los capítulos requeridos."
+                    : "This course has been updated to a new version. Please review the updated materials and complete the chapters."}
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Version Changelog Notice Banner */}
           {data.changeSummary && (
-            <div className="rounded-xl border border-blue-200 bg-blue-50/80 p-4 text-blue-900 shadow-xs">
-              <div className="flex items-center gap-2 font-semibold text-sm">
-                <span>📌</span>
+            <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] p-4 text-xs shadow-xs">
+              <div className="flex items-center gap-2 font-semibold text-sm text-[var(--color-ink)]">
+                <LuSparkles className="size-4 text-[var(--color-brand)] shrink-0" />
                 <span>
                   {locale === "es"
-                    ? `Actualización (Versión ${data.version || 2}):`
-                    : `Version Update (Version ${data.version || 2}):`}
+                    ? `Novedades de la versión v${data.version || 2}`
+                    : `What's new in v${data.version || 2}`}
                 </span>
               </div>
-              <p className="mt-1 text-xs text-blue-800 leading-relaxed">
+              <p className="mt-1 text-xs text-[var(--color-ink-2)] leading-relaxed pl-6">
                 {data.changeSummary}
               </p>
             </div>

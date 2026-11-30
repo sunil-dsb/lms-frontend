@@ -8,6 +8,7 @@ import type { EmployeeTrainingItem } from "../lib/training-view-types";
 import { DueDateBadge } from "./due-date-badge";
 import { CircularProgress } from "./circular-progress";
 import { TrainingStatusBadge } from "./training-status-badge";
+import { StatusPill } from "@/components/ui/status-pill";
 
 interface TrainingCardProps {
   item: EmployeeTrainingItem;
@@ -67,9 +68,14 @@ export function TrainingCard({
                   </span>
                 </div>
               ) : null}
-              <h2 className="font-[family-name:var(--font-ui)] text-base sm:text-lg font-bold leading-snug text-[var(--color-ink)]">
-                {item.title}
-              </h2>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="font-[family-name:var(--font-ui)] text-base sm:text-lg font-bold leading-snug text-[var(--color-ink)]">
+                  {item.title}
+                </h2>
+                {item.version && item.version > 1 ? (
+                  <StatusPill tone="info">v{item.version}</StatusPill>
+                ) : null}
+              </div>
               <div className="mt-1 mb-1 flex flex-wrap items-center gap-2">
                 <p className="text-sm font-normal text-[var(--color-ink-2)]">
                   {metaLine}
@@ -113,10 +119,13 @@ export function TrainingCard({
         <div className="flex items-start justify-between gap-3 sm:gap-4">
           <div className="min-w-0 flex-1">
             {/* Title line: Required pill rides just after the title text */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <h2 className="font-[family-name:var(--font-ui)] text-base sm:text-lg font-bold leading-snug text-[var(--color-ink)] group-hover:text-[var(--color-brand-700)] transition-colors duration-[var(--dur)]">
                 {item.title}
               </h2>
+              {item.version && item.version > 1 ? (
+                <StatusPill tone="info">v{item.version}</StatusPill>
+              ) : null}
               {item.isRequired ? (
                 <span className="shrink-0 rounded-full bg-[var(--color-brand-600)]/10 px-2 py-1 text-xs font-semibold text-[var(--color-brand-700)]">
                   {t("requiredCourseBadge")}
@@ -134,7 +143,13 @@ export function TrainingCard({
               className="mt-4 flex flex-wrap items-center"
               style={{ gap: "8px" }}
             >
-              <TrainingStatusBadge status={item.status} locale={locale} />
+              {item.needsRetake ? (
+                <StatusPill tone="warn">
+                  {isEs ? "Requiere repetir" : "Retake Required"}
+                </StatusPill>
+              ) : (
+                <TrainingStatusBadge status={item.status} locale={locale} />
+              )}
               {item.dueAt &&
               item.status !== "complete" &&
               item.status !== "overdue" ? (

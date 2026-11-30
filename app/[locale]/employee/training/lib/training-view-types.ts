@@ -22,4 +22,6 @@ export interface EmployeeTrainingItem {
   hasRecipeChapter?: boolean;
   estimatedMinutes?: number;
   contentTypes?: TrainingContentType[];
+  version?: number;
+  needsRetake?: boolean;
 }

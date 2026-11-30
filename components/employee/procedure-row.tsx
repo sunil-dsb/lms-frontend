@@ -9,6 +9,7 @@ import {
   getSubcategoryIcon,
 } from "@/lib/category-icons";
 import { LockedRowShell } from "@/components/employee/locked-row-shell";
+import { StatusPill } from "@/components/ui/status-pill";
 import type { Category, Subcategory } from "@/lib/types";
 
 export interface ProcedureFlags {
@@ -37,6 +38,7 @@ export function ProcedureRow({
   locked,
   lockedReason,
   lockedHref,
+  version,
 }: {
   href: string;
   cover?: string;
@@ -56,6 +58,7 @@ export function ProcedureRow({
   locked?: boolean;
   lockedReason?: string;
   lockedHref?: string;
+  version?: number | null;
 }): React.ReactElement {
   const isRenderable = (u?: string | null): u is string =>
     typeof u === "string" && u.length > 0 && !u.startsWith("blob:");
@@ -152,9 +155,12 @@ export function ProcedureRow({
         style={{ paddingTop: "10px", paddingBottom: "10px" }}
       >
         <span
-          className={`block text-sm font-semibold leading-snug ${titleColor}`}
+          className={`flex items-center gap-2 text-sm font-semibold leading-snug ${titleColor}`}
         >
-          {title}
+          <span className="truncate">{title}</span>
+          {version && version > 1 ? (
+            <StatusPill tone="info">v{version}</StatusPill>
+          ) : null}
         </span>
         {purpose ? (
           <span
@@ -220,9 +226,12 @@ export function ProcedureRow({
               style={{ paddingTop: "10px", paddingBottom: "10px" }}
             >
               <span
-                className={`block text-sm font-semibold leading-snug ${titleColor}`}
+                className={`flex items-center gap-2 text-sm font-semibold leading-snug ${titleColor}`}
               >
-                {title}
+                <span className="truncate">{title}</span>
+                {version && version > 1 ? (
+                  <StatusPill tone="info">v{version}</StatusPill>
+                ) : null}
               </span>
               {purpose ? (
                 <span

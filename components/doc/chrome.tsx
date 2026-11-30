@@ -25,6 +25,7 @@ import {
 } from "react-icons/lu";
 import { Icon, iconByName } from "@/components/ui/icon";
 import { classifyVideoUrl } from "@/lib/procedure-media";
+import { StatusPill } from "@/components/ui/status-pill";
 import type { IconType } from "react-icons";
 
 /**
@@ -145,6 +146,7 @@ export function DocHead({
   iconImageUrl,
   category,
   title,
+  version,
   withCover = true,
   isPromo = false,
   isEs = false,
@@ -153,6 +155,7 @@ export function DocHead({
   iconImageUrl?: string | null;
   category: string;
   title: React.ReactNode;
+  version?: number | null;
   withCover?: boolean;
   isPromo?: boolean;
   isEs?: boolean;
@@ -177,6 +180,9 @@ export function DocHead({
         suppressHydrationWarning
       >
         <span>{category}</span>
+        {version && version > 1 ? (
+          <StatusPill tone="info">v{version}</StatusPill>
+        ) : null}
         {isPromo ? (
           <span
             style={{

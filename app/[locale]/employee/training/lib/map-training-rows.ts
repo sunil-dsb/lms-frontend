@@ -53,6 +53,8 @@ export function mapEmployeeTrainingAssignments(
         dueAt: assignment.dueDate,
         completedAt: assignment.courseCompletedAt,
         estimatedMinutes: assignment.chapterCount * 5,
+        version: assignment.version ?? 1,
+        needsRetake: assignment.needsRetake ?? false,
       };
     });
 

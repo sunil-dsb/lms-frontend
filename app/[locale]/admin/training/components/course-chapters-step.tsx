@@ -412,10 +412,10 @@ export function CourseChaptersStep({
                 {isEs ? "Vista previa" : "Preview course"}
               </Button>
 
-              {isDirty && (
+              {(isDirty || initialCourse?.status === "published") && (
                 <Button
                   type="button"
-                  variant="primary"
+                  variant={isDirty ? "primary" : "surface"}
                   icon={saveSuccess ? LuCheck : undefined}
                   onClick={() => handleSaveCourse({ redirectAfter: true })}
                   disabled={
@@ -438,8 +438,12 @@ export function CourseChaptersStep({
                         ? "Guardado"
                         : "Saved"
                       : isEs
-                        ? "Guardar cambios"
-                        : "Save changes"}
+                        ? initialCourse?.status === "published"
+                          ? "Publicar cambios"
+                          : "Guardar cambios"
+                        : initialCourse?.status === "published"
+                          ? "Publish changes"
+                          : "Save changes"}
                 </Button>
               )}
             </div>

@@ -63,7 +63,7 @@ function dueLabel(
 
 interface HomeTrainingRow {
   course: { id: string; titleEn: string; titleEs: string };
-  assignment: { dueAt: string };
+  assignment: { dueAt: string; needsRetake?: boolean };
   effectiveStatus:
     "not_started" | "in_progress" | "complete" | "overdue" | "due";
 }
@@ -263,7 +263,10 @@ function HomeContent({
             titleEn: assignment.titleEn,
             titleEs: assignment.titleEs,
           },
-          assignment: { dueAt: assignment.dueDate },
+          assignment: {
+            dueAt: assignment.dueDate,
+            needsRetake: assignment.needsRetake,
+          },
           effectiveStatus:
             assignment.status === "complete"
               ? "complete"
@@ -329,8 +332,12 @@ function HomeContent({
           ? {
               href: `/${locale}/employee/training/${next.course.id}`,
               title: titleOf(next.course),
-              pill:
-                next.effectiveStatus === "overdue"
+              pill: next.assignment.needsRetake
+                ? {
+                    tone: "warn",
+                    text: isEs ? "Requiere repetir" : "Retake Required",
+                  }
+                : next.effectiveStatus === "overdue"
                   ? { tone: "bad", text: t("trainingOverdueChip") }
                   : next.effectiveStatus === "in_progress"
                     ? { tone: "progress", text: t("trainingInProgressChip") }
@@ -394,6 +401,7 @@ function HomeContent({
         allergens: allergenWords(facts.allergens, isEs ? "es" : "en"),
       },
       locked: false,
+      version: p.version,
     };
   };
   const categoryOf = (p: Procedure): string =>

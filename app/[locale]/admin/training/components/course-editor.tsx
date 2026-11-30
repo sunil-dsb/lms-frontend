@@ -232,6 +232,11 @@ export function CourseEditor({
 
     // Update local state immediately for instant feedback
     setChapters(copy);
+    setIsDirty(true);
+
+    if (isEditMode && initialCourse?.status === "published") {
+      return;
+    }
 
     const effectiveId = courseId || initialCourse?.id;
     if (effectiveId && isUuid(effectiveId)) {
@@ -304,6 +309,15 @@ export function CourseEditor({
 
     setCourseTitle({ en: nextTitleEn, es: nextTitleEs });
     setCoursePurpose({ en: nextPurposeEn, es: nextPurposeEs });
+    setIsDirty(true);
+
+    // If the course is already published, keep details in local draft state
+    // so the admin can publish all updates together via the confirmation modal.
+    if (isEditMode && initialCourse?.status === "published") {
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 2500);
+      return;
+    }
 
     const effectiveId = courseId || initialCourse?.id;
 
@@ -477,8 +491,19 @@ export function CourseEditor({
 
   // View/preview course in admin course view
   const handlePreviewCourse = async () => {
-    const savedId = await handleSaveCourse({ redirectAfter: false });
-    const finalId = savedId || courseId;
+    if (isDirty) {
+      if (isEditMode && initialCourse?.status === "published") {
+        setRepublishModalOpen(true);
+        return;
+      }
+      const savedId = await handleSaveCourse({ redirectAfter: false });
+      const finalId = savedId || courseId;
+      if (finalId) {
+        router.push(`/${locale}/admin/training/${finalId}`);
+      }
+      return;
+    }
+    const finalId = courseId || initialCourse?.id;
     if (finalId) {
       router.push(`/${locale}/admin/training/${finalId}`);
     }
@@ -506,6 +531,13 @@ export function CourseEditor({
   };
 
   const handleRemoveChapter = async (id: string) => {
+    setChapters((prev) => prev.filter((c) => c.id !== id));
+    setIsDirty(true);
+
+    if (isEditMode && initialCourse?.status === "published") {
+      return;
+    }
+
     const effectiveId = courseId || initialCourse?.id;
     if (effectiveId && isUuid(effectiveId) && isUuid(id)) {
       try {
@@ -513,14 +545,9 @@ export function CourseEditor({
           id,
           courseId: effectiveId,
         });
-        setChapters((prev) => prev.filter((c) => c.id !== id));
       } catch (err) {
         console.error("Failed to delete chapter via API:", err);
-        setChapters((prev) => prev.filter((c) => c.id !== id));
       }
-    } else {
-      setChapters((prev) => prev.filter((c) => c.id !== id));
-      setIsDirty(true);
     }
   };
 
@@ -569,9 +596,15 @@ export function CourseEditor({
             : [...chapters, savedChapter];
 
           setChapters(next);
-          setIsDirty(false);
+          setIsDirty(true);
           setEditingChapter(null);
           setStep("chapters");
+
+          // For an already published course, keep chapter updates in local state
+          // so the user can review and click "Publish changes" to trigger the version confirmation modal!
+          if (isEditMode && initialCourse?.status === "published") {
+            return;
+          }
 
           if (isSavingChapterMutationRef.current) return;
           isSavingChapterMutationRef.current = true;
@@ -721,8 +754,8 @@ export function CourseEditor({
               <div className="space-y-1">
                 <span className="font-semibold text-sm text-[var(--color-ink)]">
                   {isEs
-                    ? `Crear nueva versión (v${(initialCourse?.version || 1) + 1})`
-                    : `Create New Version (v${(initialCourse?.version || 1) + 1})`}
+                    ? `Crear nueva versión (v${(initialCourse?.version || 1) + 1}) (Recomendado)`
+                    : `Create New Version (v${(initialCourse?.version || 1) + 1}) (Recommended)`}
                 </span>
                 <p className="text-[var(--color-ink-3)] text-xs leading-relaxed">
                   {isEs

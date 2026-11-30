@@ -16,6 +16,7 @@ import { CookModeLauncher } from "@/components/doc/cook-mode-launcher";
 import { QuizReader } from "@/components/doc/quiz-reader";
 import { Watermark } from "@/components/doc/watermark";
 import { ContentProtection } from "@/components/security/content-protection";
+import { LuSparkles } from "react-icons/lu";
 import { getQuizById } from "@/lib/api";
 import type { Employee, Procedure, ProcedureBlock } from "@/lib/types";
 
@@ -183,10 +184,31 @@ export function ProcedureArticleBody({
               : `${categoryLabel} · ${labels.updatedOn.replace("{date}", updated)}`
           }
           title={title || "Untitled Procedure"}
+          version={proc.version}
           withCover={Boolean(cover)}
           isPromo={Boolean(proc.isPromo)}
           isEs={isEs}
         />
+
+        {proc.version &&
+        proc.version > 1 &&
+        (proc.changeSummaryEn || proc.changeSummaryEs) ? (
+          <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] p-4 text-xs shadow-xs mb-4">
+            <div className="flex items-center gap-2 font-semibold text-sm text-[var(--color-ink)]">
+              <LuSparkles className="size-4 text-[var(--color-brand)] shrink-0" />
+              <span>
+                {isEs
+                  ? `Novedades de la versión v${proc.version}`
+                  : `What's new in v${proc.version}`}
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-[var(--color-ink-2)] leading-relaxed pl-6">
+              {isEs
+                ? proc.changeSummaryEs || proc.changeSummaryEn
+                : proc.changeSummaryEn || proc.changeSummaryEs}
+            </p>
+          </div>
+        ) : null}
 
         {allergen ? (
           <Allergen

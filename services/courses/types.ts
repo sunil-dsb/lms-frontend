@@ -50,6 +50,11 @@ export interface EmployeeTrainingAssignment {
   purposeEn: string;
   purposeEs: string;
   courseStatus: TrainingCourseStatus;
+  version?: number;
+  changeSummaryEn?: string | null;
+  changeSummaryEs?: string | null;
+  needsRetake?: boolean;
+  completedVersion?: number | null;
   isRequired: boolean;
   /** True while any required course is incomplete and this course is not one of them. */
   locked?: boolean;
@@ -113,10 +118,19 @@ export interface EmployeeTrainingCourseDetail {
     totalChapters: number;
     progressPercent: number;
     status: "complete" | "in_progress" | "not_started" | "due_soon" | "overdue";
+    needsRetake?: boolean;
+    completedVersion?: number | null;
   };
   course: Pick<
     BackendCourse,
-    "id" | "titleEn" | "titleEs" | "purposeEn" | "purposeEs"
+    | "id"
+    | "titleEn"
+    | "titleEs"
+    | "purposeEn"
+    | "purposeEs"
+    | "version"
+    | "changeSummaryEn"
+    | "changeSummaryEs"
   > & {
     chapters: EmployeeTrainingChapter[];
   };

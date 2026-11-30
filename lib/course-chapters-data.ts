@@ -1166,6 +1166,11 @@ export function getCourseChaptersViewData(
       totalChaptersCount: totalChapters,
       estimatedMinutesLeft: isComplete ? 0 : estimatedMinutesLeft,
       totalEstimatedMinutes,
+      version: course.version,
+      changeSummary: isEs
+        ? course.changeSummaryEs || course.changeSummaryEn
+        : course.changeSummaryEn || course.changeSummaryEs,
+      needsRetake: (assignment as any)?.needsRetake ?? false,
     }),
   );
 }

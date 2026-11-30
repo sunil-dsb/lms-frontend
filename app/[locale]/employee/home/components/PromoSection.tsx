@@ -68,6 +68,7 @@ export function PromoSection({
                     locked={r.locked}
                     lockedHref={r.lockedHref}
                     lockedReason={r.lockedReason}
+                    version={r.version}
                   />
                 </li>
               ))}
