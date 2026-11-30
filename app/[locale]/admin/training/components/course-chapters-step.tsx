@@ -4,7 +4,6 @@ import * as React from "react";
 import Link from "next/link";
 import {
   LuCheck,
-  LuEye,
   LuFileText,
   LuPencil,
   LuPlus,
@@ -50,7 +49,6 @@ interface CourseChaptersStepProps {
     nextTitle: BilingualValue,
     nextPurpose: BilingualValue,
   ) => Promise<void>;
-  handlePreviewCourse: () => Promise<void>;
   handleSaveCourse: (opts?: {
     redirectAfter?: boolean;
   }) => Promise<string | null>;
@@ -79,7 +77,6 @@ export function CourseChaptersStep({
   isReordering,
   isDeleting,
   onSaveDetails,
-  handlePreviewCourse,
   handleSaveCourse,
   handleMoveChapter,
   handleRemoveChapter,
@@ -401,15 +398,6 @@ export function CourseChaptersStep({
                 onClick={() => setIsAssignModalOpen(true)}
               >
                 {isEs ? "Asignar" : "Assign"}
-              </Button>
-              <Button
-                type="button"
-                variant="surface"
-                icon={LuEye}
-                onClick={handlePreviewCourse}
-                disabled={isSaving}
-              >
-                {isEs ? "Vista previa" : "Preview course"}
               </Button>
 
               {(isDirty || initialCourse?.status === "published") && (

@@ -448,9 +448,22 @@ export function ProceduresClientList({
                           ),
                         }}
                         flagLabels={flagLabels}
-                        locked={locked}
-                        lockedHref={lockedHref}
-                        lockedReason={lockedReason}
+                        locked={locked || Boolean(p.isLocked)}
+                        lockedHref={
+                          p.isLocked && p.lockedCourseId
+                            ? withAs(
+                                `/${locale}/employee/training/${p.lockedCourseId}`,
+                                viewAs,
+                              )
+                            : lockedHref
+                        }
+                        lockedReason={
+                          p.isLocked
+                            ? isEs
+                              ? `Bloqueado hasta completar el curso: ${p.lockedCourseTitleEs || p.lockedCourseTitleEn || ""}`
+                              : `Locked until you complete course: ${p.lockedCourseTitleEn || p.lockedCourseTitleEs || ""}`
+                            : lockedReason
+                        }
                         version={p.version}
                       />
                     </li>

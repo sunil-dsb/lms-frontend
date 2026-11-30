@@ -198,9 +198,9 @@ export function EmployeeHome({
             heading={promo.heading}
             rows={promo.rows.map((r) => ({
               ...r,
-              locked: false,
-              lockedHref: undefined,
-              lockedReason: undefined,
+              locked: r.locked ?? false,
+              lockedHref: r.lockedHref,
+              lockedReason: r.lockedReason,
             }))}
             all={promo.all}
             empty={promo.empty}
@@ -213,9 +213,9 @@ export function EmployeeHome({
               heading={assigned.heading}
               rows={assigned.rows.map((r) => ({
                 ...r,
-                locked: false,
-                lockedHref: undefined,
-                lockedReason: undefined,
+                locked: r.locked ?? false,
+                lockedHref: r.lockedHref,
+                lockedReason: r.lockedReason,
               }))}
               flagLabels={flagLabels}
               loading={loading}
@@ -226,9 +226,9 @@ export function EmployeeHome({
             heading={station.heading}
             rows={station.rows.map((r) => ({
               ...r,
-              locked: false,
-              lockedHref: undefined,
-              lockedReason: undefined,
+              locked: r.locked ?? false,
+              lockedHref: r.lockedHref,
+              lockedReason: r.lockedReason,
             }))}
             flagLabels={flagLabels}
             all={station.all}

@@ -400,7 +400,16 @@ function HomeContent({
         ...facts,
         allergens: allergenWords(facts.allergens, isEs ? "es" : "en"),
       },
-      locked: false,
+      locked: Boolean(p.isLocked),
+      lockedHref:
+        p.isLocked && p.lockedCourseId
+          ? withAs(`/${locale}/employee/training/${p.lockedCourseId}`, viewAs)
+          : undefined,
+      lockedReason: p.isLocked
+        ? isEs
+          ? `Bloqueado hasta completar el curso: ${p.lockedCourseTitleEs || p.lockedCourseTitleEn || ""}`
+          : `Locked until you complete course: ${p.lockedCourseTitleEn || p.lockedCourseTitleEs || ""}`
+        : undefined,
       version: p.version,
     };
   };

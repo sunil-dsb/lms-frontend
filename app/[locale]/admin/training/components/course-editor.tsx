@@ -489,26 +489,6 @@ export function CourseEditor({
     }
   };
 
-  // View/preview course in admin course view
-  const handlePreviewCourse = async () => {
-    if (isDirty) {
-      if (isEditMode && initialCourse?.status === "published") {
-        setRepublishModalOpen(true);
-        return;
-      }
-      const savedId = await handleSaveCourse({ redirectAfter: false });
-      const finalId = savedId || courseId;
-      if (finalId) {
-        router.push(`/${locale}/admin/training/${finalId}`);
-      }
-      return;
-    }
-    const finalId = courseId || initialCourse?.id;
-    if (finalId) {
-      router.push(`/${locale}/admin/training/${finalId}`);
-    }
-  };
-
   const handleTriggerSave = async (opts?: {
     redirectAfter?: boolean;
   }): Promise<string | null> => {
@@ -704,7 +684,6 @@ export function CourseEditor({
         isReordering={reorderChaptersMutation.isPending}
         isDeleting={deleteChapterMutation.isPending}
         onSaveDetails={handleSaveDetails}
-        handlePreviewCourse={handlePreviewCourse}
         handleSaveCourse={handleTriggerSave}
         handleMoveChapter={handleMoveChapter}
         handleRemoveChapter={handleRemoveChapter}
@@ -754,8 +733,8 @@ export function CourseEditor({
               <div className="space-y-1">
                 <span className="font-semibold text-sm text-[var(--color-ink)]">
                   {isEs
-                    ? `Crear nueva versión (v${(initialCourse?.version || 1) + 1}) (Recomendado)`
-                    : `Create New Version (v${(initialCourse?.version || 1) + 1}) (Recommended)`}
+                    ? `Crear nueva versión (v${(initialCourse?.version || 1) + 1})`
+                    : `Create New Version (v${(initialCourse?.version || 1) + 1})`}
                 </span>
                 <p className="text-[var(--color-ink-3)] text-xs leading-relaxed">
                   {isEs

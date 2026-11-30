@@ -640,6 +640,11 @@ export interface Procedure {
   promoExpiresAt?: string | null;
   /** Whether the procedure should appear in the general employee browse directory */
   showInListing?: boolean;
+  isLocked?: boolean;
+  lockedCourseId?: string;
+  lockedCourseTitleEn?: string;
+  lockedCourseTitleEs?: string;
+  lockedReason?: string;
   /** Changelog description for new versions */
   changeSummaryEn?: string | null;
   changeSummaryEs?: string | null;
@@ -732,6 +737,11 @@ export interface CreateProcedureInput {
   promoExpiresAt?: string | null;
   /** Whether the procedure should appear in the general employee browse directory */
   showInListing?: boolean;
+  isLocked?: boolean;
+  lockedCourseId?: string;
+  lockedCourseTitleEn?: string;
+  lockedCourseTitleEs?: string;
+  lockedReason?: string;
   /** Changelog description for new versions */
   changeSummaryEn?: string | null;
   changeSummaryEs?: string | null;

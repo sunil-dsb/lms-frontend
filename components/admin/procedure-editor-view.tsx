@@ -930,10 +930,10 @@ export function ProcedureEditorView({
                   {isEs
                     ? "Crear nueva versión (v" +
                       ((model.initial?.version || 1) + 1) +
-                      ") (Recomendado)"
+                      ") "
                     : "Create New Version (v" +
                       ((model.initial?.version || 1) + 1) +
-                      ") (Recommended)"}
+                      ") "}
                 </span>
                 <p className="text-[var(--color-ink-3)] text-xs leading-relaxed">
                   {isEs
