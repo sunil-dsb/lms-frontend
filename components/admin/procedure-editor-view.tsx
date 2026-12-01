@@ -199,10 +199,12 @@ export function ProcedureEditorView({
   const [republishModalOpen, setRepublishModalOpen] = React.useState(false);
   const [createNewVersion, setCreateNewVersion] = React.useState(true);
   const [changeSummary, setChangeSummary] = React.useState("");
+  const [changeSummaryError, setChangeSummaryError] = React.useState(false);
   const [bumpLinkedCourses, setBumpLinkedCourses] = React.useState(false);
 
   const handlePublishClick = () => {
     if (isEdit && published) {
+      setChangeSummaryError(false);
       setRepublishModalOpen(true);
     } else {
       save("published");
@@ -210,10 +212,16 @@ export function ProcedureEditorView({
   };
 
   const handleConfirmRepublish = () => {
+    const summary = changeSummary.trim();
+    if (createNewVersion && !summary) {
+      setChangeSummaryError(true);
+      return;
+    }
+    setChangeSummaryError(false);
     setRepublishModalOpen(false);
     save("published", {
       createNewVersion,
-      changeSummary: changeSummary.trim() || undefined,
+      changeSummary: summary || undefined,
       bumpLinkedCourses,
     });
   };
@@ -970,19 +978,40 @@ export function ProcedureEditorView({
             <label className="block text-xs font-semibold text-[var(--color-ink)]">
               {isEs
                 ? "¿Qué cambió en esta versión? (Nota para el personal)"
-                : "What changed in this version? (Staff Changelog Note)"}
+                : "What changed in this version? (Staff Changelog Note)"}{" "}
+              {createNewVersion ? (
+                <span className="text-[var(--color-danger)]">*</span>
+              ) : (
+                <span className="font-normal text-[var(--color-ink-3)]">
+                  ({isEs ? "Opcional" : "Optional"})
+                </span>
+              )}
             </label>
             <input
               type="text"
               value={changeSummary}
-              onChange={(e) => setChangeSummary(e.target.value)}
+              onChange={(e) => {
+                setChangeSummary(e.target.value);
+                if (e.target.value.trim()) setChangeSummaryError(false);
+              }}
               placeholder={
                 isEs
                   ? "Ej: Se actualizó la temperatura del aceite en el paso 3..."
                   : "e.g. Updated oil cooking temperature in step 3..."
               }
-              className="w-full rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-ink)] focus:outline-none focus:ring-1 focus:ring-[var(--color-brand)]"
+              className={`w-full rounded-md border ${
+                changeSummaryError
+                  ? "border-[var(--color-danger)]"
+                  : "border-[var(--color-line)]"
+              } bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-ink)] focus:outline-none focus:ring-1 focus:ring-[var(--color-brand)]`}
             />
+            {changeSummaryError && (
+              <p className="text-xs text-[var(--color-danger)]" role="alert">
+                {isEs
+                  ? "Describe brevemente qué cambió."
+                  : "Add a short note describing what changed."}
+              </p>
+            )}
           </div>
 
           {createNewVersion && (

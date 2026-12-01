@@ -101,6 +101,26 @@ export function validateCourseForm({
           chapterIndex: i,
         };
       }
+      if (!ch.quizId && !(ch.quiz?.questions && ch.quiz.questions.length > 0)) {
+        return {
+          message: isEs
+            ? `El capÃ­tulo ${i + 1} debe tener al menos una pregunta de cuestionario.`
+            : `Chapter ${i + 1} must have at least one quiz question.`,
+          target: `chapter-item-${ch.id}`,
+          field: "chapters",
+          chapterIndex: i,
+        };
+      }
+      if (ch.quizId && ch.quiz && ch.quiz.questions.length === 0) {
+        return {
+          message: isEs
+            ? `El cuestionario del capÃ­tulo ${i + 1} debe tener al menos una pregunta.`
+            : `Chapter ${i + 1}'s quiz must have at least one question.`,
+          target: `chapter-item-${ch.id}`,
+          field: "chapters",
+          chapterIndex: i,
+        };
+      }
     }
   }
 

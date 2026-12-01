@@ -163,6 +163,7 @@ export function CourseEditor({
   const [republishModalOpen, setRepublishModalOpen] = React.useState(false);
   const [createNewVersion, setCreateNewVersion] = React.useState(true);
   const [changeSummary, setChangeSummary] = React.useState("");
+  const [changeSummaryError, setChangeSummaryError] = React.useState(false);
   const [reassignCompleted, setReassignCompleted] = React.useState(false);
 
   // Merge availableSops and fetched procedures into a lookup map
@@ -480,9 +481,12 @@ export function CourseEditor({
       return effectiveId;
     } catch (err) {
       console.error("Failed to save course:", err);
-      setError(
-        isEs ? "Error al guardar el curso." : "Failed to save the course.",
-      );
+      const apiMessage = err instanceof Error ? err.message : "";
+      const message =
+        apiMessage ||
+        (isEs ? "Error al guardar el curso." : "Failed to save the course.");
+      setError(message);
+      toast.error(message);
       return null;
     } finally {
       setIsSaving(false);
@@ -501,11 +505,17 @@ export function CourseEditor({
   };
 
   const handleConfirmRepublish = () => {
+    const summary = changeSummary.trim();
+    if (!summary) {
+      setChangeSummaryError(true);
+      return;
+    }
+    setChangeSummaryError(false);
     setRepublishModalOpen(false);
     handleSaveCourse({
       redirectAfter: true,
       createNewVersion,
-      changeSummary: changeSummary.trim() || undefined,
+      changeSummary: summary,
       reassignCompleted,
     });
   };
@@ -776,40 +786,32 @@ export function CourseEditor({
             <input
               type="text"
               value={changeSummary}
-              onChange={(e) => setChangeSummary(e.target.value)}
+              maxLength={300}
+              required
+              onChange={(e) => {
+                setChangeSummary(e.target.value);
+                if (e.target.value.trim()) setChangeSummaryError(false);
+              }}
               placeholder={
                 isEs
                   ? "Ej: Se actualizó el procedimiento de preparación en el capítulo 2..."
                   : "e.g. Updated preparation steps in chapter 2..."
               }
-              className="w-full rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-ink)] focus:outline-none focus:ring-1 focus:ring-[var(--color-brand)]"
+              className={`w-full rounded-md border ${changeSummaryError ? "border-[var(--color-danger)]" : "border-[var(--color-line)]"} bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-ink)] focus:outline-none focus:ring-1 focus:ring-[var(--color-brand)]`}
             />
+            {changeSummaryError && (
+              <p className="text-xs text-[var(--color-danger)]" role="alert">
+                {isEs
+                  ? "Describe brevemente qué cambió."
+                  : "Add a short note describing what changed."}
+              </p>
+            )}
+            <p className="text-[var(--color-ink-3)] text-xs leading-relaxed">
+              {isEs
+                ? "El personal que ya completó el curso verá esta nota y saltará directamente a revisar las novedades sin tener que repetir cuestionarios."
+                : "Staff who previously completed this course will see this note and jump directly to review updates without retaking quizzes."}
+            </p>
           </div>
-
-          {createNewVersion && (
-            <div className="pt-3 border-t border-[var(--color-line)]">
-              <label className="flex items-start gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={reassignCompleted}
-                  onChange={(e) => setReassignCompleted(e.target.checked)}
-                  className="mt-1 h-4 w-4 rounded border-[var(--color-line-2)] text-[var(--color-brand)] focus:ring-[var(--color-brand-tint)]"
-                />
-                <div className="space-y-1">
-                  <span className="font-semibold text-sm text-[var(--color-ink)]">
-                    {isEs
-                      ? "Requerir a los empleados que ya completaron el curso que lo retomen"
-                      : "Require employees who completed this course to retake it"}
-                  </span>
-                  <p className="text-[var(--color-ink-3)] text-xs leading-relaxed">
-                    {isEs
-                      ? "Si se marca, el estado de los empleados completados cambiará a 'Pendiente de retoma'."
-                      : "If checked, completed employees will have their completion reset and need to retake the updated course."}
-                  </p>
-                </div>
-              </label>
-            </div>
-          )}
         </ModalBody>
         <ModalFooter>
           <Button
