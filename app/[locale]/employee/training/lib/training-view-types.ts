@@ -8,8 +8,6 @@ export interface EmployeeTrainingItem {
   courseId: string;
   title: string;
   isRequired: boolean;
-  /** Locked while any required course is incomplete: show the block, disable the link. */
-  locked: boolean;
   purpose?: string;
   stationTag?: string;
   chapterCount: number;

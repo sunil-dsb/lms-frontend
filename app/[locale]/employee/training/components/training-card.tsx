@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { LuLock } from "react-icons/lu";
 import { useTranslations } from "next-intl";
 import type { EmployeeTrainingItem } from "../lib/training-view-types";
 import { DueDateBadge } from "./due-date-badge";
@@ -39,66 +38,6 @@ export function TrainingCard({
     : `${item.chapterCount} ${
         item.chapterCount === 1 ? "chapter" : "chapters"
       } · about ${estimatedMin} min`;
-
-  /* Locked: the card stays so the employee can see what they're blocked from,
-     but it is a dead block — content blurred, crisp plain lock knob at the
-     side, exactly ProcedureRow's treatment (`blur(3px)` wrapper, LockRowShell's
-     dashed frame). Tapping does nothing: the detail endpoint would refuse the
-     visit with COURSE_LOCKED_BY_REQUIRED_TRAINING anyway. */
-  if (item.locked) {
-    return (
-      <li className="list-none" aria-disabled="true">
-        <div className="block rounded-[24px] border border-dashed border-[var(--color-line-2)] bg-[var(--color-surface)] p-4 sm:p-6">
-          <div className="flex items-center justify-between gap-3 sm:gap-4">
-            {/* Blurred course content */}
-            <div
-              className="min-w-0 flex-1"
-              style={{
-                filter: "blur(3px)",
-                opacity: 0.5,
-                userSelect: "none",
-                pointerEvents: "none",
-              }}
-              aria-hidden="true"
-            >
-              {item.stationTag ? (
-                <div className="mb-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-ink-3)]">
-                    {item.stationTag}
-                  </span>
-                </div>
-              ) : null}
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="font-[family-name:var(--font-ui)] text-base sm:text-lg font-bold leading-snug text-[var(--color-ink)]">
-                  {item.title}
-                </h2>
-                {item.version && item.version > 1 ? (
-                  <StatusPill tone="info">v{item.version}</StatusPill>
-                ) : null}
-              </div>
-              <div className="mt-1 mb-1 flex flex-wrap items-center gap-2">
-                <p className="text-sm font-normal text-[var(--color-ink-2)]">
-                  {metaLine}
-                </p>
-                {item.dueAt ? (
-                  <DueDateBadge dueAt={item.dueAt} locale={locale} />
-                ) : null}
-              </div>
-            </div>
-
-            {/* Crisp unblurred lock icon at the side — bare icon like the
-                procedure rows, no chip, no ring. */}
-            <span
-              aria-hidden="true"
-              className="shrink-0 pr-1 text-[var(--color-ink-2)]"
-            >
-              <LuLock className="text-xl" />
-            </span>
-          </div>
-        </div>
-      </li>
-    );
-  }
 
   return (
     <li className="list-none">

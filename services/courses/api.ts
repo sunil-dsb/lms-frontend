@@ -353,13 +353,7 @@ export async function fetchCourseAssignmentsApi(
  * GET /api/v1/courses/admin/progress — Aggregated training progress for Admin Progress tab
  */
 export type TrainingProgressOptions = {
-  status?:
-    | "complete"
-    | "in_progress"
-    | "overdue"
-    | "not_started"
-    | "due_soon"
-    | "restricted";
+  status?: "complete" | "in_progress" | "overdue" | "not_started" | "due_soon";
   groupBy?: "employee" | "course";
   page?: number;
   limit?: number;

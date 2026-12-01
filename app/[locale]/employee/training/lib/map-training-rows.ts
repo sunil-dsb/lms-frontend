@@ -33,7 +33,6 @@ export function mapEmployeeTrainingAssignments(
         courseId: assignment.courseId,
         title,
         isRequired: assignment.isRequired,
-        locked: assignment.locked ?? false,
         purpose: purpose || undefined,
         chapterCount: assignment.chapterCount,
         completedCount: assignment.completedChapterCount,

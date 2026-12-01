@@ -104,6 +104,13 @@ export interface AdminEmployee extends Employee {
   /** Active magic-link invite URL. Returned by the backend for `pending`
    *  employees (GET detail + PUT when an email change re-invites). */
   inviteUrl?: string;
+  hasOverdueTraining?: boolean;
+  overdueCourses?: Array<{
+    id: string;
+    titleEn: string;
+    titleEs: string;
+    dueDate: string;
+  }>;
 }
 
 export interface CreateEmployeeInput {
@@ -640,11 +647,6 @@ export interface Procedure {
   promoExpiresAt?: string | null;
   /** Whether the procedure should appear in the general employee browse directory */
   showInListing?: boolean;
-  isLocked?: boolean;
-  lockedCourseId?: string;
-  lockedCourseTitleEn?: string;
-  lockedCourseTitleEs?: string;
-  lockedReason?: string;
   /** Changelog description for new versions */
   changeSummaryEn?: string | null;
   changeSummaryEs?: string | null;
@@ -737,11 +739,6 @@ export interface CreateProcedureInput {
   promoExpiresAt?: string | null;
   /** Whether the procedure should appear in the general employee browse directory */
   showInListing?: boolean;
-  isLocked?: boolean;
-  lockedCourseId?: string;
-  lockedCourseTitleEn?: string;
-  lockedCourseTitleEs?: string;
-  lockedReason?: string;
   /** Changelog description for new versions */
   changeSummaryEn?: string | null;
   changeSummaryEs?: string | null;
@@ -815,6 +812,10 @@ export interface TrainingCourseRow {
   completeCount?: number;
   inProgressCount?: number;
   overdueCount?: number;
+  /** True when the course belongs to a version lineage (v2+ or a
+   *  republished snapshot). Used to show the `v{n}` badge, including on an
+   *  older version that was unarchived back into the live list. */
+  isVersioned?: boolean;
 }
 
 /** Aggregated row used by `/employee/training`. `effectiveStatus` lifts
@@ -836,12 +837,7 @@ export interface TrainingAssignmentRow {
  *  due date. `due` and `in_progress` collapse into `in_progress` — to the
  *  admin scanning the page both simply mean "not finished yet". */
 export type ProgressStatus =
-  | "complete"
-  | "in_progress"
-  | "overdue"
-  | "not_started"
-  | "due_soon"
-  | "restricted";
+  "complete" | "in_progress" | "overdue" | "not_started" | "due_soon";
 
 /** A course referenced by a progress row. Carries both titles so the view
  *  picks the reader's language the way the other training surfaces do. */
@@ -858,7 +854,6 @@ export interface TrainingProgressSummary {
   overdue: number;
   notStarted?: number;
   dueSoon?: number;
-  restricted?: number;
 }
 
 /** Minimal per-course fields used to build the admin home training card. */
@@ -883,7 +878,6 @@ export interface EmployeeProgressRow {
   coursesTotal: number;
   requiredCoursesDone?: number;
   requiredCoursesTotal?: number;
-  isRestricted?: boolean;
   isOverridden?: boolean;
   /** The unfinished course due soonest — what this person should be on.
    *  Null when every assigned course is finished. */
