@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { LuTriangleAlert } from "react-icons/lu";
+import { LuTriangleAlert, LuArrowLeft } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
 import {
   BilingualInput,
@@ -46,9 +46,13 @@ export function CourseDetailsStep({
       <nav aria-label="Breadcrumb">
         <Link
           href={`/${locale}/admin/training`}
-          className="text-sm font-medium text-[var(--color-ink-2)] hover:text-[var(--color-ink)] transition-colors"
+          className="inline-flex items-center gap-2 text-sm font-medium text-[var(--color-ink-2)] hover:text-[var(--color-ink)] transition-colors group"
         >
-          {isEs ? "Capacitación / Cursos" : "Training / Courses"}
+          <LuArrowLeft
+            className="size-4 shrink-0 transition-transform group-hover:-translate-x-0.5"
+            aria-hidden="true"
+          />
+          <span>{isEs ? "Capacitación / Cursos" : "Training / Courses"}</span>
         </Link>
       </nav>
 
