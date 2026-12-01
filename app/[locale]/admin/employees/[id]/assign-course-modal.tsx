@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import { useState, useMemo } from "react";
@@ -35,10 +35,8 @@ interface AssignCourseModalProps {
   onAssigned: () => void;
 }
 
-function getDefaultDueDate(daysAhead = 14): string {
-  const d = new Date();
-  d.setDate(d.getDate() + daysAhead);
-  return d.toISOString().slice(0, 10);
+function getDefaultDueDate(daysAhead = 7): string {
+  return String(daysAhead);
 }
 
 export function AssignCourseModal({
@@ -54,7 +52,7 @@ export function AssignCourseModal({
   const isEs = locale === "es";
   const [search, setSearch] = useState("");
   const [selectedCourseIds, setSelectedCourseIds] = useState<string[]>([]);
-  const [dueDate, setDueDate] = useState<string>(getDefaultDueDate(14));
+  const [dueDate, setDueDate] = useState<string>(getDefaultDueDate());
   const [isRequired, setIsRequired] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
@@ -140,10 +138,10 @@ export function AssignCourseModal({
       );
       return;
     }
-    if (!dueDate) {
+    if (!Number.isInteger(Number(dueDate)) || Number(dueDate) < 1) {
       setError(
         isEs
-          ? "Por favor, especifica una fecha límite."
+          ? "Por favor, especifica una fecha lÃ­mite."
           : "Please select a due date.",
       );
       return;
@@ -157,7 +155,17 @@ export function AssignCourseModal({
       // Assign all selected courses in parallel
       for (const cId of selectedCourseIds) {
         try {
-          await assignCourseApi(cId, [employeeId], dueDate, "add", isRequired);
+          await assignCourseApi(
+            cId,
+            [employeeId],
+            undefined,
+            "add",
+            isRequired,
+            undefined,
+            undefined,
+            undefined,
+            Number(dueDate),
+          );
         } catch (subErr: any) {
           const rawMsg: string = subErr?.message || "";
           const targetCourse = allCourses.find((c) => c.id === cId);
@@ -181,7 +189,7 @@ export function AssignCourseModal({
             });
             setError(
               isEs
-                ? `El curso "${cTitle}" no se puede asignar porque le faltan preguntas de cuestionario en el capítulo ${chapterNum}.`
+                ? `El curso "${cTitle}" no se puede asignar porque le faltan preguntas de cuestionario en el capÃ­tulo ${chapterNum}.`
                 : `Cannot assign "${cTitle}": Chapter ${chapterNum} does not have any quiz questions.`,
             );
             return;
@@ -197,7 +205,7 @@ export function AssignCourseModal({
         err instanceof Error
           ? err.message
           : isEs
-            ? "Ocurrió un error al asignar los cursos."
+            ? "OcurriÃ³ un error al asignar los cursos."
             : "Failed to assign courses. Please try again.";
       setError(msg);
     } finally {
@@ -226,7 +234,7 @@ export function AssignCourseModal({
       <Modal open={open && !isRedirecting} onClose={onClose} size="2xl">
         <ModalHeader
           title={
-            isEs ? "Asignar Cursos de Capacitación" : "Assign Training Courses"
+            isEs ? "Asignar Cursos de CapacitaciÃ³n" : "Assign Training Courses"
           }
           description={
             isEs
@@ -294,7 +302,7 @@ export function AssignCourseModal({
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={
                     isEs
-                      ? "Buscar cursos por título..."
+                      ? "Buscar cursos por tÃ­tulo..."
                       : "Search courses by title..."
                   }
                   className="w-full h-10 rounded-md border border-[var(--color-line-2)] bg-[var(--color-surface)] pl-10 pr-4 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-ink-3)] focus:border-[var(--color-brand-600)] focus:ring-1 focus:ring-[var(--color-brand-600)] focus:outline-none transition-colors"
@@ -381,7 +389,7 @@ export function AssignCourseModal({
                           )}
                           <p className="text-xs text-[var(--color-ink-3)] mt-1">
                             {c.chapterCount ?? 0}{" "}
-                            {isEs ? "capítulos" : "chapters"}
+                            {isEs ? "capÃ­tulos" : "chapters"}
                           </p>
                         </div>
                       </div>
@@ -391,19 +399,19 @@ export function AssignCourseModal({
               )}
             </div>
 
-            {/* Due Date & Requirement Settings Section (Side-by-side, perfectly balanced) */}
             <div className="shrink-0 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Due Date Box */}
               <div className="rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] p-4 flex flex-col justify-between space-y-3">
                 <div className="space-y-2">
                   <label className="block text-sm font-semibold text-[var(--color-ink)]">
                     <span className="flex items-center gap-2">
                       <LuCalendar className="size-4 text-[var(--color-ink-3)]" />
-                      {isEs ? "Fecha límite" : "Due Date"}
+                      {isEs ? "DÃ­as para completar" : "Days to complete"}
                     </span>
                   </label>
                   <input
-                    type="date"
+                    type="number"
+                    min={1}
+                    step={1}
                     value={dueDate}
                     onChange={(e) => setDueDate(e.target.value)}
                     className="w-full h-10 rounded-md border border-[var(--color-line-2)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-ink)] focus:border-[var(--color-brand-600)] focus:ring-1 focus:ring-[var(--color-brand-600)] focus:outline-none"
@@ -436,7 +444,7 @@ export function AssignCourseModal({
               {/* Requirement Box */}
               <div className="rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] p-4 flex flex-col justify-between space-y-3">
                 <label className="block text-sm font-semibold text-[var(--color-ink)]">
-                  {isEs ? "Prioridad de capacitación" : "Training Priority"}
+                  {isEs ? "Prioridad de capacitaciÃ³n" : "Training Priority"}
                 </label>
 
                 <label className="flex items-start gap-3 p-3 rounded-md border border-[var(--color-line-2)] bg-[var(--color-wash)] cursor-pointer hover:border-[var(--color-line)] transition-colors flex-1">
@@ -448,11 +456,13 @@ export function AssignCourseModal({
                   />
                   <div>
                     <span className="text-sm font-semibold text-[var(--color-ink)] block">
-                      {isEs ? "Capacitación obligatoria" : "Mandatory training"}
+                      {isEs
+                        ? "CapacitaciÃ³n obligatoria"
+                        : "Mandatory training"}
                     </span>
                     <span className="text-xs text-[var(--color-ink-3)] block mt-1 leading-snug">
                       {isEs
-                        ? "Debe completarse antes de la fecha límite para mantener la certificación al día."
+                        ? "Debe completarse antes de la fecha lÃ­mite para mantener la certificaciÃ³n al dÃ­a."
                         : "Must be completed by due date to maintain certified status."}
                     </span>
                   </div>
@@ -482,8 +492,8 @@ export function AssignCourseModal({
                         )}
                         <span>
                           {isEs
-                            ? `Ir a la sección de cuestionario del capítulo ${quizErrorAction.chapterNumber} →`
-                            : `Go to Chapter ${quizErrorAction.chapterNumber} Quiz section →`}
+                            ? `Ir a la secciÃ³n de cuestionario del capÃ­tulo ${quizErrorAction.chapterNumber} â†’`
+                            : `Go to Chapter ${quizErrorAction.chapterNumber} Quiz section â†’`}
                         </span>
                       </button>
                     )}
@@ -508,7 +518,7 @@ export function AssignCourseModal({
                 </span>
               ) : (
                 <span>
-                  {isEs ? "Ningún curso seleccionado" : "No courses selected"}
+                  {isEs ? "NingÃºn curso seleccionado" : "No courses selected"}
                 </span>
               )}
             </div>

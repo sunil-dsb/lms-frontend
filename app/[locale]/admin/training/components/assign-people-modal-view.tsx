@@ -28,7 +28,6 @@ interface AssignPeopleModalViewProps {
   setDueAt: (date: string) => void;
   isRequired: boolean;
   setIsRequired: (required: boolean) => void;
-  getPresetDate: (preset: "1week" | "2weeks" | "endOfMonth") => string;
   chapterCount: number;
   hasQuiz: boolean;
   isSubmitting: boolean;
@@ -58,7 +57,6 @@ export function AssignPeopleModalView({
   setDueAt,
   isRequired,
   setIsRequired,
-  getPresetDate,
   chapterCount,
   hasQuiz,
   isSubmitting,
@@ -388,18 +386,19 @@ export function AssignPeopleModalView({
             className="text-xs font-semibold text-[var(--color-ink)]"
             style={{ marginBottom: "8px", display: "block" }}
           >
-            {isEs ? "Fecha de vencimiento" : "Due date"}
+            {isEs ? "Días para completar" : "Days to complete"}
           </Label>
 
           <div className="flex flex-wrap items-center" style={{ gap: "10px" }}>
             <Input
               id="people-due-at"
-              type="date"
+              type="number"
               value={dueAt}
-              min={new Date().toISOString().slice(0, 10)}
+              min={1}
+              step={1}
               onChange={(e) => setDueAt(e.target.value)}
               style={{
-                width: "170px",
+                width: "100px",
                 height: "36px",
                 paddingLeft: "10px",
                 paddingRight: "10px",
@@ -407,33 +406,11 @@ export function AssignPeopleModalView({
               className="text-xs border-[var(--color-line-2)] rounded-[var(--radius-md)] bg-[var(--color-surface)] text-[var(--color-ink)]"
             />
 
-            {/* Quick Presets */}
-            <div className="flex items-center flex-wrap" style={{ gap: "8px" }}>
-              <button
-                type="button"
-                onClick={() => setDueAt(getPresetDate("1week"))}
-                style={{ padding: "6px 14px" }}
-                className="rounded-full text-xs font-medium border border-[var(--color-line-2)] bg-[var(--color-surface)] hover:bg-[var(--color-wash)] hover:text-[var(--color-ink)] text-[var(--color-ink-2)] transition-colors cursor-pointer"
-              >
-                {isEs ? "En 1 sem." : "In 1 week"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setDueAt(getPresetDate("2weeks"))}
-                style={{ padding: "6px 14px" }}
-                className="rounded-full text-xs font-medium border border-[var(--color-line-2)] bg-[var(--color-surface)] hover:bg-[var(--color-wash)] hover:text-[var(--color-ink)] text-[var(--color-ink-2)] transition-colors cursor-pointer"
-              >
-                {isEs ? "En 2 sem." : "In 2 weeks"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setDueAt(getPresetDate("endOfMonth"))}
-                style={{ padding: "6px 14px" }}
-                className="rounded-full text-xs font-medium border border-[var(--color-line-2)] bg-[var(--color-surface)] hover:bg-[var(--color-wash)] hover:text-[var(--color-ink)] text-[var(--color-ink-2)] transition-colors cursor-pointer"
-              >
-                {isEs ? "Fin de mes" : "End of month"}
-              </button>
-            </div>
+            <span className="text-xs text-[var(--color-ink-2)]">
+              {isEs
+                ? "desde que se asigna a cada empleado"
+                : "from each employee’s assignment date"}
+            </span>
           </div>
         </div>
       </div>
@@ -475,8 +452,8 @@ export function AssignPeopleModalView({
             size="sm"
             disabled={
               selectedPeopleIds.size === 0 ||
-              !dueAt ||
-              !dueAt.trim() ||
+              !Number.isInteger(Number(dueAt)) ||
+              Number(dueAt) < 1 ||
               isSubmitting
             }
             onClick={onExecuteAssign}

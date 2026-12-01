@@ -6,7 +6,9 @@ import {
   unassignCourseApi,
   fetchCourseAssignmentsApi,
 } from "@/services/courses/api";
+import { COURSES_ENDPOINTS } from "@/services/courses/endpoints";
 import { fetchEmployees } from "@/services/employees/api";
+import http from "../http";
 
 export const TRAINING_ENDPOINTS = {
   COURSES: "/training/courses",
@@ -23,8 +25,10 @@ export interface AssignCoursePayload {
   locationIds?: string[];
   jobIds?: string[];
   dueAt?: string;
+  dueDays?: number;
   scope?: "everyone" | "station" | "people";
   isRequired?: boolean;
+  mode?: "add" | "replace";
 }
 
 export interface AssignCourseResponse {
@@ -155,12 +159,13 @@ export async function assignCourse(
   const result = await assignCourseApi(
     payload.courseId,
     payload.employeeIds,
-    payload.dueAt,
-    "add",
+    undefined,
+    payload.mode ?? "add",
     payload.isRequired ?? false,
     payload.stationIds,
     payload.locationIds,
     payload.jobIds,
+    payload.dueDays,
   );
 
   return {
@@ -210,19 +215,16 @@ export async function checkAssignmentReadiness(
   employeeIds: string[],
 ): Promise<AssignmentReadinessResponse> {
   try {
-    const res = await fetch(
-      `/api/v1/courses/${courseId}/assignment-readiness`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ employeeIds }),
-      },
-    );
-    if (!res.ok) {
-      return { hasMismatches: false, warnings: [] };
-    }
-    const json = await res.json();
-    return json.data || { hasMismatches: false, warnings: [] };
+    // NOTE: must go through the shared `http` client (baseURL = NEXT_PUBLIC_API_BASE,
+    // e.g. http://localhost:8000). A relative fetch("/api/v1/...") resolves against the
+    // Next.js origin (localhost:3000) where no /api/v1 proxy exists, so it always 404'd
+    // and the fail-soft branch below silently reported "no mismatches".
+    const { data } = await http.post<{
+      success: boolean;
+      message: string;
+      data: AssignmentReadinessResponse;
+    }>(COURSES_ENDPOINTS.ASSIGNMENT_READINESS(courseId), { employeeIds });
+    return data.data || { hasMismatches: false, warnings: [] };
   } catch (err) {
     console.error("Failed to check assignment readiness:", err);
     return { hasMismatches: false, warnings: [] };

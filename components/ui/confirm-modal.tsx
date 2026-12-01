@@ -13,6 +13,8 @@ export interface ConfirmModalProps {
   cancelLabel?: string;
   variant?: "destructive" | "primary" | "secondary";
   isLoading?: boolean;
+  /** Card width. Defaults to "sm" — only pass a wider size when the body holds a list. */
+  size?: "sm" | "md" | "lg" | "xl";
   onConfirm: () => void | Promise<void>;
   onClose: () => void;
   children?: React.ReactNode;
@@ -31,12 +33,13 @@ export function ConfirmModal({
   cancelLabel = "Cancel",
   variant = "destructive",
   isLoading = false,
+  size = "sm",
   onConfirm,
   onClose,
   children,
 }: ConfirmModalProps): React.ReactElement | null {
   return (
-    <Modal open={open} onClose={() => !isLoading && onClose()} size="sm">
+    <Modal open={open} onClose={() => !isLoading && onClose()} size={size}>
       <ModalHeader title={title} onClose={onClose} closeLabel={cancelLabel} />
       <ModalBody className="space-y-3">
         {description ? (

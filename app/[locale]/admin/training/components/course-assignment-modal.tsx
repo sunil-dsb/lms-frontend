@@ -43,22 +43,7 @@ interface CourseAssignmentModalProps {
 type ModalView = "main" | "people";
 
 function defaultDueDate(): string {
-  const d = new Date();
-  d.setDate(d.getDate() + 7);
-  return d.toISOString().slice(0, 10);
-}
-
-function getPresetDate(preset: "1week" | "2weeks" | "endOfMonth"): string {
-  const d = new Date();
-  if (preset === "1week") {
-    d.setDate(d.getDate() + 7);
-  } else if (preset === "2weeks") {
-    d.setDate(d.getDate() + 14);
-  } else if (preset === "endOfMonth") {
-    d.setMonth(d.getMonth() + 1);
-    d.setDate(0);
-  }
-  return d.toISOString().slice(0, 10);
+  return "7";
 }
 
 export function CourseAssignmentModal({
@@ -201,22 +186,24 @@ export function CourseAssignmentModal({
           setSelectedLocations(new Set(detailRes.locationIds));
         }
 
-        // Pre-select only stations that have unassigned employees (not already fully assigned)
+        // When the course already has assignments, pre-select the stations
+        // that currently have assigned employees; otherwise pre-select all.
         const assignedIds = new Set(
           assignRes.success ? assignRes.data.map((a) => a.employeeId) : [],
         );
-        const assignableStations = new Set<string>();
+        const initialStations = new Set<string>();
         const empList = empRes.success ? empRes.data : [];
         for (const st of realStations) {
-          const emps = empList.filter(
-            (e) => e.station === st || e.stations?.includes(st),
-          );
-          const hasUnassigned = emps.some((e) => !assignedIds.has(e.id));
-          if (hasUnassigned) {
-            assignableStations.add(st);
+          if (assignedIds.size > 0) {
+            const emps = empList.filter(
+              (e) => e.station === st || e.stations?.includes(st),
+            );
+            if (emps.some((e) => assignedIds.has(e.id))) {
+              initialStations.add(st);
+            }
           }
         }
-        setSelectedStations(assignableStations);
+        setSelectedStations(initialStations);
       })
       .finally(() => {
         if (isMounted) setIsLoadingData(false);
@@ -454,15 +441,73 @@ export function CourseAssignmentModal({
     return [];
   }, [courseDetail?.chapters, registeredChapters, hasQuiz]);
 
+  // ---------------------------------------------------------------------------
+  // Station-mismatch warning helpers.
+  // The backend returns a flat employee×procedure list; group it by employee so
+  // the dialog can show each person, the stations they hold today, and the
+  // procedures whose required stations they are missing.
+  // ---------------------------------------------------------------------------
+  const stationNameById = React.useMemo(() => {
+    const map = new Map<string, string>();
+    for (const s of stationList) map.set(s.id, s.name);
+    return map;
+  }, [stationList]);
+
+  const mismatchGroups = React.useMemo(() => {
+    const byEmployee = new Map<
+      string,
+      {
+        employeeName: string;
+        currentStations: string[];
+        procedures: Array<{
+          procedureId: string;
+          procedureTitle: string;
+          requiredStations: string[];
+        }>;
+      }
+    >();
+
+    for (const w of stationWarnings) {
+      const emp = employees.find((e) => e.id === w.employeeId);
+      const currentStations = emp
+        ? emp.stations && emp.stations.length > 0
+          ? emp.stations
+          : (emp.station || "")
+              .split(",")
+              .map((s) => s.trim())
+              .filter((s) => Boolean(s) && s.toLowerCase() !== "unassigned")
+        : [];
+
+      let group = byEmployee.get(w.employeeId);
+      if (!group) {
+        group = {
+          employeeName: w.employeeName,
+          currentStations,
+          procedures: [],
+        };
+        byEmployee.set(w.employeeId, group);
+      }
+      group.procedures.push({
+        procedureId: w.procedureId,
+        procedureTitle: w.procedureTitle,
+        requiredStations: w.requiredStationIds.map(
+          (id) => stationNameById.get(id) || id.slice(0, 8),
+        ),
+      });
+    }
+
+    return Array.from(byEmployee.entries()).map(([employeeId, group]) => ({
+      employeeId,
+      ...group,
+    }));
+  }, [stationWarnings, employees, stationNameById]);
+
   const hasMissingQuizQuestions = chaptersWithoutQuestions.length > 0;
 
   const isEs = locale === "es";
   if (!open || !course) return null;
 
   function toggleStation(st: string): void {
-    const totalEmps = (stationEmployees[st] || []).length;
-    const unassignedCount = stationEmployeeCounts[st] ?? 0;
-    if (totalEmps > 0 && unassignedCount === 0) return; // Already fully assigned
     setSelectedStations((prev) => {
       const next = new Set(prev);
       if (next.has(st)) next.delete(st);
@@ -529,7 +574,9 @@ export function CourseAssignmentModal({
         : undefined;
 
     const selectedLocationIds =
-      scope === "station" && selectedLocations.size > 0
+      scope === "station" &&
+      selectedLocations.size > 0 &&
+      (selectedStations.size > 0 || selectedJobs.size > 0)
         ? Array.from(selectedLocations)
         : undefined;
 
@@ -542,7 +589,8 @@ export function CourseAssignmentModal({
       targetIds.length === 0 &&
       (!selectedStationIds || selectedStationIds.length === 0) &&
       (!selectedLocationIds || selectedLocationIds.length === 0) &&
-      (!selectedJobIds || selectedJobIds.length === 0)
+      (!selectedJobIds || selectedJobIds.length === 0) &&
+      !(scope === "station" && assignedEmployeeIds.size > 0)
     ) {
       return;
     }
@@ -572,9 +620,13 @@ export function CourseAssignmentModal({
         stationIds: selectedStationIds,
         locationIds: selectedLocationIds,
         jobIds: selectedJobIds,
-        dueAt: dueAt && dueAt.trim() ? dueAt : undefined,
+        dueDays: Number(dueAt),
         scope,
         isRequired,
+        mode:
+          scope === "station" && assignedEmployeeIds.size > 0
+            ? "replace"
+            : "add",
       });
 
       if (response.success) {
@@ -645,7 +697,6 @@ export function CourseAssignmentModal({
               setDueAt={setDueAt}
               isRequired={isRequired}
               setIsRequired={setIsRequired}
-              getPresetDate={getPresetDate}
               targetEmployeeCount={mainScopeEmployeeIds.length}
               existingAssignedCount={existingAssignments.length}
               selectedPeopleCount={selectedPeopleIds.size}
@@ -660,8 +711,11 @@ export function CourseAssignmentModal({
               canManageCourses={canManage}
               canAssign={
                 (mainScopeEmployeeIds.length > 0 ||
-                  (scope === "station" && selectedStations.size > 0)) &&
-                Boolean(dueAt && dueAt.trim()) &&
+                  (scope === "station" &&
+                    (selectedStations.size > 0 ||
+                      assignedEmployeeIds.size > 0))) &&
+                Number.isInteger(Number(dueAt)) &&
+                Number(dueAt) >= 1 &&
                 !hasMissingQuizQuestions &&
                 !isSubmitting &&
                 !isLoadingData
@@ -688,9 +742,6 @@ export function CourseAssignmentModal({
                   : undefined
               }
               onOpenPeopleView={() => {
-                if (scope === "everyone" || selectedPeopleIds.size === 0) {
-                  setSelectedPeopleIds(new Set(mainScopeEmployeeIds));
-                }
                 setScope("people");
                 setView("people");
               }}
@@ -717,7 +768,6 @@ export function CourseAssignmentModal({
               setDueAt={setDueAt}
               isRequired={isRequired}
               setIsRequired={setIsRequired}
-              getPresetDate={getPresetDate}
               chapterCount={chapterCount}
               hasQuiz={hasQuiz}
               isSubmitting={isSubmitting}
@@ -762,14 +812,17 @@ export function CourseAssignmentModal({
 
       <ConfirmModal
         open={confirmStationMismatch}
+        size="md"
         title={isEs ? "Aviso de estación requerida" : "Station Access Warning"}
         description={
           isEs
-            ? `Se detectó que ${stationWarnings.length} asignación(es) involucran procedimientos vinculados a estaciones que los empleados no tienen asignadas actualmente. ¿Deseas continuar y otorgarles acceso a nivel de curso?`
-            : `${stationWarnings.length} assigned employee(s) do not currently belong to the station required by procedures in this course. Do you want to proceed and grant them training-level access?`
+            ? `Hay ${stationWarnings.length} caso(s) en los que un procedimiento vinculado a este curso solo está disponible para ciertas estaciones, y los empleados que estás por asignar no pertenecen a ellas. Puedes cancelar para cambiar las estaciones de los empleados, o continuar: completar el curso les dará acceso a esos procedimientos.`
+            : `There ${stationWarnings.length === 1 ? "is" : "are"} ${stationWarnings.length} case(s) where a procedure linked to this course is only available to certain stations, and the employees you are about to assign do not belong to those stations. You can cancel and change the employees' stations first, or continue — completing this course will unlock those procedures for them.`
         }
         confirmLabel={isEs ? "Continuar y Asignar" : "Proceed & Assign"}
-        cancelLabel={isEs ? "Cancelar" : "Cancel"}
+        cancelLabel={
+          isEs ? "Cancelar y revisar estaciones" : "Cancel & review stations"
+        }
         isLoading={isSubmitting}
         onConfirm={async () => {
           setConfirmStationMismatch(false);
@@ -782,7 +835,55 @@ export function CourseAssignmentModal({
           await executeAssignment(targetIds);
         }}
         onClose={() => setConfirmStationMismatch(false)}
-      />
+      >
+        <div className="space-y-3">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-warn-ink)]">
+            {isEs ? "Empleados afectados" : "Affected employees"}
+          </p>
+
+          <ul className="space-y-2">
+            {mismatchGroups.map((group) => (
+              <li
+                key={group.employeeId}
+                className="rounded-[var(--radius-md)] border border-[var(--color-warn)]/40 bg-[var(--color-warn-tint)] p-3"
+              >
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="text-sm font-semibold text-[var(--color-ink)]">
+                    {group.employeeName}
+                  </span>
+                  <span className="text-xs text-[var(--color-ink-2)]">
+                    {isEs ? "Estaciones actuales:" : "Stations now:"}
+                    {group.currentStations.length > 0
+                      ? group.currentStations.join(", ")
+                      : isEs
+                        ? " ninguna asignada"
+                        : " none assigned"}
+                  </span>
+                </div>
+
+                <ul className="mt-2 space-y-1.5">
+                  {group.procedures.map((proc) => (
+                    <li
+                      key={proc.procedureId}
+                      className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs"
+                    >
+                      <span className="font-medium text-[var(--color-ink)]">
+                        {proc.procedureTitle}
+                      </span>
+                      <span className="text-[var(--color-ink-2)]">
+                        {isEs ? "Requiere:" : "Requires:"}{" "}
+                        <span className="font-medium text-[var(--color-warn-ink)]">
+                          {proc.requiredStations.join(", ")}
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </ConfirmModal>
     </>
   );
 }

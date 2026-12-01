@@ -32,7 +32,6 @@ interface AssignMainModalViewProps {
   setDueAt: (dueAt: string) => void;
   isRequired: boolean;
   setIsRequired: (required: boolean) => void;
-  getPresetDate?: (preset: "1week" | "2weeks" | "endOfMonth") => string;
   targetEmployeeCount: number;
   existingAssignedCount: number;
   selectedPeopleCount?: number;
@@ -75,7 +74,6 @@ export function AssignMainModalView({
   setDueAt,
   isRequired,
   setIsRequired,
-  getPresetDate,
   targetEmployeeCount,
   existingAssignedCount,
   selectedPeopleCount = 0,
@@ -498,33 +496,54 @@ export function AssignMainModalView({
                   const displayName = st.charAt(0).toUpperCase() + st.slice(1);
 
                   if (isFullyAssigned) {
+                    const checked = selectedStations.has(st);
                     return (
-                      <div
+                      <button
                         key={st}
+                        type="button"
+                        onClick={() => toggleStation(st)}
                         style={{ padding: "8px 12px" }}
-                        className="flex items-center justify-between rounded-[var(--radius-lg)] border border-[var(--color-ok)]/40 bg-[var(--color-ok-tint)]/25 text-left transition-all duration-150"
+                        className={`flex items-center justify-between rounded-[var(--radius-lg)] border text-left transition-all duration-150 cursor-pointer ${
+                          checked
+                            ? "border-[var(--color-ok)]/40 bg-[var(--color-ok-tint)]/25 hover:border-[var(--color-ok)]"
+                            : "border-[var(--color-line)] bg-[var(--color-surface)] hover:border-[var(--color-line-2)]"
+                        }`}
                         title={
                           isEs
-                            ? "Todos los empleados de esta estación ya tienen este curso asignado"
-                            : "All employees in this station already have this course assigned"
+                            ? "Haz clic para seleccionar o quitar esta estación"
+                            : "Click to select or unselect this station"
                         }
                       >
                         <div
                           className="flex items-center gap-3 min-w-0"
                           style={{ gap: "10px" }}
                         >
-                          <div className="size-5 rounded-md flex items-center justify-center shrink-0 bg-[var(--color-ok)] text-white shadow-2xs">
-                            <LuCheck
-                              className="text-xs stroke-[3] text-white"
-                              style={{ strokeWidth: 3 }}
-                            />
+                          <div
+                            className={`size-5 rounded-md flex items-center justify-center shrink-0 border transition-colors ${
+                              checked
+                                ? "bg-[var(--color-ok)] border-[var(--color-ok)] text-white shadow-2xs"
+                                : "border-[var(--color-line-2)] bg-[var(--color-surface)]"
+                            }`}
+                          >
+                            {checked ? (
+                              <LuCheck
+                                className="text-xs stroke-[3] text-white"
+                                style={{ strokeWidth: 3 }}
+                              />
+                            ) : null}
                           </div>
 
                           <div className="min-w-0">
                             <p className="text-sm font-semibold text-[var(--color-ink)] truncate leading-snug">
                               {displayName}
                             </p>
-                            <p className="text-xs text-[var(--color-ok)] font-medium">
+                            <p
+                              className={`text-xs font-medium ${
+                                checked
+                                  ? "text-[var(--color-ok)]"
+                                  : "text-[var(--color-ink-3)]"
+                              }`}
+                            >
                               {isEs
                                 ? `${totalCount} ya asignado${totalCount === 1 ? "" : "s"}`
                                 : `${totalCount} already assigned`}
@@ -532,13 +551,15 @@ export function AssignMainModalView({
                           </div>
                         </div>
 
-                        <span
-                          style={{ padding: "3px 8px" }}
-                          className="mr-1 text-xs font-bold rounded-full shrink-0 border bg-[var(--color-ok-tint)] text-[var(--color-ok)] border-[var(--color-ok)]/30"
-                        >
-                          {isEs ? "Asignado" : "Assigned"}
-                        </span>
-                      </div>
+                        {checked ? (
+                          <span
+                            style={{ padding: "3px 8px" }}
+                            className="mr-1 text-xs font-bold rounded-full shrink-0 border bg-[var(--color-ok-tint)] text-[var(--color-ok)] border-[var(--color-ok)]/30"
+                          >
+                            {isEs ? "Asignado" : "Assigned"}
+                          </span>
+                        ) : null}
+                      </button>
                     );
                   }
 
@@ -733,18 +754,19 @@ export function AssignMainModalView({
             className="text-xs font-semibold text-[var(--color-ink)]"
             style={{ marginBottom: "8px", display: "block" }}
           >
-            {isEs ? "Fecha de vencimiento" : "Due date"}
+            {isEs ? "Días para completar" : "Days to complete"}
           </Label>
 
           <div className="flex flex-wrap items-center" style={{ gap: "10px" }}>
             <Input
               id="main-due-at"
-              type="date"
+              type="number"
               value={dueAt}
-              min={new Date().toISOString().slice(0, 10)}
+              min={1}
+              step={1}
               onChange={(e) => setDueAt(e.target.value)}
               style={{
-                width: "170px",
+                width: "100px",
                 height: "36px",
                 paddingLeft: "10px",
                 paddingRight: "10px",
@@ -752,37 +774,11 @@ export function AssignMainModalView({
               className="text-xs border-[var(--color-line-2)] rounded-[var(--radius-md)] bg-[var(--color-surface)] text-[var(--color-ink)]"
             />
 
-            {getPresetDate ? (
-              <div
-                className="flex items-center flex-wrap"
-                style={{ gap: "8px" }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setDueAt(getPresetDate("1week"))}
-                  style={{ padding: "6px 14px" }}
-                  className="rounded-full text-xs font-medium border border-[var(--color-line-2)] bg-[var(--color-surface)] hover:bg-[var(--color-wash)] hover:text-[var(--color-ink)] text-[var(--color-ink-2)] transition-colors cursor-pointer"
-                >
-                  {isEs ? "En 1 sem." : "In 1 week"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDueAt(getPresetDate("2weeks"))}
-                  style={{ padding: "6px 14px" }}
-                  className="rounded-full text-xs font-medium border border-[var(--color-line-2)] bg-[var(--color-surface)] hover:bg-[var(--color-wash)] hover:text-[var(--color-ink)] text-[var(--color-ink-2)] transition-colors cursor-pointer"
-                >
-                  {isEs ? "En 2 sem." : "In 2 weeks"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDueAt(getPresetDate("endOfMonth"))}
-                  style={{ padding: "6px 14px" }}
-                  className="rounded-full text-xs font-medium border border-[var(--color-line-2)] bg-[var(--color-surface)] hover:bg-[var(--color-wash)] hover:text-[var(--color-ink)] text-[var(--color-ink-2)] transition-colors cursor-pointer"
-                >
-                  {isEs ? "Fin de mes" : "End of month"}
-                </button>
-              </div>
-            ) : null}
+            <span className="text-xs text-[var(--color-ink-2)]">
+              {isEs
+                ? "desde que se asigna a cada empleado"
+                : "from each employee’s assignment date"}
+            </span>
           </div>
         </div>
       </div>
