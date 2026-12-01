@@ -5,7 +5,6 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ApiException, fetchMe } from "@/lib/api";
 import { readViewAs } from "@/lib/view-as-server";
 import { ProcedureViewClient } from "./procedure-view-client";
-import { fetchMyTraining } from "@/services/courses/api";
 
 interface PageProps {
   params: Promise<{ locale: string; id: string }>;
@@ -55,15 +54,6 @@ export default async function ProcedurePage({
   // the value as the x-lms-view-as request header. See lib/view-as.
   const viewAs = await readViewAs();
   const effectiveRole = viewAs ?? "employee";
-
-  if (effectiveRole === "employee") {
-    const training = await fetchMyTraining(cookieHeader).catch(() => null);
-    // Redirect only while restrictions are active — an incomplete required
-    // course that isn't due yet keeps the procedure readable.
-    if (training?.requiredTraining.isRestricted) {
-      redirect(`/${locale}/employee/training`);
-    }
-  }
 
   // The procedure itself is NOT fetched here: ProcedureViewClient
   // paints instantly from the on-device cache (the procedures list

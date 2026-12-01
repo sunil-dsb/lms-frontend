@@ -43,13 +43,6 @@ interface ProceduresClientListProps {
   stationIds?: string[];
   /** The reader's id: drives the "Assigned to me" filter (assignUsers). */
   employeeId?: string;
-  /** When true, every row is rendered as locked (dimmed + dashed + tap →
-   *  /employee/training). Default false — onboarding has been cleared. */
-  locked?: boolean;
-  /** Where locked rows route on tap (typically /employee/training). */
-  lockedHref?: string;
-  /** Localised reason string rendered below each locked row's meta line. */
-  lockedReason?: string;
 }
 
 export function ProceduresClientList({
@@ -62,9 +55,6 @@ export function ProceduresClientList({
   stationId,
   stationIds,
   employeeId,
-  locked,
-  lockedHref,
-  lockedReason,
 }: ProceduresClientListProps): React.ReactElement {
   // Translations must be resolved inside the client: next-intl's translation
   // object contains function values for interpolated keys, and those cannot be
@@ -164,16 +154,6 @@ export function ProceduresClientList({
 
   const procedures = assignedProceduresQuery.data?.procedures ?? [];
   const proceduresLoading = assignedProceduresQuery.isLoading;
-
-  const [viewsMounted, setViewsMounted] = React.useState(false);
-  const [, setViewsTick] = React.useState(0);
-  React.useEffect(() => {
-    setViewsMounted(true);
-    const onViewsUpdated = () => setViewsTick((n) => n + 1);
-    window.addEventListener("lms_views_updated", onViewsUpdated);
-    return () =>
-      window.removeEventListener("lms_views_updated", onViewsUpdated);
-  }, []);
 
   // Keep the list fresh when another tab (or the admin library)
   // mutates the on-device stores.
@@ -459,35 +439,16 @@ export function ProceduresClientList({
                           ),
                         }}
                         flagLabels={flagLabels}
-                        locked={locked || Boolean(p.isLocked)}
-                        lockedHref={
-                          p.isLocked && p.lockedCourseId
-                            ? withAs(
-                                `/${locale}/employee/training/${p.lockedCourseId}`,
-                                viewAs,
-                              )
-                            : lockedHref
-                        }
-                        lockedReason={
-                          p.isLocked
-                            ? isEs
-                              ? `Bloqueado hasta completar el curso: ${p.lockedCourseTitleEs || p.lockedCourseTitleEn || ""}`
-                              : `Locked until you complete course: ${p.lockedCourseTitleEn || p.lockedCourseTitleEs || ""}`
-                            : lockedReason
-                        }
                         version={p.version}
-                        isUpdated={
-                          viewsMounted &&
-                          isProcedureUpdatedUnread({
-                            id: p.id,
-                            slug: p.slug,
-                            version: p.version,
-                            createdAt: p.createdAt,
-                            updatedAt: p.updatedAt,
-                            changeSummary:
-                              p.changeSummaryEn || p.changeSummaryEs,
-                          })
-                        }
+                        isVersioned={Boolean(p.rootProcedureId)}
+                        isUpdated={isProcedureUpdatedUnread({
+                          id: p.id,
+                          slug: p.slug,
+                          version: p.version,
+                          createdAt: p.createdAt,
+                          updatedAt: p.updatedAt,
+                          changeSummary: p.changeSummaryEn || p.changeSummaryEs,
+                        })}
                         updatedLabel={isEs ? "Actualizado" : "Updated"}
                       />
                     </li>

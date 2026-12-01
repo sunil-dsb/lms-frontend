@@ -41,7 +41,6 @@ import {
   LuCheck,
   LuCopy,
   LuEllipsisVertical,
-  LuLock,
   LuLogOut,
 } from "react-icons/lu";
 
@@ -123,11 +122,6 @@ export function ProcedureViewClient({
   });
   const [isLoading, setIsLoading] = React.useState(!proc || !cachedHasBlocks);
   const [notFoundState, setNotFoundState] = React.useState(false);
-  const [lockedCourseError, setLockedCourseError] = React.useState<{
-    courseId: string;
-    courseTitleEn: string;
-    courseTitleEs: string;
-  } | null>(null);
 
   // Always refresh from the API once on mount — the cached copy is a
   // first paint, not the source of truth. A failed refresh only reads
@@ -152,34 +146,6 @@ export function ProcedureViewClient({
         }
       } catch (err) {
         if (isMounted) {
-          if (err instanceof ApiException && err.status === 403) {
-            const raw = err as unknown as {
-              details?: {
-                code?: string;
-                courseId?: string;
-                courseTitleEn?: string;
-                courseTitleEs?: string;
-              };
-              data?: {
-                details?: {
-                  code?: string;
-                  courseId?: string;
-                  courseTitleEn?: string;
-                  courseTitleEs?: string;
-                };
-              };
-            };
-            const details = raw.details || raw.data?.details;
-            if (details?.courseId) {
-              setLockedCourseError({
-                courseId: details.courseId,
-                courseTitleEn: details.courseTitleEn || "",
-                courseTitleEs: details.courseTitleEs || "",
-              });
-              setProc(null);
-              return;
-            }
-          }
           if (
             !proc ||
             (err instanceof ApiException &&
@@ -427,50 +393,6 @@ export function ProcedureViewClient({
               ))}
             </div>
           </article>
-        </div>
-      </div>
-    );
-  }
-
-  if (lockedCourseError) {
-    const courseTitle =
-      locale === "es"
-        ? lockedCourseError.courseTitleEs || lockedCourseError.courseTitleEn
-        : lockedCourseError.courseTitleEn || lockedCourseError.courseTitleEs;
-    return (
-      <div className={notFoundClass}>
-        <div className="mx-auto max-w-card space-y-4 rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-6 sm:p-8 shadow-sm text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-brand-100)] text-[var(--color-brand-700)]">
-            <LuLock className="text-2xl" />
-          </div>
-          <h1 className="font-[family-name:var(--font-display)] text-2xl sm:text-3xl font-bold text-[var(--color-ink)]">
-            {locale === "es" ? "Procedimiento bloqueado" : "Procedure Locked"}
-          </h1>
-          <p className="text-base text-[var(--color-ink-2)]">
-            {locale === "es"
-              ? `Este procedimiento forma parte del curso de capacitación "${courseTitle}". Debes completar el curso para desbloquear este procedimiento.`
-              : `This procedure is part of training course "${courseTitle}". You must complete the course before you can view or cook this recipe.`}
-          </p>
-          <div className="pt-4 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              href={withAs(
-                `/${locale}/employee/training/${lockedCourseError.courseId}`,
-                viewAs,
-              )}
-              className="inline-flex items-center gap-2 rounded-full bg-[var(--color-brand-600)] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[var(--color-brand-hover)]"
-            >
-              {locale === "es"
-                ? "Ir al curso de capacitación"
-                : "Go to Training Course"}
-            </Link>
-            <Link
-              href={backHref}
-              className="inline-flex items-center gap-2 rounded-full border border-[var(--color-line)] bg-[var(--color-surface)] px-5 py-3 text-sm font-semibold text-[var(--color-ink)] hover:bg-[var(--color-wash)]"
-            >
-              <LuArrowLeft aria-hidden="true" />
-              {labels.back}
-            </Link>
-          </div>
         </div>
       </div>
     );

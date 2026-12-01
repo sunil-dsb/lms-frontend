@@ -1,6 +1,6 @@
 import * as React from "react";
 import Link from "next/link";
-import { LuChevronRight, LuLock } from "react-icons/lu";
+import { LuChevronRight } from "react-icons/lu";
 import { Icon } from "@/components/ui/icon";
 import { HoverImagePreview } from "@/components/ui/hover-image-preview";
 import {
@@ -8,7 +8,6 @@ import {
   getProcedureIcon,
   getSubcategoryIcon,
 } from "@/lib/category-icons";
-import { LockedRowShell } from "@/components/employee/locked-row-shell";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { Category, Subcategory } from "@/lib/types";
 
@@ -35,10 +34,8 @@ export function ProcedureRow({
   meta,
   flags,
   flagLabels,
-  locked,
-  lockedReason,
-  lockedHref,
   version,
+  isVersioned,
   isUpdated,
   updatedLabel,
 }: {
@@ -53,14 +50,10 @@ export function ProcedureRow({
   meta: string;
   flags?: ProcedureFlags;
   flagLabels?: FlagLabels;
-  /** When true, renders dimmed + dashed + a lock glyph, and tapping pushes
-   *  the cook to `lockedHref` (typically /employee/training) instead of
-   *  opening the procedure. The onboarding gate uses this to grey out the
-   *  library while orientation is pending. */
-  locked?: boolean;
-  lockedReason?: string;
-  lockedHref?: string;
   version?: number | null;
+  /** True when the procedure belongs to a version lineage (v2+, or an older
+   *  snapshot that was unarchived back into the live list). Shows `v{n}`. */
+  isVersioned?: boolean;
   isUpdated?: boolean;
   updatedLabel?: string;
 }): React.ReactElement {
@@ -120,15 +113,6 @@ export function ProcedureRow({
     </span>
   );
 
-  // The row's body is identical between locked and unlocked — only the
-  // wrapper (Link vs LockedRowShell) and the title/meta colours change.
-  const titleColor = locked
-    ? "text-[var(--color-ink-3)]"
-    : "text-[var(--color-ink)]";
-  const metaColor = locked
-    ? "text-[var(--color-ink-3)]"
-    : "text-[var(--color-ink)]";
-  const thumbWrapStyle: React.CSSProperties = locked ? { opacity: 0.5 } : {};
   const body = (
     <>
       {/* Thumbnail — explicit inline 64×64 px */}
@@ -140,17 +124,7 @@ export function ProcedureRow({
           height: `${THUMB_PX}px`,
         }}
       >
-        <span style={thumbWrapStyle} className="block">
-          {thumbContent}
-        </span>
-        {locked ? (
-          <span
-            aria-hidden="true"
-            className="absolute inset-0 flex items-center justify-center bg-black/40 text-white"
-          >
-            <LuLock className="text-xl drop-shadow" />
-          </span>
-        ) : null}
+        {thumbContent}
       </span>
 
       {/* Text content */}
@@ -158,11 +132,9 @@ export function ProcedureRow({
         className="min-w-0 flex-1"
         style={{ paddingTop: "10px", paddingBottom: "10px" }}
       >
-        <span
-          className={`flex items-center gap-2 text-sm font-semibold leading-snug ${titleColor}`}
-        >
+        <span className="flex items-center gap-2 text-sm font-semibold leading-snug text-[var(--color-ink)]">
           <span className="truncate">{title}</span>
-          {version && version > 1 ? (
+          {version && (version > 1 || isVersioned) ? (
             <StatusPill tone="info">v{version}</StatusPill>
           ) : null}
           {isUpdated ? (
@@ -173,14 +145,14 @@ export function ProcedureRow({
         </span>
         {purpose ? (
           <span
-            className={`block text-xs font-normal leading-normal line-clamp-1 ${locked ? "text-[var(--color-ink-3)]" : "text-[var(--color-ink-2)]"}`}
+            className="block text-xs font-normal leading-normal line-clamp-1 text-[var(--color-ink-2)]"
             style={{ marginTop: "2px" }}
           >
             {purpose}
           </span>
         ) : null}
         <span
-          className={`block text-xs font-semibold leading-normal ${metaColor}`}
+          className="block text-xs font-semibold leading-normal text-[var(--color-ink)]"
           style={{ marginTop: "2px" }}
         >
           {meta}
@@ -196,77 +168,6 @@ export function ProcedureRow({
       </span>
     </>
   );
-
-  if (locked) {
-    return (
-      <LockedRowShell href={lockedHref ?? href}>
-        <div
-          className="flex w-full items-center justify-between gap-3 overflow-hidden"
-          style={{ minHeight: "64px" }}
-        >
-          {/* Blurred procedure content */}
-          <div
-            className="flex flex-1 items-center gap-3 overflow-hidden"
-            style={{
-              filter: "blur(3px)",
-              opacity: 0.5,
-              userSelect: "none",
-              pointerEvents: "none",
-            }}
-            aria-hidden="true"
-          >
-            {/* Thumbnail — explicit inline 64×64 px */}
-            <span
-              className="relative shrink-0 overflow-hidden rounded-lg"
-              style={{
-                width: `${THUMB_PX}px`,
-                minWidth: `${THUMB_PX}px`,
-                height: `${THUMB_PX}px`,
-              }}
-            >
-              <span style={thumbWrapStyle} className="block">
-                {thumbContent}
-              </span>
-            </span>
-
-            {/* Text content */}
-            <span
-              className="min-w-0 flex-1"
-              style={{ paddingTop: "10px", paddingBottom: "10px" }}
-            >
-              <span
-                className={`flex items-center gap-2 text-sm font-semibold leading-snug ${titleColor}`}
-              >
-                <span className="truncate">{title}</span>
-                {version && version > 1 ? (
-                  <StatusPill tone="info">v{version}</StatusPill>
-                ) : null}
-              </span>
-              {purpose ? (
-                <span
-                  className={`block text-xs font-normal leading-normal line-clamp-1 ${locked ? "text-[var(--color-ink-3)]" : "text-[var(--color-ink-2)]"}`}
-                  style={{ marginTop: "2px" }}
-                >
-                  {purpose}
-                </span>
-              ) : null}
-              <span
-                className={`block text-xs font-semibold leading-normal ${metaColor}`}
-                style={{ marginTop: "2px" }}
-              >
-                {meta}
-              </span>
-            </span>
-          </div>
-
-          {/* Crisp unblurred lock icon at the side */}
-          <span className="flex shrink-0 items-center justify-center self-center text-[var(--color-ink-3)]">
-            <LuLock aria-hidden="true" className="text-lg" />
-          </span>
-        </div>
-      </LockedRowShell>
-    );
-  }
 
   return (
     <Link
