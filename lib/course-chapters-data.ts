@@ -24,6 +24,7 @@ export interface CourseChapter {
   procedureSlug?: string;
   blocks?: ProcedureBlock[];
   quizQuestionsCount?: number;
+  isUpdated?: boolean;
 }
 
 export interface LinkedProcedureInfo {
@@ -48,6 +49,8 @@ export interface CourseChaptersViewData {
   version?: number;
   changeSummary?: string | null;
   needsRetake?: boolean;
+  completedVersion?: number | null;
+  reassignedAt?: string | null;
 }
 
 /**
@@ -449,6 +452,7 @@ export interface ChapterDefinition {
   quizId?: string;
   quiz?: ProcedureQuiz | null;
   minCorrectAnswers?: number;
+  updatedAt?: string;
 }
 
 const COURSE_CHAPTER_REGISTRY: Record<
@@ -1013,6 +1017,7 @@ export function getCourseChaptersViewData(
   ];
 
   const totalChapters = chapterDefs.length;
+  const needsRetake = Boolean(assignment?.needsRetake);
   const isComplete =
     assignment?.status === "complete" || Boolean(assignment?.acknowledgedAt);
 
@@ -1042,6 +1047,12 @@ export function getCourseChaptersViewData(
     isComplete || activeIndex === -1 ? null : activeIndex + 1;
 
   const chapters: CourseChapter[] = chapterDefs.map((def, index) => {
+    const isUpdated = Boolean(
+      def.updatedAt &&
+      assignment?.reassignedAt &&
+      new Date(def.updatedAt).getTime() >=
+        new Date(assignment.reassignedAt).getTime(),
+    );
     const chapterTitle = isEs ? def.titleEs : def.titleEn;
     // Collect unique linked procedure IDs
     const linkedProcIds: string[] = [];
@@ -1084,6 +1095,7 @@ export function getCourseChaptersViewData(
         procedureSlug: def.procedureSlug,
         blocks: def.blocks,
         quizQuestionsCount: quizCount,
+        isUpdated,
       };
     }
 
@@ -1103,6 +1115,7 @@ export function getCourseChaptersViewData(
         procedureSlug: def.procedureSlug,
         blocks: def.blocks,
         quizQuestionsCount: quizCount,
+        isUpdated,
       };
     }
 
@@ -1126,6 +1139,7 @@ export function getCourseChaptersViewData(
       procedureSlug: def.procedureSlug,
       blocks: def.blocks,
       quizQuestionsCount: quizCount,
+      isUpdated,
     };
   });
 
@@ -1170,7 +1184,9 @@ export function getCourseChaptersViewData(
       changeSummary: isEs
         ? course.changeSummaryEs || course.changeSummaryEn
         : course.changeSummaryEn || course.changeSummaryEs,
-      needsRetake: (assignment as any)?.needsRetake ?? false,
+      needsRetake,
+      completedVersion: assignment?.completedVersion ?? null,
+      reassignedAt: assignment?.reassignedAt ?? null,
     }),
   );
 }

@@ -398,7 +398,10 @@ export function CourseChapterItem({
   // If locked, render non-navigable container
   if (isLocked) {
     return (
-      <li className="list-none">
+      <li
+        className="list-none"
+        data-updated-course-chapter={chapter.isUpdated ? "true" : undefined}
+      >
         <div
           aria-disabled="true"
           className="block rounded-2xl border border-[var(--color-line-2)] bg-[var(--color-surface)] p-4 sm:p-5 opacity-75 select-none"
@@ -411,7 +414,10 @@ export function CourseChapterItem({
 
   // Active or Complete: clickable link to open chapter content
   return (
-    <li className="list-none">
+    <li
+      className="list-none"
+      data-updated-course-chapter={chapter.isUpdated ? "true" : undefined}
+    >
       <Link
         href={`${basePath ?? `/${locale}/employee/training/${courseId}`}?chapter=${chapter.number}`}
         className={`group block rounded-2xl p-4 sm:p-5 transition-all duration-[var(--dur)] ease-[var(--ease)] focus-visible:outline-3 focus-visible:outline-[var(--color-brand-600)] focus-visible:outline-offset-2 ${

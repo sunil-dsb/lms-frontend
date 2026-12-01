@@ -242,12 +242,14 @@ export async function assignCourseApi(
   stationIds?: string[],
   locationIds?: string[],
   jobIds?: string[],
+  dueDays?: number,
 ): Promise<{ courseId: string; assignedCount: number; assignUsers: string[] }> {
   const payload: {
     employeeIds: string[];
     mode: "add" | "replace";
     isRequired: boolean;
     dueDate?: string;
+    dueDays?: number;
     stationIds?: string[];
     locationIds?: string[];
     jobIds?: string[];
@@ -259,6 +261,7 @@ export async function assignCourseApi(
   if (dueDate) {
     payload.dueDate = dueDate;
   }
+  if (dueDays !== undefined) payload.dueDays = dueDays;
   if (stationIds) {
     payload.stationIds = stationIds;
   }

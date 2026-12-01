@@ -16,6 +16,7 @@ import {
   type ChapterDefinition,
 } from "@/lib/course-chapters-data";
 import { CourseChaptersView } from "./components/course-chapters-view";
+import { EmployeeCourseViewWrapper } from "./components/employee-course-view-wrapper";
 import { ChapterLearnView } from "./components/chapter-learn-view";
 import { ChapterQuizView } from "./components/chapter-quiz-view";
 
@@ -102,6 +103,7 @@ export default async function EmployeeTrainingCoursePage({
     procedureId: ch.procedureId ?? undefined,
     quizId: ch.quizId ?? undefined,
     quizQuestionsCount: ch.quizQuestionsCount,
+    updatedAt: ch.updatedAt,
     quiz: (ch.quiz as any) ?? null,
     minCorrectAnswers: ch.minCorrectAnswers ?? undefined,
   }));
@@ -126,6 +128,8 @@ export default async function EmployeeTrainingCoursePage({
     quizPassedAt: employeeTraining.assignment.courseCompletedAt,
     acknowledgedAt: null,
     needsRetake: employeeTraining.assignment.needsRetake ?? false,
+    completedVersion: employeeTraining.assignment.completedVersion ?? null,
+    reassignedAt: employeeTraining.assignment.reassignedAt ?? null,
   } as TrainingAssignment;
 
   const isEs = locale === "es";
@@ -309,6 +313,9 @@ export default async function EmployeeTrainingCoursePage({
         procedure={linkedProcedure}
         hasQuiz={hasQuiz}
         employee={currentEmployee}
+        isCourseCompleted={Boolean(
+          employeeTraining.assignment.courseCompletedAt,
+        )}
       />
     );
   }
@@ -321,8 +328,8 @@ export default async function EmployeeTrainingCoursePage({
   );
 
   return (
-    <CourseChaptersView
-      data={chaptersViewData}
+    <EmployeeCourseViewWrapper
+      initialData={chaptersViewData}
       locale={locale}
       employee={currentEmployee}
     />

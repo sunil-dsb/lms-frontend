@@ -55,6 +55,7 @@ export interface EmployeeTrainingAssignment {
   changeSummaryEs?: string | null;
   needsRetake?: boolean;
   completedVersion?: number | null;
+  reassignedAt?: string | null;
   isRequired: boolean;
   /** True while any required course is incomplete and this course is not one of them. */
   locked?: boolean;
@@ -97,7 +98,7 @@ export interface EmployeeTrainingResponse {
 
 export interface EmployeeTrainingChapter extends Omit<
   BackendChapter,
-  "createdAt" | "updatedAt"
+  "createdAt"
 > {
   hasVideo: boolean;
   hasChecklist: boolean;
@@ -120,6 +121,7 @@ export interface EmployeeTrainingCourseDetail {
     status: "complete" | "in_progress" | "not_started" | "due_soon" | "overdue";
     needsRetake?: boolean;
     completedVersion?: number | null;
+    reassignedAt?: string | null;
   };
   course: Pick<
     BackendCourse,
@@ -184,6 +186,7 @@ export interface CoursesFilterOptions {
 export interface AssignCoursePayload {
   courseId: string;
   employeeIds: string[];
+  dueDays?: number;
   mode?: "add" | "replace";
   isRequired?: boolean;
 }

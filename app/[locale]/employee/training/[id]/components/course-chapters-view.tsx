@@ -2,12 +2,13 @@
 
 import * as React from "react";
 import { useTranslations } from "next-intl";
-import { LuSparkles, LuTriangleAlert } from "react-icons/lu";
+import { LuSparkles, LuArrowDown } from "react-icons/lu";
 import type { CourseChaptersViewData } from "@/lib/course-chapters-data";
 import { CourseChaptersHeader } from "./course-chapters-header";
 import { CourseChapterItem } from "./course-chapter-item";
 import { StickyContinueButton } from "./sticky-continue-button";
 import { ContentProtection } from "@/components/security/content-protection";
+import { recordCourseViewed } from "@/lib/view-tracker";
 import type { Employee } from "@/lib/types";
 
 interface CourseChaptersViewProps {
@@ -28,8 +29,8 @@ interface CourseChaptersViewProps {
  * Course chapters overview screen matching the user's reference mockup (Image 2):
  * - Back link ("< Training")
  * - Course Title & Subtitle (No "Required" or "Everyone" tags)
- * - Metadata badges: [Due in 2 days] [⏱ About 8 min left]
- * - Brand terracotta Progress bar ("3 of 5 · 60%")
+ * - Metadata badges: [Due in 2 days] [â± About 8 min left]
+ * - Brand terracotta Progress bar ("3 of 5 Â· 60%")
  * - Connected timeline of chapters with complete checkmark, active terracotta number, and locked states
  * - Fixed bottom CTA ("Continue chapter 4")
  */
@@ -68,6 +69,12 @@ export function CourseChaptersView({
     estimatedMinutesLeft,
   } = data;
 
+  React.useEffect(() => {
+    if (courseId) {
+      recordCourseViewed(courseId, data.version);
+    }
+  }, [courseId, data.version]);
+
   const effectiveBasePath =
     basePath ?? `/${locale}/employee/training/${courseId}`;
 
@@ -83,6 +90,12 @@ export function CourseChaptersView({
     effectiveChapters.length > 0
       ? Math.round((effectiveCompletedCount / effectiveChapters.length) * 100)
       : progressPercent;
+  const hasVersionUpdate = Boolean(
+    data.version &&
+    (data.completedVersion != null
+      ? data.version > data.completedVersion
+      : data.version > 1),
+  );
 
   const nextActive = effectiveChapters.find((c) => c.status === "active");
   const effectiveNextNumber = effectiveAllComplete
@@ -139,41 +152,70 @@ export function CourseChaptersView({
             showProgress={showProgress}
           />
 
-          {/* Retake Required Warning Banner */}
-          {data.needsRetake && (
-            <div className="rounded-xl border border-[var(--color-warn)] bg-[var(--color-warn-tint)] p-4 text-xs text-[var(--color-warn-ink)] flex items-start gap-3 shadow-xs">
-              <LuTriangleAlert className="size-5 shrink-0 text-[var(--color-warn)] mt-0.5" />
-              <div className="space-y-1 min-w-0 flex-1">
-                <span className="font-semibold text-sm text-[var(--color-ink)] block">
-                  {locale === "es"
-                    ? "Curso actualizado — Requiere repetir"
-                    : "Course Updated — Retake Required"}
-                </span>
-                <p className="leading-relaxed text-[var(--color-ink-2)]">
-                  {locale === "es"
-                    ? "Este curso ha sido actualizado a una nueva versión. Revisa el contenido actualizado y completa los capítulos requeridos."
-                    : "This course has been updated to a new version. Please review the updated materials and complete the chapters."}
+          {/* Version Changelog & Update Notice Banner (only for employees who already completed the course) */}
+          {effectiveAllComplete &&
+            (data.changeSummary || data.reassignedAt) && (
+              <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] p-4 text-xs shadow-xs">
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <div className="flex items-center gap-2 font-semibold text-sm text-[var(--color-ink)]">
+                    <LuSparkles className="size-4 text-[var(--color-brand)] shrink-0" />
+                    <span>
+                      {hasVersionUpdate
+                        ? locale === "es"
+                          ? `Novedades de la versiÃ³n v${data.version}`
+                          : `What's new in v${data.version}`
+                        : locale === "es"
+                          ? "Actualizaciones y cambios recientes"
+                          : "Recent Updates & Changes"}
+                    </span>
+                  </div>
+                  {effectiveChapters.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const changedChapter = document.querySelector(
+                          "[data-updated-course-chapter='true']",
+                        );
+                        const target =
+                          changedChapter ??
+                          document.querySelector(
+                            "section[aria-label='Course chapters'] li",
+                          );
+                        if (target) {
+                          target.scrollIntoView({
+                            behavior: "smooth",
+                            block: "center",
+                          });
+                          target.classList.add(
+                            "ring-2",
+                            "ring-[var(--color-brand)]",
+                            "transition-all",
+                            "duration-500",
+                          );
+                          setTimeout(() => {
+                            target.classList.remove(
+                              "ring-2",
+                              "ring-[var(--color-brand)]",
+                            );
+                          }, 2500);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1  px-3 py-1  rounded-lg bg-[var(--color-brand-600)]/10 hover:bg-[var(--color-brand-600)]/20 text-[var(--color-brand-700)] font-semibold text-xs cursor-pointer transition-colors"
+                    >
+                      <span>
+                        {locale === "es"
+                          ? "Ir al capítulo actualizado"
+                          : "Jump to updated chapter"}
+                      </span>
+                      <LuArrowDown className="size-3" />
+                    </button>
+                  )}
+                </div>
+                <p className="mt-2 text-xs text-[var(--color-ink-2)] leading-relaxed pl-6">
+                  {data.changeSummary || t("courseUpdateFallback")}
                 </p>
               </div>
-            </div>
-          )}
-
-          {/* Version Changelog Notice Banner */}
-          {data.changeSummary && (
-            <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] p-4 text-xs shadow-xs">
-              <div className="flex items-center gap-2 font-semibold text-sm text-[var(--color-ink)]">
-                <LuSparkles className="size-4 text-[var(--color-brand)] shrink-0" />
-                <span>
-                  {locale === "es"
-                    ? `Novedades de la versión v${data.version || 2}`
-                    : `What's new in v${data.version || 2}`}
-                </span>
-              </div>
-              <p className="mt-1 text-xs text-[var(--color-ink-2)] leading-relaxed pl-6">
-                {data.changeSummary}
-              </p>
-            </div>
-          )}
+            )}
 
           {/* Course Chapters Cards List */}
           <section aria-label="Course chapters" className="pt-2">
