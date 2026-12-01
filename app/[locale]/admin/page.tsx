@@ -36,16 +36,19 @@ import {
 import {
   AttentionList,
   HomeHeader,
+  LibraryHealthCard,
   RecentSection,
-  StatStrip,
+  // StatStrip,
+  TeamCard,
   TeamTraining,
+  TrainingCompletionCard,
   type GroupCopy,
   type RecentCard,
-  type Stat,
+  // type Stat,
 } from "./components/home/HomeSections";
 import {
   LuBookOpen,
-  LuClock,
+  // LuClock,
   LuFileText,
   LuGraduationCap,
   LuPlus,
@@ -190,60 +193,50 @@ export default async function AdminHomePage({
     : 0;
   const canManage = canManageProcedures(meRole);
 
-  const stats: Stat[] = [
-    {
-      label: t("stat.training"),
-      icon: LuGraduationCap,
-      value: `${trainedPct}%`,
-      note: t("stat.trainingNote", {
-        done: training.complete,
-        total: training.total,
-      }),
-      meter: training.total
-        ? { value: training.complete, total: training.total }
-        : undefined,
-      href: `/${locale}/admin/training/progress`,
-    },
-    {
-      label: t("stat.overdue"),
-      icon: LuClock,
-      value: String(training.overdue.length),
-      note: t("stat.overdueNote", { count: training.overdue.length }),
-      tone: training.overdue.length ? "bad" : undefined,
-      href: `/${locale}/admin/training/progress?status=overdue`,
-    },
-    {
-      label: t("stat.team"),
-      icon: LuUsers,
-      value: String(active),
-      note: invited
-        ? t("stat.teamInvited", { count: invited })
-        : t("stat.teamAllJoined"),
-      tone: invited ? "caution" : undefined,
-      href: invited
-        ? `/${locale}/admin/employees?status=pending`
-        : `/${locale}/admin/employees`,
-    },
-    {
-      label: t("stat.library"),
-      icon: LuBookOpen,
-      value: String(live.length),
-      note: !canManage
-        ? `procedures live on the floor`
-        : drafts || noSpanish
-          ? [
-              drafts ? t("stat.libraryDrafts", { count: drafts }) : null,
-              noSpanish
-                ? t("stat.libraryNoSpanish", { count: noSpanish })
-                : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")
-          : t("stat.libraryClear"),
-      tone: canManage && (drafts || noSpanish) ? "caution" : undefined,
-      href: `/${locale}/admin/library`,
-    },
-  ];
+  // Training and Team are the two overview cards above the strip.
+  const trainingOpen = Math.max(
+    0,
+    training.total - training.complete - training.overdueCount,
+  );
+  const teamTotal = active + invited;
+  const teamPeople = [
+    ...employees.filter((e) => e.status === "active"),
+    ...employees.filter((e) => e.status === "pending"),
+  ]
+    .slice(0, 5)
+    .map((e) => ({ key: e.id, name: e.name, avatar: avatarFor(e.id) }));
+
+  // The 4th card (Overdue) is off: the design has three cards, and the
+  // overdue count is in the Training completion legend. Library is its own card.
+  // const stats: Stat[] = [
+  //   {
+  //     label: t("stat.overdue"),
+  //     icon: LuClock,
+  //     value: String(training.overdue.length),
+  //     note: t("stat.overdueNote", { count: training.overdue.length }),
+  //     tone: training.overdue.length ? "bad" : undefined,
+  //     href: `/${locale}/admin/training/progress?status=overdue`,
+  //   },
+  //   {
+  //     label: t("stat.library"),
+  //     icon: LuBookOpen,
+  //     value: String(live.length),
+  //     note: !canManage
+  //       ? `procedures live on the floor`
+  //       : drafts || noSpanish
+  //         ? [
+  //             drafts ? t("stat.libraryDrafts", { count: drafts }) : null,
+  //             noSpanish
+  //               ? t("stat.libraryNoSpanish", { count: noSpanish })
+  //               : null,
+  //           ]
+  //             .filter(Boolean)
+  //             .join(" · ")
+  //         : t("stat.libraryClear"),
+  //     tone: canManage && (drafts || noSpanish) ? "caution" : undefined,
+  //     href: `/${locale}/admin/library`,
+  //   },
+  // ];
 
   // Cap "Needs attention" at ten rows: past that the card outgrows the page
   // and the count badge alone tells the manager the size of the backlog.
@@ -358,7 +351,77 @@ export default async function AdminHomePage({
         }
       />
 
-      <StatStrip stats={stats} />
+      <div className="grid gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <TrainingCompletionCard
+          href={`/${locale}/admin/training/progress`}
+          icon={LuGraduationCap}
+          label={t("stat.trainingCompletion")}
+          done={training.complete}
+          open={trainingOpen}
+          overdue={training.overdueCount}
+          copy={{
+            complete: t("stat.complete"),
+            legendComplete: t("stat.legendComplete"),
+            legendOpen: t("stat.legendOpen"),
+            legendOverdue: t("stat.legendOverdue"),
+            aria: t("stat.trainingAria", {
+              pct: trainedPct,
+              total: training.total,
+              done: training.complete,
+              open: trainingOpen,
+              overdue: training.overdueCount,
+            }),
+          }}
+        />
+        <TeamCard
+          href={
+            invited
+              ? `/${locale}/admin/employees?status=pending`
+              : `/${locale}/admin/employees`
+          }
+          icon={LuUsers}
+          label={t("stat.team")}
+          total={teamTotal}
+          joined={active}
+          invited={invited}
+          people={teamPeople}
+          copy={{
+            summary: t("stat.teamSummary", {
+              count: teamTotal,
+              pct: teamTotal ? Math.round((active / teamTotal) * 100) : 0,
+            }),
+            invited: t("stat.teamInvited", { count: invited }),
+            allJoined: t("stat.teamAllJoined"),
+            barAria: t("stat.teamBarAria", {
+              joined: active,
+              total: teamTotal,
+            }),
+          }}
+        />
+        <LibraryHealthCard
+          href={`/${locale}/admin/library`}
+          icon={LuBookOpen}
+          label={t("stat.libraryHealth")}
+          bilingual={live.length - noSpanish}
+          missingSpanish={noSpanish}
+          drafts={drafts}
+          copy={{
+            summary: t("stat.librarySummary", {
+              done: live.length - noSpanish,
+              total: live.length + drafts,
+            }),
+            legendBilingual: t("stat.legendBilingual"),
+            legendMissing: t("stat.legendMissing"),
+            legendDraft: t("stat.legendDraft"),
+            barAria: t("stat.libraryBarAria", {
+              bilingual: live.length - noSpanish,
+              missing: noSpanish,
+              drafts,
+            }),
+          }}
+        />
+      </div>
+      {/* <StatStrip stats={stats} /> */}
 
       <TeamTraining
         summary={training}
@@ -409,6 +472,14 @@ export default async function AdminHomePage({
       />
     </div>
   );
+}
+
+/** One of the nine illustrated faces from the design canvas, picked from the
+ *  employee's id so a person always gets the same one. */
+function avatarFor(id: string): string {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return `/img/avatars/a${(h % 9) + 1}.svg`;
 }
 
 async function fetchAllVisibleEmployees(

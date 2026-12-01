@@ -6,7 +6,7 @@ interface PageProps {
   params: Promise<{ locale: string }>;
 }
 
-export const metadata = { title: "Guacamole Fresco — Alimentaria" };
+export const metadata = { title: "Guacamole Fresco — Baysics" };
 
 /** A 23-step recipe, to see how a long method reads. No sign-in: a demo. */
 export default async function Demo3Page({

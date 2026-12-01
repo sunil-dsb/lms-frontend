@@ -389,7 +389,7 @@ function CategoryForm({
             maxLength={100}
             placeholder={{
               en: "e.g. Food Safety",
-              es: "e.g. Seguridad Alimentaria",
+              es: "e.g. Seguridad Baysics",
             }}
           />
           <p className="text-xs text-[var(--color-ink-3)]">

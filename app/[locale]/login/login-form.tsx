@@ -11,17 +11,11 @@ import {
   LuCircleAlert,
   LuLoader,
   LuCheck,
+  LuArrowRight,
 } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { login, ApiException } from "@/lib/api";
 import { canAccessAdminPortal } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
@@ -120,200 +114,166 @@ export function LoginForm({
   }
 
   return (
-    <Card
-      className="flex-1 w-full bg-[var(--color-surface)] shadow-2xl flex flex-col border-t border-x sm:border border-[var(--color-line-2)] rounded-b-none sm:rounded-b-[32px] overflow-hidden pb-1 mb-0 sm:mb-20"
-      style={{
-        borderTopLeftRadius: "32px",
-        borderTopRightRadius: "32px",
-      }}
-    >
-      {/* Decorative top accent line */}
-      <div className="h-2 w-full bg-gradient-to-r from-[var(--color-brand)] via-[var(--color-brand-600)] to-[var(--color-brand-700)] shrink-0" />
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-col gap-2">
+        <h1 className="font-display text-xl font-bold leading-heading tracking-tight text-ink">
+          {t("welcomeHeading")}
+        </h1>
+        <p className="text-base text-ink-2">{t("welcomeLead")}</p>
+      </header>
 
-      <form onSubmit={handleLogin} noValidate className="flex-1 flex flex-col">
-        <CardHeader className="text-center pt-6 pb-2 px-4 sm:px-8 sm:mt-12">
-          <CardTitle
-            className="font-[family-name:var(--font-display)] text-lg sm:text-xl tracking-tight text-[var(--color-ink)] leading-tight"
-            style={{ fontWeight: 500 }}
+      <form onSubmit={handleLogin} noValidate className="flex flex-col gap-5">
+        {successMessage ? (
+          <div
+            role="status"
+            className="flex items-center gap-2 rounded-md border border-ok-line bg-ok-tint px-3 py-2 text-sm font-medium text-ok-700 animate-in fade-in duration-150"
           >
-            {t("heading")}
-          </CardTitle>
-        </CardHeader>
+            <LuCheck aria-hidden="true" className="shrink-0 text-ok" />
+            <span>{successMessage}</span>
+          </div>
+        ) : null}
 
-        <CardContent className="flex flex-col gap-4 px-4 sm:px-8 pt-2 pb-4">
-          {successMessage ? (
-            <div
-              role="status"
-              className="flex items-center gap-2 rounded-xl bg-[var(--color-good-tint)]/70 border border-[var(--color-good)]/30 px-3 py-2 text-xs font-medium text-[var(--color-good-hover)] animate-in fade-in duration-150"
-            >
-              <LuCheck className="shrink-0 text-sm text-[var(--color-good)]" />
-              <span>{successMessage}</span>
-            </div>
-          ) : null}
+        {error ? (
+          <div
+            role="alert"
+            className="flex items-center gap-2 rounded-md border border-bad-line bg-bad-tint px-3 py-2 text-sm font-medium text-bad-hover animate-in fade-in duration-150"
+          >
+            <LuCircleAlert aria-hidden="true" className="shrink-0 text-bad" />
+            <span>{error}</span>
+          </div>
+        ) : null}
 
-          {error ? (
-            <div
-              role="alert"
-              className="flex items-center gap-2 rounded-xl bg-[var(--color-bad-tint)]/70 border border-[var(--color-bad)]/30 px-3 py-2 text-xs font-medium text-[var(--color-bad-hover)] animate-in fade-in duration-150"
-            >
-              <LuCircleAlert className="shrink-0 text-sm text-[var(--color-bad)]" />
-              <span>{error}</span>
-            </div>
-          ) : null}
+        {/* Email field */}
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="email">{t("signInEmailLabel")}</Label>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder={t("signInEmailPlaceholder")}
+            required
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (error) setError(null);
+            }}
+            disabled={isPending}
+            className={cn(
+              "h-tap border-line-3 text-base",
+              error &&
+                /email/i.test(error) &&
+                "border-bad focus:border-bad focus-visible:border-bad",
+            )}
+          />
+        </div>
 
-          {/* Email field */}
-          <div className="grid gap-2">
-            <Label
-              htmlFor="email"
-              className="text-sm font-medium text-[var(--color-ink)]"
+        {/* Password field */}
+        <div className="flex flex-col gap-2">
+          <div className="flex items-baseline justify-between gap-3">
+            <Label htmlFor="password">{t("passwordLabel")}</Label>
+            <Link
+              href={`/${locale}/forgot-password`}
+              className="text-sm font-semibold text-brand-700 hover:underline"
             >
-              {t("emailLabel")}
-            </Label>
+              {t("forgotPassword")}
+            </Link>
+          </div>
+
+          <div className="relative">
             <Input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              placeholder={t("emailPlaceholder")}
+              id="password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              placeholder={t("signInPasswordPlaceholder")}
               required
-              value={email}
+              value={password}
               onChange={(e) => {
-                setEmail(e.target.value);
+                setPassword(e.target.value);
                 if (error) setError(null);
               }}
               disabled={isPending}
-              className={cn(
-                "h-12 w-full rounded-xl sm:rounded-2xl border-[var(--color-line-2)] bg-[var(--color-field)] text-sm sm:text-base focus:border-[var(--color-brand-600)] transition-all",
-                error &&
-                  /email/i.test(error) &&
-                  "border-[var(--color-bad)] focus:border-[var(--color-bad)]",
-              )}
-              style={{ paddingLeft: "16px", paddingRight: "16px" }}
+              className="h-tap border-line-3 pr-12 text-base"
             />
-          </div>
-
-          {/* Password field */}
-          <div className="grid gap-2">
-            <div className="flex items-center justify-between">
-              <Label
-                htmlFor="password"
-                className="text-sm font-medium text-[var(--color-ink)]"
-              >
-                {t("passwordLabel")}
-              </Label>
-              <Link
-                href={`/${locale}/forgot-password`}
-                className="text-sm font-semibold text-[var(--color-brand-600)] hover:text-[var(--color-brand-700)] hover:underline focus-visible:outline-none transition-colors"
-              >
-                {t("forgotPassword")}
-              </Link>
-            </div>
-
-            <div className="relative w-full flex items-center">
-              <Input
-                id="password"
-                name="password"
-                type={showPassword ? "text" : "password"}
-                autoComplete="current-password"
-                placeholder={t("passwordPlaceholder")}
-                required
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (error) setError(null);
-                }}
-                disabled={isPending}
-                className="h-12 w-full rounded-xl sm:rounded-2xl border-[var(--color-line-2)] bg-[var(--color-field)] text-sm sm:text-base focus:border-[var(--color-brand-600)] transition-all"
-                style={{ paddingLeft: "16px", paddingRight: "48px" }}
-              />
-              <button
-                type="button"
-                tabIndex={-1}
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                className="text-[var(--color-ink-3)] hover:text-[var(--color-ink)] transition-colors focus:outline-none cursor-pointer"
-                style={{
-                  position: "absolute",
-                  right: "14px",
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  padding: "4px",
-                  zIndex: 10,
-                }}
-              >
-                {showPassword ? (
-                  <LuEyeOff style={{ width: "20px", height: "20px" }} />
-                ) : (
-                  <LuEye style={{ width: "20px", height: "20px" }} />
-                )}
-              </button>
-            </div>
-          </div>
-
-          {/* Hide native browser password reveal icon in Edge/IE */}
-          <style>{`
-              input[type="password"]::-ms-reveal,
-              input[type="password"]::-ms-clear {
-                display: none !important;
-                width: 0 !important;
-                height: 0 !important;
-              }
-            `}</style>
-
-          {/* Remember me checkbox */}
-          <div className="flex items-center gap-2 pt-0.5">
-            <input
-              id="remember"
-              name="remember"
-              type="checkbox"
-              checked={rememberMe}
-              onChange={(e) => setRememberMe(e.target.checked)}
-              disabled={isPending}
-              className="h-4 w-4 rounded border-[var(--color-line-3)] accent-[var(--color-brand-600)] text-[var(--color-brand-600)] focus:ring-[var(--color-brand-600)] cursor-pointer"
-            />
-            <label
-              htmlFor="remember"
-              className="text-sm text-[var(--color-ink-2)] select-none cursor-pointer"
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? t("hidePassword") : t("showPassword")}
+              aria-pressed={showPassword}
+              className="absolute right-1 top-1/2 flex size-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-ink-2 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {t("rememberMe")}
-            </label>
-          </div>
-
-          {/* Submit Button - Positioned ergonomically below Remember me */}
-          <div className="pt-2 sm:pt-3">
-            <Button
-              type="submit"
-              className="w-full h-12 rounded-full font-semibold text-base bg-[var(--color-brand-600)] hover:bg-[var(--color-brand-700)] text-white shadow-md shadow-[var(--color-brand-600)]/20 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer"
-              disabled={isPending}
-            >
-              {isPending ? (
-                <>
-                  <LuLoader className="animate-spin text-base" />
-                  <span>{t("submitting")}</span>
-                </>
+              {showPassword ? (
+                <LuEyeOff aria-hidden="true" className="text-md" />
               ) : (
-                <span>{t("submit")}</span>
+                <LuEye aria-hidden="true" className="text-md" />
               )}
-            </Button>
+            </button>
           </div>
+        </div>
 
-          {/* Assistance note */}
-          <p className="text-xs text-center text-[var(--color-ink-3)] leading-relaxed max-w-xs mx-auto pt-1">
-            {t("helpNotice")}
-          </p>
-        </CardContent>
+        {/* Hide native browser password reveal icon in Edge/IE */}
+        <style>{`
+            input[type="password"]::-ms-reveal,
+            input[type="password"]::-ms-clear {
+              display: none !important;
+              width: 0 !important;
+              height: 0 !important;
+            }
+          `}</style>
 
-        {/* Footer with copyright at bottom of card */}
-        <CardFooter className="mt-auto px-6 sm:px-8 pb-5 pt-3 text-center shrink-0">
-          <p className="text-xs text-center text-[var(--color-ink-3)]/80 mx-auto">
-            &copy; {new Date().getFullYear()} Alimentaria Mexicana &bull;
-            Culinary Learning &amp; SOPs
-          </p>
-        </CardFooter>
+        {/* Remember me checkbox */}
+        <label
+          htmlFor="remember"
+          className="flex min-h-tap-admin cursor-pointer select-none items-center gap-3 text-base text-ink"
+        >
+          <input
+            id="remember"
+            name="remember"
+            type="checkbox"
+            checked={rememberMe}
+            onChange={(e) => setRememberMe(e.target.checked)}
+            disabled={isPending}
+            className="size-5 cursor-pointer accent-brand-600"
+          />
+          {t("keepSignedIn")}
+        </label>
+
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          className="w-full font-semibold"
+          disabled={isPending}
+        >
+          {isPending ? (
+            <>
+              <LuLoader aria-hidden="true" className="animate-spin" />
+              <span>{t("submitting")}</span>
+            </>
+          ) : (
+            <>
+              <span>{t("signIn")}</span>
+              <LuArrowRight aria-hidden="true" />
+            </>
+          )}
+        </Button>
       </form>
-    </Card>
+
+      <p className="text-center text-sm text-ink-2">
+        {t.rich("cantSignIn", {
+          email: (chunks) => (
+            <a
+              href="mailto:support@baysics.app"
+              className="font-semibold text-brand-700 hover:underline"
+            >
+              {chunks}
+            </a>
+          ),
+        })}
+      </p>
+    </div>
   );
 }

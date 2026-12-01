@@ -1,7 +1,7 @@
 /* ============================================================
    BILINGUAL INPUT (EN / ES)
    Adaptive dual-input component with synchronized translation.
-   Tokens mapped directly from Alimentaria design system.
+   Tokens mapped directly from Baysics design system.
    ============================================================ */
 .bli {
   --bli-text: var(--ink);
@@ -27,12 +27,12 @@
   /* Width of the inactive field (active is always 100%) */
   --bli-w-inactive: 92%;
 
-   width: 100%;
-   min-width: 0;
-   display: flex;
-   flex-direction: column;
-   gap: var(--s-1-5);
-   font-family: var(--bli-font);
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1-5);
+  font-family: var(--bli-font);
 }
 
 .bli__fields {
@@ -273,12 +273,12 @@ textarea.bli__control {
 
 /* Inactive fields should hide counter so text and placeholder have maximum breathing room */
 .bli__field.is-inactive .bli__count {
-   opacity: 0;
-   pointer-events: none;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .bli__field.is-inactive .bli__control {
-   padding-right: 36px;
+  padding-right: 36px;
 }
 
 /* ---------- Variants (Compact & Heading) ---------- */
@@ -291,25 +291,25 @@ textarea.bli__control {
 }
 
 .bli--compact .bli__control {
-   font-size: var(--t-sm);
-   padding: 0 78px 0 var(--s-2);
+  font-size: var(--t-sm);
+  padding: 0 78px 0 var(--s-2);
 }
 
 .bli--compact .bli__field.is-inactive .bli__control {
-   padding-right: 28px;
+  padding-right: 28px;
 }
 
 .bli--compact textarea.bli__control {
-   padding: 4px 78px 4px var(--s-2);
+  padding: 4px 78px 4px var(--s-2);
 }
 
 .bli--compact .bli__field.is-multiline.is-active .bli__control {
-   padding: var(--s-2) 78px var(--s-2) var(--s-2);
+  padding: var(--s-2) 78px var(--s-2) var(--s-2);
 }
 
 .bli--compact .bli__count {
-   font-size: var(--t-xs);
-   right: 44px;
+  font-size: var(--t-xs);
+  right: 44px;
 }
 
 .bli--compact .bli__tag {
@@ -330,43 +330,43 @@ textarea.bli__control {
 }
 
 @media (max-width: 480px) {
-   .bli__control {
-      padding: 0 76px 0 var(--s-2);
-   }
+  .bli__control {
+    padding: 0 76px 0 var(--s-2);
+  }
 
-   .bli__field.is-inactive .bli__control {
-      padding-right: 28px;
-   }
+  .bli__field.is-inactive .bli__control {
+    padding-right: 28px;
+  }
 
-   .bli__count {
-      right: 26px;
-      font-size: var(--t-xs);
-   }
+  .bli__count {
+    right: 26px;
+    font-size: var(--t-xs);
+  }
 
-   .bli__tag {
-      right: var(--s-2);
-      font-size: var(--t-xs);
-   }
+  .bli__tag {
+    right: var(--s-2);
+    font-size: var(--t-xs);
+  }
 
-   .bli--compact textarea.bli__control {
-      padding: 4px 44px 4px 8px;
-   }
+  .bli--compact textarea.bli__control {
+    padding: 4px 44px 4px 8px;
+  }
 
-   .bli--compact .bli__field.is-multiline.is-active .bli__control {
-      padding: 6px 44px 18px 8px;
-   }
+  .bli--compact .bli__field.is-multiline.is-active .bli__control {
+    padding: 6px 44px 18px 8px;
+  }
 
-   .bli--compact .bli__count {
-      right: 8px;
-      bottom: 2px;
-      font-size: var(--t-xs);
-   }
+  .bli--compact .bli__count {
+    right: 8px;
+    bottom: 2px;
+    font-size: var(--t-xs);
+  }
 
-   .bli--compact .bli__tag {
-      top: 4px;
-      right: 8px;
-      font-size: var(--t-xs);
-   }
+  .bli--compact .bli__tag {
+    top: 4px;
+    right: 8px;
+    font-size: var(--t-xs);
+  }
 }
 
 /* ---------- Bilingual Card (for Quiz questions & Table blocks) ---------- */

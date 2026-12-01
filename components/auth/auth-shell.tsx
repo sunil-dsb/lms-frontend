@@ -77,12 +77,12 @@ export function AuthShell({
             >
               <img
                 src="/brand-mark.png"
-                alt="Alimentaria Mexicana"
+                alt="Baysics"
                 className="object-contain rounded-full w-full h-full"
               />
             </div>
             <span className="font-[family-name:var(--font-display)] text-xs font-bold tracking-tight text-[var(--color-ink)] truncate">
-              Alimentaria Mexicana
+              Baysics
             </span>
           </div>
           {locale ? (
@@ -104,14 +104,14 @@ export function AuthShell({
           <div className="flex items-center justify-center rounded-full bg-white shadow-md border-2 border-[var(--color-line-2)] p-2 shrink-0 transition-transform hover:scale-105 w-[58px] h-[58px]">
             <img
               src="/brand-mark.png"
-              alt="Alimentaria Mexicana"
+              alt="Baysics"
               className="object-contain rounded-full w-full h-full"
             />
           </div>
 
           {/* Restaurant Name */}
           <h1 className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[var(--color-ink)] leading-tight">
-            Alimentaria Mexicana
+            Baysics
           </h1>
         </div>
 

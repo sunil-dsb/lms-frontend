@@ -31,7 +31,7 @@ interface EmployeeTopBarProps {
 /**
  * Top navigation bar for employee-side surfaces.
  * Features:
- * - Brand logo (restaurant logo mark + "Alimentaria Mexicana")
+ * - Brand logo (restaurant logo mark + "Baysics")
  * - Bilingual locale switcher (EN / ES)
  * - User profile avatar button with terracotta accent ring
  * - Anchored dropdown menu with user info, dark mode toggle switch, admin link & sign out
@@ -120,14 +120,14 @@ export function EmployeeTopBar({
 
   const initial = (name.trim().charAt(0) || "U").toUpperCase();
   const roleDisplay = labels.roleLabel || "Employee";
-  const restaurantName = labels.restaurantName || "Alimentaria Mexicana";
+  const restaurantName = labels.restaurantName || "Baysics Mexicana";
 
   return (
     <header
       className="sticky top-0 z-40 flex items-center justify-between border-b border-[var(--color-line)] bg-[var(--color-surface)] px-3 sm:px-6 shrink-0 select-none"
       style={{ height: "56px", minHeight: "56px" }}
     >
-      {/* Brand: Brand logo + Alimentaria Mexicana */}
+      {/* Brand: Brand logo + Baysics Mexicana */}
       <div className="flex min-w-0 items-center" style={{ gap: "8px" }}>
         <EmployeeTopBarBackButton label={labels.back} />
         <Link

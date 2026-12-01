@@ -6,7 +6,7 @@ interface PageProps {
   params: Promise<{ locale: string }>;
 }
 
-export const metadata = { title: "Guacamole Fresco — Alimentaria" };
+export const metadata = { title: "Guacamole Fresco — Baysics" };
 
 /** The recipe template, as a page of its own. No sign-in: a demo. */
 export default async function Demo1Page({

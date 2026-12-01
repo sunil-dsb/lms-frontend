@@ -39,9 +39,14 @@ export async function generateMetadata({
   const t = await getTranslations({ locale, namespace: "app" });
   return {
     title: t("title"),
+    // The baysics "b." mark from baysics.app: SVG for browsers that take it,
+    // PNG for the rest, and the 180px tile for iOS home screens.
     icons: {
-      icon: "/brand-mark.png",
-      apple: "/brand-mark.png",
+      icon: [
+        { url: "/baysics-icon.svg", type: "image/svg+xml" },
+        { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      ],
+      apple: { url: "/apple-icon.png", sizes: "180x180" },
     },
   };
 }

@@ -157,7 +157,7 @@ export function DesignSystem({
     <div className="ds">
       <header className="ds-bar">
         <span className="ds-brand">
-          <b>Alimentaria LMS</b>
+          <b>Baysics LMS</b>
           <span>Design system</span>
         </span>
         <ThemeToggle
@@ -186,7 +186,7 @@ export function DesignSystem({
 
         <main className="ds-main">
           {/* ------------------------------------------------------------- overview */}
-          <Section id="overview" title="Alimentaria LMS design system">
+          <Section id="overview" title="Baysics LMS design system">
             <p className="ds-lead">
               The look and behaviour of the learning app, for everyone who
               builds it. Every value and every component on this page is read

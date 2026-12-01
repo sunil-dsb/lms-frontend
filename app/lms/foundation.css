@@ -1,5 +1,5 @@
 /* ============================================================
-   Alimentaria LMS — shared stylesheet
+   Baysics LMS — shared stylesheet
    Tokens and product components. Every screen links this file,
    so a token change propagates instead of drifting.
    Spec-page chrome stays inline in design-system.html.
@@ -68,6 +68,13 @@
   --brand-700: #a8371f;
   /* the word: text on brand-tint, 5.6:1 */
   --nav-current: var(--brand-tint);
+  /* Admin sidebar, dark rail (design canvas "C · Full sidebar"). Its own
+     colours so the rail stays dark in the light theme. */
+  --sidebar-bg: #222222;
+  --sidebar-ink: #f2f1ec;
+  /* group labels on the rail: 7.6:1 on --sidebar-bg */
+  --sidebar-muted: #b8b5ab;
+  --sidebar-line: rgb(242 241 236 / 0.14);
   /* the seat under the current sidebar item. A token of its own because on a dark sidebar a tinted seat is the only coloured field in a column of neutral ones */
   --ring: #c94327;
   /* focus rings and the outline of a chosen seat. The same colour as the fill here; on a dark ground it cannot be, because the fill has to be dark enough to carry white and the ring light enough to be seen */
@@ -194,6 +201,16 @@
      and it reads as a loading failure rather than a decision. */
   --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "DM Sans", "Inter", system-ui, sans-serif;
+  /* The baysics wordmark. The site sets it in Roslindale (licensed per domain);
+     the LMS uses the same serif fallbacks the site declares. */
+  --font-brand: Georgia, "Times New Roman", serif;
+  /* Accent text on a darkened photo. Not restated for dark mode: the photo and
+     its fade are the same in both themes, so this colour must not flip. */
+  --on-photo-accent: #fbd5c8;
+  /* Text set straight on a photo (sign-in headline and steps). Legibility comes
+     from the --scrim-strong fade behind it; this only crisps the letter edges,
+     so it should never read as a glow. */
+  --shadow-on-photo: 0 1px 2px rgb(0 0 0 / 0.35), 0 0 8px rgb(0 0 0 / 0.2);
   --display-weight: 700;
   --display-track: -0.02em;
   --heading-track: -0.01em;
@@ -201,6 +218,8 @@
   --caps-track: 0.04em;
   /* the signal words only: Critical step, Critical limit */
 
+  --r-xs: 3px;
+  /* legend swatches and other marks under 16px */
   --r-sm: 6px;
   --r-md: 8px;
   --r-lg: 12px;
@@ -229,6 +248,8 @@
   /* admin top bar on mobile. The document's own bar is --bar-h, set on .doc */
   --sidebar-w: 280px;
   /* admin sidebar */
+  --sidebar-head-h: 104px;
+  /* the photo band at the top of the admin sidebar */
   --sheet-w: 20rem;
   /* mobile nav sheet */
   --sheet-max-w: 90vw;
@@ -273,7 +294,7 @@
   /* an empty state's sentence, a message under a heading */
   --player-w: 640px;
 
-  /* The restaurant's own ornament, from alimentariamexicana.com: a stepped
+  /* The restaurant's own ornament, from Baysics.app: a stepped
      zigzag, drawn in pixels rather than a smooth triangle. It is a mask, so the
      shape carries no colour of its own and can be laid over any token; the tile
      is 16x8 with 2px steps: small enough to read as a line, big enough that the
@@ -409,6 +430,8 @@
   --brand-700: #e2a48d;
   /* the word: terracotta text on a tint or a card. 7.0:1 on the tint */
   --nav-current: #34322b;
+  --sidebar-bg: #141312;
+  --sidebar-line: rgb(242 241 236 / 0.1);
   /* neutral, a step up from the sidebar rather than a rust slab. The terracotta word on it still carries 6.1:1 */
   --ring: #d0614e;
   /* the ring, and it has to be seen against the page rather than carry white: 4.7:1 on the ground, 4.2:1 on a card */
@@ -513,6 +536,8 @@
     --brand-700: #e2a48d;
     /* the word: terracotta text on a tint or a card. 7.0:1 on the tint */
     --nav-current: #34322b;
+    --sidebar-bg: #141312;
+    --sidebar-line: rgb(242 241 236 / 0.1);
     /* neutral, a step up from the sidebar rather than a rust slab. The terracotta word on it still carries 6.1:1 */
     --ring: #d0614e;
     /* the ring, and it has to be seen against the page rather than carry white: 4.7:1 on the ground, 4.2:1 on a card */
