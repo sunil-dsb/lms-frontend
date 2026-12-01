@@ -6,10 +6,7 @@ import { useTranslations } from "next-intl";
 import { useMe } from "@/services/auth/hooks";
 import { useAssignedProcedures } from "@/services/library/hooks";
 import type { Procedure, ProcedureBlock } from "@/lib/types";
-import type {
-  EmployeeRequiredTrainingStatus,
-  EmployeeTrainingAssignment,
-} from "@/services/courses/types";
+import type { EmployeeTrainingAssignment } from "@/services/courses/types";
 import { useMyTraining } from "@/services/courses/hooks";
 import { parseAsParam, withAs } from "@/lib/view-as";
 import { TabBar } from "@/components/employee/tab-bar";
@@ -156,12 +153,6 @@ export function EmployeeHomeClient({
     );
   }
 
-  // The lock state must be known before any procedure rows paint: while
-  // `my-training` is still resolving, keep the sections in their skeleton so
-  // restricted employees never see a flash of unlocked content.
-  const trainingKnown =
-    trainingQuery.data !== undefined || trainingQuery.isError;
-
   return (
     <HomeContent
       locale={locale}
@@ -169,9 +160,8 @@ export function EmployeeHomeClient({
       titleOf={titleOf}
       employee={employee}
       procedures={procedures}
-      proceduresLoading={proceduresLoading || !trainingKnown}
+      proceduresLoading={proceduresLoading}
       trainingAssignments={trainingQuery.data?.assignments}
-      requiredTraining={trainingQuery.data?.requiredTraining ?? null}
       trainingFailed={trainingQuery.isError}
       viewAs={viewAs}
       t={t}
@@ -204,7 +194,6 @@ function HomeContent({
   procedures,
   proceduresLoading,
   trainingAssignments,
-  requiredTraining,
   trainingFailed,
   viewAs,
   t,
@@ -216,7 +205,6 @@ function HomeContent({
   procedures: Procedure[];
   proceduresLoading: boolean;
   trainingAssignments?: EmployeeTrainingAssignment[];
-  requiredTraining: EmployeeRequiredTrainingStatus | null;
   trainingFailed: boolean;
   viewAs: ReturnType<typeof parseAsParam>;
   t: (k: string, v?: Record<string, string | number>) => string;
@@ -411,17 +399,8 @@ function HomeContent({
         ...facts,
         allergens: allergenWords(facts.allergens, isEs ? "es" : "en"),
       },
-      locked: Boolean(p.isLocked),
-      lockedHref:
-        p.isLocked && p.lockedCourseId
-          ? withAs(`/${locale}/employee/training/${p.lockedCourseId}`, viewAs)
-          : undefined,
-      lockedReason: p.isLocked
-        ? isEs
-          ? `Bloqueado hasta completar el curso: ${p.lockedCourseTitleEs || p.lockedCourseTitleEn || ""}`
-          : `Locked until you complete course: ${p.lockedCourseTitleEn || p.lockedCourseTitleEs || ""}`
-        : undefined,
       version: p.version,
+      isVersioned: Boolean(p.rootProcedureId),
       isUpdated:
         viewsMounted &&
         isProcedureUpdatedUnread({
@@ -550,12 +529,6 @@ function HomeContent({
             critical: t("flagCritical"),
             english: t("flagEnglishOnly"),
           }}
-          isOnboarding={
-            // Fail closed: if `my-training` errored the lock state is
-            // unknown, so render the locked view rather than content.
-            trainingFailed || Boolean(requiredTraining?.isRestricted)
-          }
-          requiredTraining={requiredTraining}
         />
       </main>
 
