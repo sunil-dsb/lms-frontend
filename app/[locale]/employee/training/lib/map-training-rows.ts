@@ -54,7 +54,13 @@ export function mapEmployeeTrainingAssignments(
         completedAt: assignment.courseCompletedAt,
         estimatedMinutes: assignment.chapterCount * 5,
         version: assignment.version ?? 1,
+        completedVersion: assignment.completedVersion ?? null,
+        reassignedAt: assignment.reassignedAt ?? null,
         needsRetake: assignment.needsRetake ?? false,
+        isUpdated: false,
+        changeSummary: isEs
+          ? assignment.changeSummaryEs || assignment.changeSummaryEn
+          : assignment.changeSummaryEn || assignment.changeSummaryEs,
       };
     });
 

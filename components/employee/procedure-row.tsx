@@ -39,6 +39,8 @@ export function ProcedureRow({
   lockedReason,
   lockedHref,
   version,
+  isUpdated,
+  updatedLabel,
 }: {
   href: string;
   cover?: string;
@@ -59,6 +61,8 @@ export function ProcedureRow({
   lockedReason?: string;
   lockedHref?: string;
   version?: number | null;
+  isUpdated?: boolean;
+  updatedLabel?: string;
 }): React.ReactElement {
   const isRenderable = (u?: string | null): u is string =>
     typeof u === "string" && u.length > 0 && !u.startsWith("blob:");
@@ -160,6 +164,11 @@ export function ProcedureRow({
           <span className="truncate">{title}</span>
           {version && version > 1 ? (
             <StatusPill tone="info">v{version}</StatusPill>
+          ) : null}
+          {isUpdated ? (
+            <StatusPill tone="warn" className="font-semibold">
+              {updatedLabel ?? "Updated"}
+            </StatusPill>
           ) : null}
         </span>
         {purpose ? (

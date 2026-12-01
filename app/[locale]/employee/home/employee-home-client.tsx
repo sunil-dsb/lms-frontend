@@ -24,6 +24,7 @@ import {
   getActivePromoProcedures,
   isPromoExpired,
 } from "@/lib/promos";
+import { isProcedureUpdatedUnread } from "@/lib/view-tracker";
 import EmployeeHomeLoading from "./loading";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -220,6 +221,16 @@ function HomeContent({
   viewAs: ReturnType<typeof parseAsParam>;
   t: (k: string, v?: Record<string, string | number>) => string;
 }): React.ReactElement {
+  const [viewsMounted, setViewsMounted] = React.useState(false);
+  const [, setViewsTick] = React.useState(0);
+  React.useEffect(() => {
+    setViewsMounted(true);
+    const onViewsUpdated = () => setViewsTick((n) => n + 1);
+    window.addEventListener("lms_views_updated", onViewsUpdated);
+    return () =>
+      window.removeEventListener("lms_views_updated", onViewsUpdated);
+  }, []);
+
   const stationIds =
     employee.stationIds ??
     (employee.stations ? employee.stations.map((s) => s.id) : []);
@@ -334,8 +345,8 @@ function HomeContent({
               title: titleOf(next.course),
               pill: next.assignment.needsRetake
                 ? {
-                    tone: "warn",
-                    text: isEs ? "Requiere repetir" : "Retake Required",
+                    tone: "neutral",
+                    text: isEs ? "Actualizado" : "Updated",
                   }
                 : next.effectiveStatus === "overdue"
                   ? { tone: "bad", text: t("trainingOverdueChip") }
@@ -411,6 +422,17 @@ function HomeContent({
           : `Locked until you complete course: ${p.lockedCourseTitleEn || p.lockedCourseTitleEs || ""}`
         : undefined,
       version: p.version,
+      isUpdated:
+        viewsMounted &&
+        isProcedureUpdatedUnread({
+          id: p.id,
+          slug: p.slug,
+          version: p.version,
+          createdAt: p.createdAt,
+          updatedAt: p.updatedAt,
+          changeSummary: p.changeSummaryEn || p.changeSummaryEs,
+        }),
+      updatedLabel: isEs ? "Actualizado" : "Updated",
     };
   };
   const categoryOf = (p: Procedure): string =>

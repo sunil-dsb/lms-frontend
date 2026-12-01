@@ -16,7 +16,7 @@ import { CookModeLauncher } from "@/components/doc/cook-mode-launcher";
 import { QuizReader } from "@/components/doc/quiz-reader";
 import { Watermark } from "@/components/doc/watermark";
 import { ContentProtection } from "@/components/security/content-protection";
-import { LuSparkles } from "react-icons/lu";
+import { LuSparkles, LuArrowDown } from "react-icons/lu";
 import { getQuizById } from "@/lib/api";
 import type { Employee, Procedure, ProcedureBlock } from "@/lib/types";
 
@@ -190,19 +190,54 @@ export function ProcedureArticleBody({
           isEs={isEs}
         />
 
-        {proc.version &&
-        proc.version > 1 &&
-        (proc.changeSummaryEn || proc.changeSummaryEs) ? (
+        {/* What Changed Banner with direct Jump-to-section */}
+        {proc.changeSummaryEn || proc.changeSummaryEs ? (
           <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] p-4 text-xs shadow-xs mb-4">
-            <div className="flex items-center gap-2 font-semibold text-sm text-[var(--color-ink)]">
-              <LuSparkles className="size-4 text-[var(--color-brand)] shrink-0" />
-              <span>
-                {isEs
-                  ? `Novedades de la versión v${proc.version}`
-                  : `What's new in v${proc.version}`}
-              </span>
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div className="flex items-center gap-2 font-semibold text-sm text-[var(--color-ink)]">
+                <LuSparkles className="size-4 text-[var(--color-brand)] shrink-0" />
+                <span>
+                  {proc.version && proc.version > 1
+                    ? isEs
+                      ? `Novedades de la versión v${proc.version}`
+                      : `What's new in v${proc.version}`
+                    : isEs
+                      ? "Novedades y cambios recientes"
+                      : "Recent Updates & Changes"}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = document.querySelector(
+                    ".doc-sec, .method-step, .ing-row",
+                  );
+                  if (target) {
+                    target.scrollIntoView({
+                      behavior: "smooth",
+                      block: "center",
+                    });
+                    target.classList.add(
+                      "ring-2",
+                      "ring-[var(--color-brand)]",
+                      "transition-all",
+                      "duration-500",
+                    );
+                    setTimeout(() => {
+                      target.classList.remove(
+                        "ring-2",
+                        "ring-[var(--color-brand)]",
+                      );
+                    }, 2500);
+                  }
+                }}
+                className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[var(--color-brand-600)]/10 hover:bg-[var(--color-brand-600)]/20 text-[var(--color-brand-700)] font-semibold text-xs cursor-pointer transition-colors"
+              >
+                <span>{isEs ? "Ir al contenido" : "Jump to content"}</span>
+                <LuArrowDown className="size-3" />
+              </button>
             </div>
-            <p className="mt-1 text-xs text-[var(--color-ink-2)] leading-relaxed pl-6">
+            <p className="mt-2 text-xs text-[var(--color-ink-2)] leading-relaxed pl-6">
               {isEs
                 ? proc.changeSummaryEs || proc.changeSummaryEn
                 : proc.changeSummaryEn || proc.changeSummaryEs}

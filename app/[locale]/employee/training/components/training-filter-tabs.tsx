@@ -9,6 +9,7 @@ interface TrainingFilterTabsProps {
   activeTab?: TrainingTabFilter;
   onChangeTab?: (tab: TrainingTabFilter) => void;
   pendingCount?: number;
+  requiredCount?: number;
   completedCount?: number;
   isLoading?: boolean;
 }
@@ -46,6 +47,7 @@ export function TrainingFilterTabs({
   activeTab = "pending",
   onChangeTab,
   pendingCount = 0,
+  requiredCount = 0,
   completedCount = 0,
   isLoading = false,
 }: TrainingFilterTabsProps): React.ReactElement {
@@ -55,20 +57,25 @@ export function TrainingFilterTabs({
     return <TrainingFilterTabsSkeleton />;
   }
 
+  const tabs = [
+    { value: "pending", label: t("tabPending"), count: pendingCount },
+    ...(requiredCount > 0
+      ? [{ value: "required", label: t("tabRequired"), count: requiredCount }]
+      : []),
+    {
+      value: "completed",
+      label: t("tabCompleted"),
+      count: completedCount,
+    },
+  ];
+
   return (
     <div className="pt-1">
       <CapsuleTabs
         ariaLabel={t("heading")}
         value={activeTab}
         onChange={(value) => onChangeTab?.(value as TrainingTabFilter)}
-        tabs={[
-          { value: "pending", label: t("tabPending"), count: pendingCount },
-          {
-            value: "completed",
-            label: t("tabCompleted"),
-            count: completedCount,
-          },
-        ]}
+        tabs={tabs}
       />
     </div>
   );

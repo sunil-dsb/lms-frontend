@@ -794,6 +794,10 @@ export interface TrainingAssignment {
   completedStepIds: string[];
   quizPassedAt: string | null;
   acknowledgedAt: string | null;
+  /** Legacy assignment flag; course updates are informational, not forced retakes. */
+  needsRetake?: boolean;
+  completedVersion?: number | null;
+  reassignedAt?: string | null;
 }
 
 export interface CreateTrainingAssignmentInput {

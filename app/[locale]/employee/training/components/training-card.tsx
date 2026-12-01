@@ -143,13 +143,12 @@ export function TrainingCard({
               className="mt-4 flex flex-wrap items-center"
               style={{ gap: "8px" }}
             >
-              {item.needsRetake ? (
-                <StatusPill tone="warn">
-                  {isEs ? "Requiere repetir" : "Retake Required"}
+              {item.isUpdated || item.needsRetake ? (
+                <StatusPill tone="warn" className="font-semibold">
+                  {isEs ? "Actualizado" : "Updated"}
                 </StatusPill>
-              ) : (
-                <TrainingStatusBadge status={item.status} locale={locale} />
-              )}
+              ) : null}
+              <TrainingStatusBadge status={item.status} locale={locale} />
               {item.dueAt &&
               item.status !== "complete" &&
               item.status !== "overdue" ? (

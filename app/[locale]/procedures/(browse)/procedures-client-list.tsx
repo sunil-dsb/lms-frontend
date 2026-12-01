@@ -21,6 +21,7 @@ import {
   LuRotateCcw,
 } from "react-icons/lu";
 import { ProcedureRow } from "@/components/employee/procedure-row";
+import { isProcedureUpdatedUnread } from "@/lib/view-tracker";
 import { Pagination } from "@/components/ui/pagination";
 import {
   allergenWords,
@@ -163,6 +164,16 @@ export function ProceduresClientList({
 
   const procedures = assignedProceduresQuery.data?.procedures ?? [];
   const proceduresLoading = assignedProceduresQuery.isLoading;
+
+  const [viewsMounted, setViewsMounted] = React.useState(false);
+  const [, setViewsTick] = React.useState(0);
+  React.useEffect(() => {
+    setViewsMounted(true);
+    const onViewsUpdated = () => setViewsTick((n) => n + 1);
+    window.addEventListener("lms_views_updated", onViewsUpdated);
+    return () =>
+      window.removeEventListener("lms_views_updated", onViewsUpdated);
+  }, []);
 
   // Keep the list fresh when another tab (or the admin library)
   // mutates the on-device stores.
@@ -465,6 +476,19 @@ export function ProceduresClientList({
                             : lockedReason
                         }
                         version={p.version}
+                        isUpdated={
+                          viewsMounted &&
+                          isProcedureUpdatedUnread({
+                            id: p.id,
+                            slug: p.slug,
+                            version: p.version,
+                            createdAt: p.createdAt,
+                            updatedAt: p.updatedAt,
+                            changeSummary:
+                              p.changeSummaryEn || p.changeSummaryEs,
+                          })
+                        }
+                        updatedLabel={isEs ? "Actualizado" : "Updated"}
                       />
                     </li>
                   );

@@ -51,6 +51,8 @@ export interface HomeRow {
   lockedHref?: string;
   lockedReason?: string;
   version?: number | null;
+  isUpdated?: boolean;
+  updatedLabel?: string;
 }
 
 export interface TrainingSummary {

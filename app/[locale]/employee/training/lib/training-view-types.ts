@@ -1,4 +1,4 @@
-export type TrainingTabFilter = "pending" | "completed";
+export type TrainingTabFilter = "pending" | "required" | "completed";
 
 export type TrainingContentType =
   "checklist" | "quiz" | "procedure" | "video" | "file";
@@ -23,5 +23,9 @@ export interface EmployeeTrainingItem {
   estimatedMinutes?: number;
   contentTypes?: TrainingContentType[];
   version?: number;
+  completedVersion?: number | null;
+  reassignedAt?: string | null;
   needsRetake?: boolean;
+  isUpdated?: boolean;
+  changeSummary?: string | null;
 }
