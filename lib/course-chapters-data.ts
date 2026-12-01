@@ -472,8 +472,8 @@ const COURSE_CHAPTER_REGISTRY: Record<
       {
         id: "ch-welcome",
         number: 1,
-        titleEn: "Welcome to Alimentaria",
-        titleEs: "Bienvenido a Alimentaria",
+        titleEn: "Welcome to Baysics",
+        titleEs: "Bienvenido a Baysics",
         contentEn: "Guide and culture overview",
         contentEs: "Guía y resumen de cultura",
         quizPassedTextEn: "Quiz passed · 3 of 3 correct",
@@ -481,8 +481,8 @@ const COURSE_CHAPTER_REGISTRY: Record<
         blocks: [
           blockText(
             "b-wlc-1",
-            "Welcome to the Alimentaria family! Our kitchen is grounded in deep respect for Mexican culinary heritage, relentless cleanliness, and proud craftsmanship in every dish served.",
-            "¡Bienvenido a la familia Alimentaria! Nuestra cocina se basa en un profundo respeto por la herencia culinaria mexicana, la limpieza implacable y el orgullo por cada platillo servido.",
+            "Welcome to the Baysics family! Our kitchen is grounded in deep respect for Mexican culinary heritage, relentless cleanliness, and proud craftsmanship in every dish served.",
+            "¡Bienvenido a la familia Baysics! Nuestra cocina se basa en un profundo respeto por la herencia culinaria mexicana, la limpieza implacable y el orgullo por cada platillo servido.",
           ),
           blockWarning(
             "b-wlc-w1",
@@ -537,7 +537,7 @@ const COURSE_CHAPTER_REGISTRY: Record<
           blockText(
             "b-safe-1",
             "Food safety is the foundation of customer trust. Maintaining strict temperature control, washing hands frequently, and eliminating cross-contact are mandatory on every station.",
-            "La inocuidad alimentaria es la base de la confianza del cliente. Mantener un estricto control de temperaturas, lavarse las manos frecuentemente y eliminar el contacto cruzado son obligatorios.",
+            "La inocuidad Baysics es la base de la confianza del cliente. Mantener un estricto control de temperaturas, lavarse las manos frecuentemente y eliminar el contacto cruzado son obligatorios.",
           ),
           blockWarning(
             "b-safe-w1",

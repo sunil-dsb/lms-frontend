@@ -8,7 +8,7 @@ import type { Employee, SystemRole } from "@/lib/types";
 import { normalizeRole } from "@/lib/rbac";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { LocaleSwitch } from "@/components/ui/locale-switch";
-import { LuMenu, LuX } from "react-icons/lu";
+import { LuMenu } from "react-icons/lu";
 import {
   Sidebar,
   NAV_GROUPS,
@@ -164,9 +164,6 @@ export function AdminShell({
     signOutLabel: t("signOut"),
     titleLabel: tShell("title"),
     soonLabel: tShell("soon"),
-    langLabel: tShell("langLabel"),
-    themeToDarkLabel: tApp("themeToDark"),
-    themeToLightLabel: tApp("themeToLight"),
     signOutAction,
   };
 
@@ -266,31 +263,18 @@ export function AdminShell({
           />
           <div
             className={cn(
-              "absolute inset-y-0 left-0 flex w-sheet max-w-sheet flex-col",
-              "border-r border-[var(--color-line)] bg-[var(--color-surface)]",
+              "absolute inset-y-0 left-0 flex w-sidebar max-w-full flex-col",
+              "bg-sidebar",
               "shadow-[var(--e-3)]",
             )}
             style={{ animation: "drawer-in var(--dur) var(--ease) both" }}
           >
-            <div className="flex h-bar items-center justify-between border-b border-[var(--color-line)] px-4">
-              <span className="font-[family-name:var(--font-ui)] text-md font-semibold tracking-tight text-[var(--color-ink)]">
-                {panelTitle}
-              </span>
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                aria-label={tShell("closeNav")}
-                className={cn(
-                  "inline-flex h-12 w-12 items-center justify-center rounded-[var(--radius-md)]",
-                  "text-[var(--color-ink)] transition-colors duration-[var(--dur)] ease-[var(--ease)]",
-                  "hover:bg-[var(--color-panel)] active:translate-y-px",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2",
-                )}
-              >
-                <LuX aria-hidden="true" className="text-lg" />
-              </button>
-            </div>
-            <Sidebar {...sidebarProps} className="flex flex-1 flex-col" />
+            <Sidebar
+              {...sidebarProps}
+              className="flex flex-1 flex-col"
+              onClose={() => setDrawerOpen(false)}
+              closeLabel={tShell("closeNav")}
+            />
           </div>
         </div>
       ) : null}

@@ -226,8 +226,8 @@ export function ContentProtection({
             </h1>
             <p className="text-sm font-medium">
               {isEs
-                ? "Este material de procedimiento y receta es propiedad exclusiva de Alimentaria. La impresión o exportación a PDF está estrictamente prohibida por política corporativa."
-                : "This procedure and recipe material is proprietary to Alimentaria. Printing or exporting to PDF is strictly prohibited by corporate security policy."}
+                ? "Este material de procedimiento y receta es propiedad exclusiva de Baysics. La impresión o exportación a PDF está estrictamente prohibida por política corporativa."
+                : "This procedure and recipe material is proprietary to Baysics. Printing or exporting to PDF is strictly prohibited by corporate security policy."}
             </p>
             <div className="pt-4 border-t border-gray-400 text-xs text-gray-700">
               {employeeName ? (

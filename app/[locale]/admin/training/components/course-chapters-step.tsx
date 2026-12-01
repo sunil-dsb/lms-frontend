@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import {
+  LuArrowLeft,
   LuCheck,
   LuFileText,
   LuPencil,
@@ -215,9 +216,13 @@ export function CourseChaptersStep({
         >
           <Link
             href={`/${locale}/admin/training`}
-            className="hover:text-[var(--color-ink)] transition-colors"
+            className="inline-flex items-center gap-1.5 hover:text-[var(--color-ink)] transition-colors group"
           >
-            {isEs ? "Capacitación" : "Training"}
+            <LuArrowLeft
+              className="size-3.5 shrink-0 transition-transform group-hover:-translate-x-0.5"
+              aria-hidden="true"
+            />
+            <span>{isEs ? "Capacitación" : "Training"}</span>
           </Link>
           {(courseId || propCourseId || initialCourseId) && (
             <>
@@ -263,7 +268,7 @@ export function CourseChaptersStep({
               className="rounded-[var(--radius-md)]"
             >
               <BilingualInput
-                label={isEs ? "Nombre del curso *" : "Course name *"}
+                label={isEs ? "Nombre del curso" : "Course name"}
                 value={editTitleDraft}
                 onChange={(val) => {
                   setEditTitleDraft(val);
@@ -294,7 +299,7 @@ export function CourseChaptersStep({
               className="rounded-[var(--radius-md)]"
             >
               <BilingualInput
-                label={isEs ? "Para qué sirve *" : "What it is for *"}
+                label={isEs ? "Para qué sirve" : "What it is for"}
                 value={editPurposeDraft}
                 onChange={(val) => {
                   setEditPurposeDraft(val);

@@ -251,7 +251,7 @@ export function ResetPasswordForm({
               <Input
                 id="email"
                 type="email"
-                placeholder="e.g. employee@alimentariamexicana.com"
+                placeholder="e.g. support@baysics.app"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -524,8 +524,8 @@ export function ResetPasswordForm({
           </Link>
 
           <p className="text-xs text-center text-[var(--color-ink-3)]/80 pt-1">
-            &copy; {new Date().getFullYear()} Alimentaria Mexicana &bull;
-            Culinary Learning &amp; SOPs
+            &copy; {new Date().getFullYear()} Baysics Mexicana &bull; Culinary
+            Learning &amp; SOPs
           </p>
         </CardFooter>
       </form>

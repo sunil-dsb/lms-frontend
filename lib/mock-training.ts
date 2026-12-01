@@ -430,6 +430,6 @@ const ONBOARDING_CHAPTER_TITLES: Record<
   { en: string; es: string }
 > = {
   onboarding: { en: "Onboarding", es: "Inducción" },
-  "food-safety": { en: "Food safety", es: "Seguridad alimentaria" },
+  "food-safety": { en: "Food safety", es: "Seguridad Baysics" },
   cleaning: { en: "Cleaning", es: "Limpieza" },
 };

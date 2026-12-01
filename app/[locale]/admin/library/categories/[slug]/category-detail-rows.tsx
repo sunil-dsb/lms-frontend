@@ -215,7 +215,7 @@ export function SubcategoryAccordion({
           }
         }}
         className={cn(
-          "flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 text-left transition-colors",
+          "flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 text-left transition-colors cursor-pointer select-none",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-ring)]",
           isOpen ? "bg-[var(--color-wash)]" : "hover:bg-[var(--color-wash)]",
         )}

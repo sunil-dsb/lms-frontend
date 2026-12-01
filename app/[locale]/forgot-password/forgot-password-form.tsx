@@ -152,8 +152,8 @@ export function ForgotPasswordForm({
           </Link>
 
           <p className="text-xs text-center text-[var(--color-ink-3)]/80 pt-1">
-            &copy; {new Date().getFullYear()} Alimentaria Mexicana &bull;
-            Culinary Learning &amp; SOPs
+            &copy; {new Date().getFullYear()} Baysics &bull; Culinary Learning
+            &amp; SOPs
           </p>
         </CardFooter>
       </form>

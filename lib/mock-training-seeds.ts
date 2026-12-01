@@ -98,12 +98,7 @@ const blockMethod = (
 // culture, uniform, employee conduct).
 export const welcomeBody: ProcedureBody = {
   blocks: [
-    blockHeading(
-      "wl-h",
-      1,
-      "Welcome to Alimentaria",
-      "Bienvenido a Alimentaria",
-    ),
+    blockHeading("wl-h", 1, "Welcome to Baysics", "Bienvenido a Baysics"),
     blockText(
       "wl-intro",
       "How we work here: clean, on time, and we tell each other. Ask the chef on duty whenever you are not sure.",

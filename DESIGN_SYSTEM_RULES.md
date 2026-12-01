@@ -1,4 +1,4 @@
-# Alimentaria LMS — Frontend Design System & Layout Rules
+# Baysics LMS — Frontend Design System & Layout Rules
 
 > **Core Requirement:** Consistency in layout structure, page container widths, typography, colors, spacing, and controls across the entire frontend application.
 

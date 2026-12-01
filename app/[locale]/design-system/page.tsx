@@ -7,7 +7,7 @@ interface PageProps {
   params: Promise<{ locale: string }>;
 }
 
-export const metadata = { title: "Design system — Alimentaria" };
+export const metadata = { title: "Design system — Baysics" };
 
 /**
  * The design system, published from the code: the tokens are read out of

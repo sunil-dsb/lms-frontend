@@ -1,5 +1,6 @@
 import * as React from "react";
 import Link from "next/link";
+import { LuArrowLeft } from "react-icons/lu";
 
 export function PageHeader({
   eyebrow,
@@ -25,17 +26,23 @@ export function PageHeader({
               <button
                 type="button"
                 onClick={onEyebrowClick}
-                className="inline-flex items-center gap-2 underline-offset-4 hover:text-[var(--color-ink)] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1.5 underline-offset-4 hover:text-[var(--color-ink)] hover:underline cursor-pointer group"
               >
-                <span aria-hidden="true">&larr;</span>
+                <LuArrowLeft
+                  className="size-4 shrink-0 transition-transform group-hover:-translate-x-0.5"
+                  aria-hidden="true"
+                />
                 <span>{eyebrow}</span>
               </button>
             ) : eyebrowHref ? (
               <Link
                 href={eyebrowHref}
-                className="inline-flex items-center gap-2 underline-offset-4 hover:text-[var(--color-ink)] hover:underline"
+                className="inline-flex items-center gap-1.5 underline-offset-4 hover:text-[var(--color-ink)] hover:underline group"
               >
-                <span aria-hidden="true">&larr;</span>
+                <LuArrowLeft
+                  className="size-4 shrink-0 transition-transform group-hover:-translate-x-0.5"
+                  aria-hidden="true"
+                />
                 <span>{eyebrow}</span>
               </Link>
             ) : (

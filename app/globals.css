@@ -26,23 +26,53 @@
 
 @layer components {
   .rich-text-prose p,
-  .rich-text-content p { margin: 0 0 0.65rem; }
+  .rich-text-content p {
+    margin: 0 0 0.65rem;
+  }
   .rich-text-prose p:last-child,
-  .rich-text-content p:last-child { margin-bottom: 0; }
+  .rich-text-content p:last-child {
+    margin-bottom: 0;
+  }
   .rich-text-prose h1,
-  .rich-text-content h1 { margin: 0.8rem 0 0.4rem; font-size: 1.35rem; font-weight: 700; }
+  .rich-text-content h1 {
+    margin: 0.8rem 0 0.4rem;
+    font-size: 1.35rem;
+    font-weight: 700;
+  }
   .rich-text-prose h2,
-  .rich-text-content h2 { margin: 0.7rem 0 0.35rem; font-size: 1.15rem; font-weight: 700; }
+  .rich-text-content h2 {
+    margin: 0.7rem 0 0.35rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
   .rich-text-prose ul,
-  .rich-text-content ul { margin: 0.4rem 0 0.7rem; list-style: disc; padding-left: 1.5rem; }
+  .rich-text-content ul {
+    margin: 0.4rem 0 0.7rem;
+    list-style: disc;
+    padding-left: 1.5rem;
+  }
   .rich-text-prose ol,
-  .rich-text-content ol { margin: 0.4rem 0 0.7rem; list-style: decimal; padding-left: 1.5rem; }
+  .rich-text-content ol {
+    margin: 0.4rem 0 0.7rem;
+    list-style: decimal;
+    padding-left: 1.5rem;
+  }
   .rich-text-prose li,
-  .rich-text-content li { padding-left: 0.15rem; }
+  .rich-text-content li {
+    padding-left: 0.15rem;
+  }
   .rich-text-prose a,
-  .rich-text-content a { color: var(--color-brand-700); text-decoration: underline; text-underline-offset: 2px; }
+  .rich-text-content a {
+    color: var(--color-brand-700);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
   .rich-text-prose blockquote,
-  .rich-text-content blockquote { margin: 0.65rem 0; border-left: 3px solid var(--color-line-2); padding-left: 0.8rem; }
+  .rich-text-content blockquote {
+    margin: 0.65rem 0;
+    border-left: 3px solid var(--color-line-2);
+    padding-left: 0.8rem;
+  }
   /* Embedded editor fills its bilingual field: toolbar/footer take their
      natural height, the editable body owns the rest (never :last-child —
      the word counter renders after it and must not steal the height). */
@@ -59,17 +89,24 @@
     overflow: auto;
     padding: 8px 10px;
   }
-  .rich-text-embedded .rich-text-prose { min-height: 100%; }
+  .rich-text-embedded .rich-text-prose {
+    min-height: 100%;
+  }
   /* Inactive bilingual rich-text rows collapse to a plain text line */
   .bli__field.is-inactive .rich-text-toolbar,
-  .bli__field.is-inactive .rich-text-count { display: none !important; }
+  .bli__field.is-inactive .rich-text-count {
+    display: none !important;
+  }
   .bli__field.is-inactive .rich-text-embedded > .rich-text-body {
     padding: 8px var(--s-3) 8px var(--s-3);
     overflow: hidden;
     display: flex;
     align-items: center;
   }
-  .bli.bli--rich-text { --bli-h-active-multi: 220px; --bli-h-inactive-multi: 34px; }
+  .bli.bli--rich-text {
+    --bli-h-active-multi: 220px;
+    --bli-h-inactive-multi: 34px;
+  }
 }
 @import "./lms/bilingual-inputs.css" layer(components);
 @import "./lms/cook-mode.css" layer(components);
@@ -77,7 +114,7 @@
 @import "./lms/cook-mode-navigation.css" layer(components);
 
 /* ============================================================
-   Alimentaria LMS — design tokens
+   Baysics LMS — design tokens
    Authoritative source: /DESIGN.md at the repo root, and
    /lms.css in the static site. Tailwind utilities resolve to
    these values; nothing in this file is opinionated.
@@ -94,7 +131,9 @@
   /* Colour. Neutrals, one brand colour for action, three semantics. */
   --color-*: initial;
   --color-white: var(--on-fill);
+  --color-on-photo-accent: var(--on-photo-accent);
   --color-scrim: var(--scrim);
+  --color-scrim-strong: var(--scrim-strong);
 
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
@@ -121,6 +160,10 @@
   --color-muted-foreground: var(--ink-2);
   --color-border: var(--line-2);
   --color-nav-current: var(--nav-current);
+  --color-sidebar: var(--sidebar-bg);
+  --color-sidebar-ink: var(--sidebar-ink);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-line: var(--sidebar-line);
   --color-ring: var(--ring);
   --color-input: var(--surface);
 
@@ -193,6 +236,7 @@
   --min-width-tap-admin: var(--tap-admin);
   --height-bar: var(--topbar-h);
   --width-sidebar: var(--sidebar-w);
+  --height-sidebar-head: var(--sidebar-head-h);
   --width-sheet: var(--sheet-w);
   --max-width-sheet: var(--sheet-max-w);
   --max-width-field-sm: var(--field-sm);
@@ -270,6 +314,7 @@
   --shadow-e3: var(--e-3);
 
   --radius-*: initial;
+  --radius-xs: var(--r-xs);
   --radius-sm: var(--r-sm);
   --radius-md: var(--r-md);
   --radius-lg: var(--r-lg);
@@ -288,6 +333,10 @@
   /* Fonts */
   --font-ui: var(--font-ui);
   --font-display: var(--font-display);
+  --font-brand: var(--font-brand);
+
+  --text-shadow-*: initial;
+  --text-shadow-photo: var(--shadow-on-photo);
 }
 
 /* ============================================================
@@ -388,6 +437,34 @@
   }
   .i-lg {
     font-size: 1.5em;
+  }
+
+  /* Sign-in: restaurant photos cross-fade one after another (login-shell.tsx).
+     The incoming photo also settles from a slight zoom, so the change reads as
+     a slow camera move rather than a blink. */
+  .login-slide {
+    opacity: 0;
+    transform: scale(1.04);
+    transition:
+      opacity 1200ms var(--ease),
+      transform 6000ms var(--ease);
+  }
+  .login-slide[data-active="true"] {
+    opacity: 1;
+    transform: scale(1);
+  }
+  /* The form rises in once on load. */
+  .login-rise {
+    animation: proc-slidein 450ms var(--ease) both;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .login-slide {
+      transition: none;
+      transform: none;
+    }
+    .login-rise {
+      animation: none;
+    }
   }
 }
 
@@ -523,5 +600,3 @@ body {
   user-select: none !important;
   -webkit-touch-callout: none !important;
 }
-
-

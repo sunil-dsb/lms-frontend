@@ -17,8 +17,8 @@ export const mockTrainingCourses: Procedure[] = [
     slug: "orientation",
     titleEn: "Orientation",
     titleEs: "Inducción",
-    purposeEn: "Everything you need to start at Alimentaria Mexicana.",
-    purposeEs: "Todo lo que necesitas para empezar en Alimentaria Mexicana.",
+    purposeEn: "Everything you need to start at Baysics LMS.",
+    purposeEs: "Todo lo que necesitas para empezar en Baysics LMS.",
     category: null,
     status: "published",
     bodyEn: welcomeBody,
@@ -42,7 +42,7 @@ export const mockTrainingCourses: Procedure[] = [
     purposeEn:
       "A short onboarding course on when and how to wash hands and change gloves. The rest of food safety depends on this being right.",
     purposeEs:
-      "Curso corto de inducción sobre cuándo y cómo lavarse las manos y cambiar guantes. El resto de la seguridad alimentaria depende de hacerlo bien.",
+      "Curso corto de inducción sobre cuándo y cómo lavarse las manos y cambiar guantes. El resto de la seguridad Baysics depende de hacerlo bien.",
     category: null,
     status: "published",
     bodyEn: handwashingBody,

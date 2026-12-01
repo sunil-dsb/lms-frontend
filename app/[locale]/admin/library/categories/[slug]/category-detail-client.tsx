@@ -284,17 +284,18 @@ export function CategoryDetailClient({
     return map;
   }, [proceduresQuery.data, subcategories]);
 
-  // Default the open subcategory to the first one so the page never lands
-  // fully collapsed — the manager sees what the category contains without
-  // an extra click.
+  // Default the open subcategory to the first one once so the page never lands
+  // fully collapsed on initial view, while still allowing the manager to collapse it.
+  const hasInitializedOpenRef = React.useRef(subcategories.length > 0);
   const [openSubSlug, setOpenSubSlug] = React.useState<string | null>(
     subcategories[0]?.slug ?? null,
   );
   React.useEffect(() => {
-    if (openSubSlug === null && subcategories.length > 0) {
+    if (!hasInitializedOpenRef.current && subcategories.length > 0) {
+      hasInitializedOpenRef.current = true;
       setOpenSubSlug(subcategories[0].slug);
     }
-  }, [subcategories, openSubSlug]);
+  }, [subcategories]);
 
   function toggleStations(
     procedureId: string,
@@ -373,18 +374,13 @@ export function CategoryDetailClient({
     return (
       <div className="mx-auto max-w-page space-y-6">
         <PageHeader
+          eyebrow={isEs ? "Volver a categorías" : "Back to categories"}
+          eyebrowHref={`/${locale}/admin/library/categories`}
           title={isEs ? "Categoría no encontrada" : "Category not found"}
           subtitle={
             isEs
               ? "La categoría solicitada no existe o fue eliminada."
               : "The requested category does not exist or has been removed."
-          }
-          actions={
-            <Link href={`/${locale}/admin/library/categories`}>
-              <Button variant="secondary">
-                {isEs ? "Volver a categorías" : "Back to categories"}
-              </Button>
-            </Link>
           }
         />
       </div>
@@ -396,24 +392,19 @@ export function CategoryDetailClient({
   return (
     <div className="mx-auto max-w-page space-y-6">
       <PageHeader
+        eyebrow={isEs ? "Volver a categorías" : "Back to categories"}
+        eyebrowHref={`/${locale}/admin/library/categories`}
         title={isEs ? category.nameEs : category.nameEn}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            {canManageCategories ? (
-              <Button
-                variant="primary"
-                icon={LuPlus}
-                onClick={() => setAddSubcategoryOpen(true)}
-              >
-                {isEs ? "Agregar subcategoría" : "Add subcategory"}
-              </Button>
-            ) : null}
-            <Link href={`/${locale}/admin/library/categories`}>
-              <Button variant="secondary">
-                {isEs ? "Volver a categorías" : "Back to categories"}
-              </Button>
-            </Link>
-          </div>
+          canManageCategories ? (
+            <Button
+              variant="primary"
+              icon={LuPlus}
+              onClick={() => setAddSubcategoryOpen(true)}
+            >
+              {isEs ? "Agregar subcategoría" : "Add subcategory"}
+            </Button>
+          ) : null
         }
       />
 

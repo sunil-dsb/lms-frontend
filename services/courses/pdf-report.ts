@@ -73,7 +73,7 @@ export function generateCompliancePdf(options: PdfReportOptions): Uint8Array {
   const title = isEs
     ? "Informe de Capacitacion y Cumplimiento"
     : "Training & Compliance Progress Report";
-  const orgName = "Alimentaria Mexicana";
+  const orgName = "Baysics";
 
   // Build pages
   const pageObjectIds: number[] = [];
@@ -272,7 +272,7 @@ export function generateCompliancePdf(options: PdfReportOptions): Uint8Array {
     streamCommands.push("BT");
     streamCommands.push("/F1 8 Tf");
     streamCommands.push("0.5 0.5 0.5 rg");
-    const footerText = `${isEs ? "Pagina" : "Page"} ${pageIdx + 1} / ${pageCount} - Alimentaria Mexicana LMS`;
+    const footerText = `${isEs ? "Pagina" : "Page"} ${pageIdx + 1} / ${pageCount} - Baysics Mexicana LMS`;
     streamCommands.push(`40 22 Td (${sanitizeText(footerText)}) Tj`);
     streamCommands.push("ET");
   }
@@ -478,7 +478,7 @@ export function generateCompliancePdf(options: PdfReportOptions): Uint8Array {
     pageCommands.push("BT");
     pageCommands.push("/F1 8 Tf");
     pageCommands.push("0.5 0.5 0.5 rg");
-    const footerText = `${isEs ? "Pagina" : "Page"} ${i + 1} / ${pageCount} - Alimentaria Mexicana LMS`;
+    const footerText = `${isEs ? "Pagina" : "Page"} ${i + 1} / ${pageCount} - Baysics Mexicana LMS`;
     pageCommands.push(`40 22 Td (${sanitizeText(footerText)}) Tj`);
     pageCommands.push("ET");
 

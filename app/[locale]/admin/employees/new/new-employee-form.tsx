@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { MultiSelectChips } from "@/components/ui/multi-select-chips";
 import { PageHeader } from "@/components/admin/page-header";
-import { LuUserPlus, LuLoader } from "react-icons/lu";
+import { LuUserPlus, LuLoader, LuArrowLeft } from "react-icons/lu";
 import {
   createEmployee,
   fetchSupervisors,
@@ -535,17 +535,16 @@ export function NewEmployeeForm({
 
   return (
     <div className="mx-auto max-w-[760px] w-full space-y-6">
-      <PageHeader
-        title={t("newHeading")}
-        subtitle={t("newDescription")}
-        actions={
-          <Link href={`/${locale}/admin/employees`}>
-            <Button type="button" variant="neutral">
-              {t("cancel")}
-            </Button>
-          </Link>
-        }
-      />
+      <div>
+        <Link href={`/${locale}/admin/employees`}>
+          <Button type="button" variant="neutral">
+            <LuArrowLeft className="size-4" aria-hidden="true" />
+            <span>{t("cancel")}</span>
+          </Button>
+        </Link>
+      </div>
+
+      <PageHeader title={t("newHeading")} subtitle={t("newDescription")} />
 
       <form onSubmit={onSubmit} noValidate className="space-y-6">
         <EmployeeDetailsSection
@@ -614,6 +613,11 @@ export function NewEmployeeForm({
         ) : null}
 
         <div className="flex items-center justify-end gap-3 rounded-[var(--radius-lg)] border border-[var(--color-line-2)] bg-[var(--color-surface)] px-6 py-4 shadow-e1 sm:px-8">
+          <Link href={`/${locale}/admin/employees`}>
+            <Button type="button" variant="neutral">
+              {t("cancel")}
+            </Button>
+          </Link>
           <Button
             type="submit"
             disabled={

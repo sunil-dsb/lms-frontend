@@ -1,6 +1,6 @@
-# Alimentaria Mexicana LMS - Frontend
+# Baysics LMS - Frontend
 
-The frontend for the Alimentaria Mexicana Learning Management System (LMS). It provides bilingual employee and administrator experiences for browsing procedures, managing the content library, onboarding employees, and working with training content.
+The frontend for the Baysics Learning Management System (LMS). It provides bilingual employee and administrator experiences for browsing procedures, managing the content library, onboarding employees, and working with training content.
 
 This repository contains the Next.js application. The REST API is maintained separately in `lms-backend`.
 
