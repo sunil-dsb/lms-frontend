@@ -135,7 +135,7 @@ export function BilingualInput({
     >
       {label && (
         <div id={groupId} className="bli__label">
-          {label}
+          {required ? label.replace(/\s*\*+\s*$/, "") : label}
           {required && (
             <span className="bli__required" aria-hidden="true">
               {" "}
