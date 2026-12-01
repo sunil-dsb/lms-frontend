@@ -197,13 +197,19 @@ export function ProcedureEditorView({
   } = model;
 
   const [republishModalOpen, setRepublishModalOpen] = React.useState(false);
-  const [createNewVersion, setCreateNewVersion] = React.useState(true);
+  const [createNewVersion, setCreateNewVersion] = React.useState(published);
   const [changeSummary, setChangeSummary] = React.useState("");
   const [changeSummaryError, setChangeSummaryError] = React.useState(false);
   const [bumpLinkedCourses, setBumpLinkedCourses] = React.useState(false);
 
   const handlePublishClick = () => {
-    if (isEdit && published) {
+    const hasPublishedHistory =
+      isEdit &&
+      (published ||
+        (model.initial?.version ?? 1) > 1 ||
+        Boolean(model.initial?.rootProcedureId));
+    if (hasPublishedHistory) {
+      setCreateNewVersion(published);
       setChangeSummaryError(false);
       setRepublishModalOpen(true);
     } else {
@@ -917,8 +923,8 @@ export function ProcedureEditorView({
           }
           description={
             isEs
-              ? "Este procedimiento ya está publicado. Elige cómo deseas guardar estos cambios."
-              : "This procedure is already published. Choose how you would like to apply these changes."
+              ? "Agrega una nota breve antes de publicar esta actualización."
+              : "Add a short note before publishing this procedure update."
           }
           onClose={() => setRepublishModalOpen(false)}
           closeLabel={isEs ? "Cerrar" : "Close"}
@@ -977,8 +983,8 @@ export function ProcedureEditorView({
           <div className="space-y-2">
             <label className="block text-xs font-semibold text-[var(--color-ink)]">
               {isEs
-                ? "¿Qué cambió en esta versión? (Nota para el personal)"
-                : "What changed in this version? (Staff Changelog Note)"}{" "}
+                ? "¿Qué cambió? (Nota para el personal)"
+                : "What changed? (Staff Changelog Note)"}{" "}
               {createNewVersion ? (
                 <span className="text-[var(--color-danger)]">*</span>
               ) : (

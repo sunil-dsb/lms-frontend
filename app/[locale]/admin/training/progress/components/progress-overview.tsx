@@ -31,13 +31,7 @@ import { downloadCompliancePdfFile } from "@/services/courses/pdf-report";
 
 type GroupBy = "employee" | "course";
 type StatusFilter =
-  | "all"
-  | "not_started"
-  | "in_progress"
-  | "due_soon"
-  | "complete"
-  | "overdue"
-  | "restricted";
+  "all" | "not_started" | "in_progress" | "due_soon" | "complete" | "overdue";
 const PAGE_SIZE = 10;
 
 interface ProgressOverviewProps {
@@ -242,15 +236,6 @@ export function ProgressOverview({
             { value: "due_soon", label: t("statusDueSoon") },
             { value: "complete", label: t("statusDone") },
             { value: "overdue", label: t("statusOverdue") },
-            ...(groupBy === "employee"
-              ? [
-                  {
-                    value: "restricted",
-                    label: t("statusRestricted"),
-                    count: progressData.summary?.restricted,
-                  },
-                ]
-              : []),
           ]}
         />
       </div>

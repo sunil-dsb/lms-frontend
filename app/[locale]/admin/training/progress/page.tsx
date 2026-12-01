@@ -24,7 +24,6 @@ export default async function AdminTrainingProgressPage({
     "due_soon",
     "complete",
     "overdue",
-    "restricted",
   ];
   const status =
     sp.status && validStatuses.includes(sp.status) ? sp.status : "all";

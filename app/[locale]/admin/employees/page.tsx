@@ -18,6 +18,7 @@ interface PageProps {
     station?: string;
     job?: string;
     q?: string;
+    overdueTraining?: string;
   }>;
 }
 
@@ -57,6 +58,7 @@ export default async function AdminEmployeesPage({
   const stationParam = sp.station || "all";
   const jobParam = sp.job || "all";
   const q = (sp.q ?? "").trim();
+  const overdueTraining = sp.overdueTraining === "true";
 
   const t = await getTranslations("admin");
   const tc = await getTranslations("common");
@@ -113,12 +115,13 @@ export default async function AdminEmployeesPage({
       {/* Roster Table with unified Toolbar (Status CapsuleTabs with counts, 
           Search input, Role/Station/Job dropdowns, and Removable Active Filters) */}
       <EmployeesClientTable
-        key={`${status}-${roleParam}-${stationParam}-${jobParam}-${q}`}
+        key={`${status}-${roleParam}-${stationParam}-${jobParam}-${q}-${overdueTraining}`}
         initialStatus={status}
         initialRole={roleParam}
         initialStation={stationParam}
         initialJob={jobParam}
         initialSearch={q}
+        initialOverdueTraining={overdueTraining}
         locale={locale}
         labels={labels}
       />

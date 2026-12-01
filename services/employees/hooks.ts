@@ -20,13 +20,23 @@ export function useEmployees(options: EmployeeFilterOptions = {}) {
   const stationId = options.stationId ?? "all";
   const jobId = options.jobId ?? "all";
   const q = options.q?.trim() ?? "";
+  const overdueTraining = options.overdueTraining ?? false;
   const query = useQuery({
     queryKey: [
       ...EMPLOYEES_QUERY_KEY,
-      { page, limit, status, role, stationId, jobId, q },
+      { page, limit, status, role, stationId, jobId, q, overdueTraining },
     ],
     queryFn: () =>
-      fetchEmployees({ page, limit, status, role, stationId, jobId, q }),
+      fetchEmployees({
+        page,
+        limit,
+        status,
+        role,
+        stationId,
+        jobId,
+        q,
+        overdueTraining,
+      }),
     // The key swaps on every debounced keystroke / filter / page change — keep
     // the previous rows on screen instead of flashing the loading state (v5 API).
     placeholderData: keepPreviousData,
