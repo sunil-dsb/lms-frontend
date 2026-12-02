@@ -56,10 +56,9 @@ export async function markMyTrainingCourseReviewed(
   courseId: string,
   revision: number,
 ): Promise<void> {
-  await http.post(
-    COURSES_ENDPOINTS.REVIEW_MY_TRAINING_COURSE(courseId),
-    { revision },
-  );
+  await http.post(COURSES_ENDPOINTS.REVIEW_MY_TRAINING_COURSE(courseId), {
+    revision,
+  });
 }
 
 /** Load the quiz through the existing quiz endpoint for the quiz runner. */

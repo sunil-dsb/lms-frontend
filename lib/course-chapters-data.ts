@@ -1059,12 +1059,12 @@ export function getCourseChaptersViewData(
           (def.contentRevision ?? 1) > (assignment.reviewedRevision ?? 1)
         : Boolean(
             (def.previousBlocks?.length ?? 0) > 0 ||
-              (def.updatedAt &&
-                assignment &&
-                new Date(def.updatedAt).getTime() >=
-                  new Date(
-                    assignment.reassignedAt ?? assignment.assignedAt,
-                  ).getTime()),
+            (def.updatedAt &&
+              assignment &&
+              new Date(def.updatedAt).getTime() >=
+                new Date(
+                  assignment.reassignedAt ?? assignment.assignedAt,
+                ).getTime()),
           );
     const chapterTitle = isEs ? def.titleEs : def.titleEn;
     // Collect unique linked procedure IDs

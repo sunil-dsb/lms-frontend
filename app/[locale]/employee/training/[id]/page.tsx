@@ -102,7 +102,7 @@ export default async function EmployeeTrainingCoursePage({
     contentEs: ch.subtitleEs || "",
     blocks: (ch.blocks as any[]) || [],
     previousBlocks: employeeTraining.assignment.hasUnreviewedChanges
-      ? ((ch.previousBlocks as any[]) || null)
+      ? (ch.previousBlocks as any[]) || null
       : null,
     contentRevision: ch.contentRevision ?? 1,
     procedureId: ch.procedureId ?? undefined,
