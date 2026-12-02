@@ -30,6 +30,7 @@ interface ChapterLearnViewProps {
   chapterSubtitle: string;
   locale: string;
   blocks?: ProcedureBlock[];
+  previousBlocks?: ProcedureBlock[] | null;
   procedure?: Procedure | null;
   employee?: Employee;
   basePath?: string;
@@ -65,6 +66,7 @@ export function ChapterLearnView({
   chapterSubtitle,
   locale,
   blocks,
+  previousBlocks,
   procedure,
   employee,
   basePath,
@@ -298,6 +300,7 @@ export function ChapterLearnView({
               )}
               <BlockRenderer
                 blocks={blocks!}
+                previousBlocks={previousBlocks ?? undefined}
                 locale={locale === "es" ? "es" : "en"}
                 trainingCourseId={trainingCourseId ?? courseId}
               />

@@ -83,6 +83,7 @@ export default async function EmployeeTrainingCoursePage({
     purposeEn: backendCourse.purposeEn,
     purposeEs: backendCourse.purposeEs,
     version: backendCourse.version ?? 1,
+    contentRevision: backendCourse.contentRevision ?? 1,
     changeSummaryEn: backendCourse.changeSummaryEn,
     changeSummaryEs: backendCourse.changeSummaryEs,
     status: "published" as any,
@@ -100,6 +101,10 @@ export default async function EmployeeTrainingCoursePage({
     contentEn: ch.subtitleEn || "",
     contentEs: ch.subtitleEs || "",
     blocks: (ch.blocks as any[]) || [],
+    previousBlocks: employeeTraining.assignment.hasUnreviewedChanges
+      ? ((ch.previousBlocks as any[]) || null)
+      : null,
+    contentRevision: ch.contentRevision ?? 1,
     procedureId: ch.procedureId ?? undefined,
     quizId: ch.quizId ?? undefined,
     quizQuestionsCount: ch.quizQuestionsCount,
@@ -129,6 +134,9 @@ export default async function EmployeeTrainingCoursePage({
     acknowledgedAt: null,
     needsRetake: employeeTraining.assignment.needsRetake ?? false,
     completedVersion: employeeTraining.assignment.completedVersion ?? null,
+    reviewedRevision: employeeTraining.assignment.reviewedRevision ?? 1,
+    hasUnreviewedChanges:
+      employeeTraining.assignment.hasUnreviewedChanges === true,
     reassignedAt: employeeTraining.assignment.reassignedAt ?? null,
   } as TrainingAssignment;
 
@@ -310,6 +318,7 @@ export default async function EmployeeTrainingCoursePage({
         chapterSubtitle={chapterDetail.subtitle}
         locale={locale}
         blocks={chapterDetail.blocks}
+        previousBlocks={chapterDetail.previousBlocks}
         procedure={linkedProcedure}
         hasQuiz={hasQuiz}
         employee={currentEmployee}

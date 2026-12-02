@@ -607,6 +607,7 @@
         "saveDraft": "Guardar borrador",
         "publish": "Publicar",
         "saveChanges": "Guardar cambios",
+        "saving": "Guardando...",
         "cancel": "Cancelar",
         "titleRequired": "Primero ponle un título.",
         "purposeRequired": "Agrega un propósito antes de continuar.",

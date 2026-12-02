@@ -21,7 +21,6 @@ import {
   LuRotateCcw,
 } from "react-icons/lu";
 import { ProcedureRow } from "@/components/employee/procedure-row";
-import { isProcedureUpdatedUnread } from "@/lib/view-tracker";
 import { Pagination } from "@/components/ui/pagination";
 import {
   allergenWords,
@@ -441,15 +440,8 @@ export function ProceduresClientList({
                         flagLabels={flagLabels}
                         version={p.version}
                         isVersioned={Boolean(p.rootProcedureId)}
-                        isUpdated={isProcedureUpdatedUnread({
-                          id: p.id,
-                          slug: p.slug,
-                          version: p.version,
-                          createdAt: p.createdAt,
-                          updatedAt: p.updatedAt,
-                          changeSummary: p.changeSummaryEn || p.changeSummaryEs,
-                        })}
-                        updatedLabel={isEs ? "Actualizado" : "Updated"}
+                        isUpdated={p.hasUnreviewedChanges === true}
+                        updatedLabel={isEs ? "Ver cambios" : "Review changes"}
                       />
                     </li>
                   );

@@ -2,6 +2,8 @@ export const COURSES_ENDPOINTS = {
   LIST: "/api/v1/courses",
   MY_TRAINING: "/api/v1/courses/my-training",
   MY_TRAINING_COURSE: (id: string) => `/api/v1/courses/my-training/${id}`,
+  REVIEW_MY_TRAINING_COURSE: (id: string) =>
+    `/api/v1/courses/my-training/${id}/review`,
   COMPLETE_CHAPTER: (courseId: string, chapterId: string) =>
     `/api/v1/courses/${courseId}/chapters/${chapterId}/complete`,
   GET: (id: string) => `/api/v1/courses/${id}`,

@@ -9,6 +9,8 @@ export interface BackendChapter {
   subtitleEn?: string;
   subtitleEs?: string;
   blocks: unknown[];
+  previousBlocks?: unknown[] | null;
+  contentRevision?: number;
   procedureId?: string | null;
   quizId?: string | null;
   quiz?: any | null;
@@ -25,6 +27,7 @@ export interface BackendCourse {
   purposeEs: string;
   status: TrainingCourseStatus;
   version?: number;
+  contentRevision?: number;
   rootCourseId?: string | null;
   changeSummaryEn?: string | null;
   changeSummaryEs?: string | null;
@@ -51,6 +54,9 @@ export interface EmployeeTrainingAssignment {
   purposeEs: string;
   courseStatus: TrainingCourseStatus;
   version?: number;
+  contentRevision?: number;
+  reviewedRevision?: number;
+  hasUnreviewedChanges?: boolean;
   changeSummaryEn?: string | null;
   changeSummaryEs?: string | null;
   needsRetake?: boolean;
@@ -115,6 +121,8 @@ export interface EmployeeTrainingCourseDetail {
     status: "complete" | "in_progress" | "not_started" | "due_soon" | "overdue";
     needsRetake?: boolean;
     completedVersion?: number | null;
+    reviewedRevision?: number;
+    hasUnreviewedChanges?: boolean;
     reassignedAt?: string | null;
   };
   course: Pick<
@@ -125,6 +133,7 @@ export interface EmployeeTrainingCourseDetail {
     | "purposeEn"
     | "purposeEs"
     | "version"
+    | "contentRevision"
     | "changeSummaryEn"
     | "changeSummaryEs"
   > & {

@@ -18,6 +18,8 @@ import { Watermark } from "@/components/doc/watermark";
 import { ContentProtection } from "@/components/security/content-protection";
 import { LuSparkles, LuArrowDown } from "react-icons/lu";
 import { getQuizById } from "@/lib/api";
+import { markProcedureReviewed } from "@/services/library/api";
+import { useQueryClient } from "@tanstack/react-query";
 import type { Employee, Procedure, ProcedureBlock } from "@/lib/types";
 
 interface ProcedureArticleBodyProps {
@@ -64,6 +66,10 @@ export function ProcedureArticleBody({
   docBar,
 }: ProcedureArticleBodyProps): React.ReactElement {
   const t = useTranslations("employee.doc");
+  const queryClient = useQueryClient();
+  const [reviewSaved, setReviewSaved] = React.useState(false);
+  const [savingReview, setSavingReview] = React.useState(false);
+  const [reviewError, setReviewError] = React.useState(false);
   const labels = {
     updatedOn: t.raw("updatedOn") as string,
     uncategorised: t("uncategorised"),
@@ -97,6 +103,18 @@ export function ProcedureArticleBody({
   const bodyEnBlocks = proc.bodyEn?.blocks ?? [];
   const chosen = isEs && bodyEsBlocks.length > 0 ? proc.bodyEs : proc.bodyEn;
   const { cover, rest } = splitCover(chosen?.blocks ?? []);
+  const hasPreviousBody = Boolean(
+    isEs
+      ? proc.previousBodyEs || proc.previousBodyEn
+      : proc.previousBodyEn || proc.previousBodyEs,
+  );
+  const previousBlocks = isEs
+    ? (proc.previousBodyEs?.blocks ?? proc.previousBodyEn?.blocks ?? [])
+    : (proc.previousBodyEn?.blocks ?? proc.previousBodyEs?.blocks ?? []);
+  const previousRest = splitCover(previousBlocks).rest;
+  const hasPendingReview =
+    !isAdmin && !reviewSaved && (proc.hasUnreviewedChanges ?? hasPreviousBody);
+  const showChangeComparison = isAdmin || hasPendingReview;
   const hoisted = findAllergen(rest);
   const allergen = hoisted?.allergen;
 
@@ -191,7 +209,11 @@ export function ProcedureArticleBody({
         />
 
         {/* What Changed Banner with direct Jump-to-section */}
-        {proc.changeSummaryEn || proc.changeSummaryEs ? (
+        {(
+          isAdmin
+            ? proc.changeSummaryEn || proc.changeSummaryEs || hasPreviousBody
+            : hasPendingReview
+        ) ? (
           <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] p-4 text-xs shadow-xs mb-4">
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-2 font-semibold text-sm text-[var(--color-ink)]">
@@ -206,42 +228,95 @@ export function ProcedureArticleBody({
                       : "Recent Updates & Changes"}
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  const target = document.querySelector(
-                    ".doc-sec, .method-step, .ing-row",
-                  );
-                  if (target) {
-                    target.scrollIntoView({
-                      behavior: "smooth",
-                      block: "center",
-                    });
-                    target.classList.add(
-                      "ring-2",
-                      "ring-[var(--color-brand)]",
-                      "transition-all",
-                      "duration-500",
-                    );
-                    setTimeout(() => {
-                      target.classList.remove(
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target =
+                      document.querySelector(
+                        "[data-procedure-change='true']",
+                      ) ??
+                      document.querySelector(
+                        ".doc-sec, .method-step, .ing-row",
+                      );
+                    if (target) {
+                      target.scrollIntoView({
+                        behavior: "smooth",
+                        block: "center",
+                      });
+                      target.classList.add(
                         "ring-2",
                         "ring-[var(--color-brand)]",
+                        "transition-all",
+                        "duration-500",
                       );
-                    }, 2500);
-                  }
-                }}
-                className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[var(--color-brand-600)]/10 hover:bg-[var(--color-brand-600)]/20 text-[var(--color-brand-700)] font-semibold text-xs cursor-pointer transition-colors"
-              >
-                <span>{isEs ? "Ir al contenido" : "Jump to content"}</span>
-                <LuArrowDown className="size-3" />
-              </button>
+                      setTimeout(() => {
+                        target.classList.remove(
+                          "ring-2",
+                          "ring-[var(--color-brand)]",
+                        );
+                      }, 2500);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[var(--color-brand-600)]/10 hover:bg-[var(--color-brand-600)]/20 text-[var(--color-brand-700)] font-semibold text-xs cursor-pointer transition-colors"
+                >
+                  <span>{isEs ? "Ir al cambio" : "Jump to change"}</span>
+                  <LuArrowDown className="size-3" />
+                </button>
+                {hasPendingReview ? (
+                  <button
+                    type="button"
+                    disabled={savingReview}
+                    onClick={async () => {
+                      setSavingReview(true);
+                      setReviewError(false);
+                      try {
+                        await markProcedureReviewed(
+                          proc.id,
+                          proc.contentRevision ?? 1,
+                        );
+                        setReviewSaved(true);
+                        void queryClient.invalidateQueries({
+                          queryKey: ["procedures", "assigned"],
+                        });
+                      } catch {
+                        setReviewError(true);
+                      } finally {
+                        setSavingReview(false);
+                      }
+                    }}
+                    className="inline-flex items-center rounded-lg border border-[var(--color-ok)]/30 bg-[var(--color-ok-tint)] px-3 py-1 text-xs font-semibold text-[var(--color-ok)] hover:opacity-90 disabled:opacity-60 cursor-pointer transition-opacity"
+                  >
+                    {savingReview
+                      ? isEs
+                        ? "Guardando…"
+                        : "Saving…"
+                      : isEs
+                        ? "Marcar como revisado"
+                        : "Mark changes reviewed"}
+                  </button>
+                ) : null}
+              </div>
             </div>
             <p className="mt-2 text-xs text-[var(--color-ink-2)] leading-relaxed pl-6">
               {isEs
-                ? proc.changeSummaryEs || proc.changeSummaryEn
-                : proc.changeSummaryEn || proc.changeSummaryEs}
+                ? proc.changeSummaryEs ||
+                  proc.changeSummaryEn ||
+                  "Se actualizaron algunas secciones. Compara el contenido anterior con el actual."
+                : proc.changeSummaryEn ||
+                  proc.changeSummaryEs ||
+                  "Some procedure content was updated. Review the highlighted changes and current instructions."}
             </p>
+            {reviewError ? (
+              <p
+                role="alert"
+                className="mt-2 pl-6 text-xs text-rose-700 dark:text-rose-300"
+              >
+                {isEs
+                  ? "No se pudo guardar la revisión. Inténtalo de nuevo."
+                  : "Could not save your review. Please try again."}
+              </p>
+            ) : null}
           </div>
         ) : null}
 
@@ -322,6 +397,9 @@ export function ProcedureArticleBody({
 
         <BlockRenderer
           blocks={rest}
+          previousBlocks={
+            showChangeComparison && hasPreviousBody ? previousRest : undefined
+          }
           locale={isEs ? "es" : "en"}
           hoistedAllergenId={hoisted?.id}
           consumedRecipeIds={

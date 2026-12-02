@@ -646,6 +646,7 @@ export function ProcedureEditorView({
                 type="button"
                 variant="neutral"
                 icon={LuArrowLeft}
+                disabled={pending || translating}
                 onClick={() => setStep(STEPS[stepIdx - 1].id)}
                 size="sm"
                 className="text-xs sm:text-sm h-8 sm:h-9"
@@ -653,11 +654,18 @@ export function ProcedureEditorView({
                 {t("wizardBack")}
               </Button>
             ) : (
-              <Link href={`/${locale}/admin/library`}>
+              <Link
+                href={`/${locale}/admin/library`}
+                aria-disabled={pending || translating}
+                className={
+                  pending || translating ? "pointer-events-none" : undefined
+                }
+              >
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
+                  disabled={pending || translating}
                   className="text-xs sm:text-sm h-8 sm:h-9"
                 >
                   {t("cancel")}
@@ -675,7 +683,7 @@ export function ProcedureEditorView({
                 size="sm"
                 className="text-xs sm:text-sm h-8 sm:h-9"
               >
-                {t("saveChanges")}
+                {pending ? t("saving") : t("saveChanges")}
               </Button>
             ) : !published ? (
               <Button
@@ -703,6 +711,7 @@ export function ProcedureEditorView({
             ) : (
               <Button
                 type="button"
+                disabled={pending || translating}
                 onClick={handleNext}
                 size="sm"
                 className="text-xs sm:text-sm h-8 sm:h-9"

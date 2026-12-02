@@ -399,6 +399,7 @@ export function CourseChapterItem({
   if (isLocked) {
     return (
       <li
+        id={`course-chapter-${chapter.id}`}
         className="list-none"
         data-updated-course-chapter={chapter.isUpdated ? "true" : undefined}
       >
@@ -415,6 +416,7 @@ export function CourseChapterItem({
   // Active or Complete: clickable link to open chapter content
   return (
     <li
+      id={`course-chapter-${chapter.id}`}
       className="list-none"
       data-updated-course-chapter={chapter.isUpdated ? "true" : undefined}
     >

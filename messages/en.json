@@ -607,6 +607,7 @@
         "saveDraft": "Save draft",
         "publish": "Publish",
         "saveChanges": "Save changes",
+        "saving": "Saving...",
         "cancel": "Cancel",
         "titleRequired": "Give it a title first.",
         "purposeRequired": "Add a purpose before continuing.",

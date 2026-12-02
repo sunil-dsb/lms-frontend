@@ -11,7 +11,6 @@ import type {
 import { TrainingFilterTabs } from "./training-filter-tabs";
 import { TrainingCard } from "./training-card";
 import { TrainingEmptyState } from "./training-empty-state";
-import { isCourseUpdatedUnread } from "@/lib/view-tracker";
 
 interface EmployeeTrainingViewProps {
   pendingItems: EmployeeTrainingItem[];
@@ -33,16 +32,9 @@ export function EmployeeTrainingView({
     );
   }, [pendingItems, completedItems]);
 
-  const updatedAfterCompletion = (item: EmployeeTrainingItem): boolean =>
-    Boolean(
-      item.reassignedAt &&
-      item.completedAt &&
-      new Date(item.reassignedAt).getTime() >=
-        new Date(item.completedAt).getTime(),
-    ) ||
-    (item.completedVersion != null &&
-      (item.version ?? 1) > item.completedVersion);
-  const hasPotentialUpdates = completedItems.some(updatedAfterCompletion);
+  const hasPotentialUpdates = completedItems.some(
+    (item) => item.hasUnreviewedChanges,
+  );
 
   // Open Pending first when completed courses have unread update notices.
   const defaultTab: TrainingTabFilter =
@@ -54,36 +46,11 @@ export function EmployeeTrainingView({
 
   const [activeTab, setActiveTab] =
     React.useState<TrainingTabFilter>(defaultTab);
-  const [updatedCourseIds, setUpdatedCourseIds] = React.useState<Set<string>>(
-    () => new Set(),
+  const updatedCourseIds = new Set(
+    [...pendingItems, ...completedItems]
+      .filter((item) => item.hasUnreviewedChanges)
+      .map((item) => item.courseId),
   );
-
-  React.useEffect(() => {
-    const refreshUpdates = () => {
-      const ids = new Set(
-        [...pendingItems, ...completedItems]
-          .filter((item) =>
-            isCourseUpdatedUnread({
-              courseId: item.courseId,
-              version: item.version,
-              reassignedAt: item.reassignedAt,
-              changeSummary: item.changeSummary,
-            }),
-          )
-          .map((item) => item.courseId),
-      );
-      setUpdatedCourseIds(ids);
-      if (ids.size > 0) setActiveTab("pending");
-      else if (pendingItems.length === 0 && completedItems.length > 0) {
-        setActiveTab("completed");
-      }
-    };
-
-    refreshUpdates();
-    window.addEventListener("lms_views_updated", refreshUpdates);
-    return () =>
-      window.removeEventListener("lms_views_updated", refreshUpdates);
-  }, [completedItems, pendingItems]);
 
   const currentItems =
     activeTab === "pending"
@@ -92,8 +59,7 @@ export function EmployeeTrainingView({
         ? requiredItems
         : completedItems;
   const attentionItems = completedItems.filter(
-    (item) =>
-      updatedCourseIds.has(item.courseId) && updatedAfterCompletion(item),
+    (item) => item.hasUnreviewedChanges,
   );
   const visibleItems = currentItems;
 
@@ -154,21 +120,21 @@ export function EmployeeTrainingView({
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
-                      <span className="rounded-md bg-[var(--color-warn-tint)] px-2 py-1 text-sm font-semibold text-[var(--color-warn-ink)]">
+                      <span className="rounded-md bg-[var(--color-warn-tint)] px-2 py-1 text-xs font-semibold text-[var(--color-warn-ink)]">
                         {item.version && item.version > 1
                           ? t("updatedVersion", { version: item.version })
                           : t("recentUpdate")}
                       </span>
                     </div>
                   </div>
-                  <p className="mt-3 rounded-md bg-[var(--color-warn-tint)] px-3 py-2 text-sm font-medium leading-relaxed text-[var(--color-warn-ink)]">
+                  <p className="mt-2 text-xs leading-relaxed text-[var(--color-ink-2)]">
                     {item.changeSummary || t("updateNoticeFallback")}
                   </p>
                   <Link
                     href={`/${locale}/employee/training/${item.courseId}`}
-                    className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--color-brand-600)] px-5 py-3 text-base font-bold text-white transition-colors hover:bg-[var(--color-brand-700)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-brand-600)]"
+                    className="mt-3 inline-flex items-center gap-1 rounded-lg bg-[var(--color-brand-600)]/10 px-3 py-1 text-xs font-semibold text-[var(--color-brand-700)] transition-colors hover:bg-[var(--color-brand-600)]/20"
                   >
-                    <LuEye className="size-4" aria-hidden="true" />
+                    <LuEye className="size-3" aria-hidden="true" />
                     {t("viewChanges")}
                   </Link>
                 </div>

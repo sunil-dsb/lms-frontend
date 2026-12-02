@@ -34,7 +34,6 @@ import { CookBarAction } from "@/components/doc/cook-bar-action";
 import { DocBar } from "@/components/doc";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { recordRecentView } from "@/lib/recent-views";
-import { recordProcedureViewed } from "@/lib/view-tracker";
 import {
   LuArrowLeft,
   LuArrowUpRight,
@@ -200,8 +199,6 @@ export function ProcedureViewClient({
       subcategoryId: proc.subcategoryId ?? undefined,
       subcategory: sub ? { id: sub.id, slug: sub.slug } : undefined,
     });
-    recordProcedureViewed(proc.id, proc.version);
-    if (proc.slug) recordProcedureViewed(proc.slug, proc.version);
     // Once per procedure opened.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [proc?.id]);

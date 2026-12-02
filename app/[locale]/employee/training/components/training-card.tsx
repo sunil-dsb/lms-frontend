@@ -84,7 +84,13 @@ export function TrainingCard({
             >
               {item.isUpdated || item.needsRetake ? (
                 <StatusPill tone="warn" className="font-semibold">
-                  {isEs ? "Actualizado" : "Updated"}
+                  {item.hasUnreviewedChanges
+                    ? isEs
+                      ? "Revisar cambios"
+                      : "Review changes"
+                    : isEs
+                      ? "Actualizado"
+                      : "Updated"}
                 </StatusPill>
               ) : null}
               <TrainingStatusBadge status={item.status} locale={locale} />

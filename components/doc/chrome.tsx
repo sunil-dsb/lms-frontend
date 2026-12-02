@@ -323,7 +323,7 @@ export function Section({
 }: {
   /** Omitted for a run of blocks that arrived before the document's first
    *  heading: the section still supplies the page's left margin. */
-  title?: string;
+  title?: React.ReactNode;
   /** Optional count, e.g. "· 11 steps". */
   count?: React.ReactNode;
   /** Optional DOM id (used for in-page anchors like #related). */

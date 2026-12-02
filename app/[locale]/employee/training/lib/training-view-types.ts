@@ -21,6 +21,9 @@ export interface EmployeeTrainingItem {
   estimatedMinutes?: number;
   contentTypes?: TrainingContentType[];
   version?: number;
+  contentRevision?: number;
+  reviewedRevision?: number;
+  hasUnreviewedChanges?: boolean;
   completedVersion?: number | null;
   reassignedAt?: string | null;
   needsRetake?: boolean;

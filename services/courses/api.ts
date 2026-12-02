@@ -51,6 +51,17 @@ export async function fetchMyTrainingCourse(
   return data.data;
 }
 
+/** Persist the course content revision the employee explicitly reviewed. */
+export async function markMyTrainingCourseReviewed(
+  courseId: string,
+  revision: number,
+): Promise<void> {
+  await http.post(
+    COURSES_ENDPOINTS.REVIEW_MY_TRAINING_COURSE(courseId),
+    { revision },
+  );
+}
+
 /** Load the quiz through the existing quiz endpoint for the quiz runner. */
 export async function fetchEmployeeQuiz(
   quizId: string,

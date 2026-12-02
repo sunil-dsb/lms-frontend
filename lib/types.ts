@@ -554,6 +554,9 @@ export interface Procedure {
   status: ProcedureStatus;
   bodyEn: ProcedureBody;
   bodyEs: ProcedureBody;
+  /** Body before the most recent content edit, when available. */
+  previousBodyEn?: ProcedureBody | null;
+  previousBodyEs?: ProcedureBody | null;
   /** Per-procedure icon override. Stored as an R2 public URL when the
    *  backend persistence is wired; in the demo (no backend) it carries a
    *  session-scoped `blob:` URL. `null` means the category's default SVG
@@ -579,6 +582,10 @@ export interface Procedure {
    *  SOP prints cleanly for station posting, carrying a QR code that
    *  links back to the current version." Starts at 1. */
   version?: number;
+  /** Revision of employee-visible procedure content. */
+  contentRevision?: number;
+  /** Server-side, employee-specific review state. */
+  hasUnreviewedChanges?: boolean;
   /** Soft-archive flag. Per PROJECT_OVERVIEW §02 Content Creation:
    *  "Content moves through draft, published and archived states."
    *  Archived procedures stay visible in the admin library under an
@@ -794,6 +801,8 @@ export interface TrainingAssignment {
   /** Legacy assignment flag; course updates are informational, not forced retakes. */
   needsRetake?: boolean;
   completedVersion?: number | null;
+  reviewedRevision?: number;
+  hasUnreviewedChanges?: boolean;
   reassignedAt?: string | null;
 }
 

@@ -295,6 +295,14 @@ export async function fetchProcedureById(
   return promise;
 }
 
+/** Persist the employee's review of the procedure's current content revision. */
+export async function markProcedureReviewed(
+  idOrSlug: string,
+  revision: number,
+): Promise<void> {
+  await http.post(`${LIBRARY_ENDPOINTS.GET(idOrSlug)}/review`, { revision });
+}
+
 export async function fetchProcedureVersions(
   idOrSlug: string,
   cookieHeader?: string,
