@@ -295,6 +295,32 @@ export async function fetchProcedureById(
   return promise;
 }
 
+/** Persist the employee's review of the procedure's current content revision. */
+export async function markProcedureReviewed(
+  idOrSlug: string,
+  revision: number,
+): Promise<void> {
+  await http.post(`${LIBRARY_ENDPOINTS.GET(idOrSlug)}/review`, { revision });
+}
+
+export async function fetchProcedureVersions(
+  idOrSlug: string,
+  cookieHeader?: string,
+): Promise<Procedure[]> {
+  const headers = makeHeaders(cookieHeader);
+  const { data } = await http.get<{
+    success: boolean;
+    data: { versions: Procedure[] };
+  }>(LIBRARY_ENDPOINTS.VERSIONS(idOrSlug), {
+    headers: Object.keys(headers).length ? headers : undefined,
+  });
+
+  const rawVersions = data.data?.versions ?? [];
+  const normalized = rawVersions.map((v) => normalizeBackendProcedure(v));
+  await resolveBackendCategories(normalized, cookieHeader);
+  return normalized;
+}
+
 /** Backend PUT/POST validate against the full create schema, so every
  *  write must ship the complete payload. Shared between create and
  *  update: titles/purposes fall back across languages, blocks get
@@ -415,6 +441,22 @@ function buildProcedurePayload(
     payload.promoStartsAt =
       input.isPromo && input.promoStartsAt ? input.promoStartsAt : null;
     payload.promoAudience = input.promoAudience ?? "station";
+  }
+
+  if (input.createNewVersion !== undefined) {
+    payload.createNewVersion = input.createNewVersion;
+  }
+  if (input.bumpLinkedCourses !== undefined) {
+    payload.bumpLinkedCourses = input.bumpLinkedCourses;
+  }
+  if (input.changeSummaryEn !== undefined) {
+    payload.changeSummaryEn = input.changeSummaryEn;
+  }
+  if (input.changeSummaryEs !== undefined) {
+    payload.changeSummaryEs = input.changeSummaryEs;
+  }
+  if (input.showInListing !== undefined) {
+    payload.showInListing = input.showInListing;
   }
 
   return payload;

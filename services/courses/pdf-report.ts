@@ -109,8 +109,8 @@ export function generateCompliancePdf(options: PdfReportOptions): Uint8Array {
       streamCommands.push("40 515 712 24 re f");
 
       const kpiText = isEs
-        ? `Total: ${totalItems}   |   Completados: ${summary.completed}   |   En progreso: ${summary.inProgress}   |   Vencidos: ${summary.overdue}   |   Restringidos (Bloqueados): ${summary.restricted ?? 0}`
-        : `Total: ${totalItems}   |   Completed: ${summary.completed}   |   In Progress: ${summary.inProgress}   |   Overdue: ${summary.overdue}   |   Restricted (Locked): ${summary.restricted ?? 0}`;
+        ? `Total: ${totalItems}   |   Completados: ${summary.completed}   |   En progreso: ${summary.inProgress}   |   Vencidos: ${summary.overdue}`
+        : `Total: ${totalItems}   |   Completed: ${summary.completed}   |   In Progress: ${summary.inProgress}   |   Overdue: ${summary.overdue}`;
 
       streamCommands.push("BT");
       streamCommands.push("/F2 9 Tf");
@@ -131,7 +131,7 @@ export function generateCompliancePdf(options: PdfReportOptions): Uint8Array {
     streamCommands.push("0.1 0.1 0.1 rg");
 
     if (groupBy === "employee") {
-      // Col positions: Name (45), Email (200), Station (340), Req Done (430), All Done (510), Status (580), Restricted (660)
+      // Col positions: Name (45), Email (200), Station (340), Req Done (430), All Done (510), Status (580)
       streamCommands.push(
         `45 ${tableTop - 12} Td (${sanitizeText(isEs ? "Empleado" : "Employee Name")}) Tj`,
       );
@@ -149,9 +149,6 @@ export function generateCompliancePdf(options: PdfReportOptions): Uint8Array {
       );
       streamCommands.push(
         `70 0 Td (${sanitizeText(isEs ? "Estado" : "Status")}) Tj`,
-      );
-      streamCommands.push(
-        `80 0 Td (${sanitizeText(isEs ? "Bloqueado" : "Restricted")}) Tj`,
       );
     } else {
       streamCommands.push(
@@ -199,14 +196,6 @@ export function generateCompliancePdf(options: PdfReportOptions): Uint8Array {
 
         const reqDone = `${emp.requiredCoursesDone ?? 0} / ${emp.requiredCoursesTotal ?? 0}`;
         const allDone = `${emp.coursesDone} / ${emp.coursesTotal}`;
-        const isRestrictedText = emp.isRestricted
-          ? isEs
-            ? "SI"
-            : "YES"
-          : isEs
-            ? "NO"
-            : "NO";
-
         // Format status label
         const statusLabel =
           emp.status === "complete"
@@ -217,21 +206,17 @@ export function generateCompliancePdf(options: PdfReportOptions): Uint8Array {
               ? isEs
                 ? "Vencido"
                 : "Overdue"
-              : emp.status === "restricted"
+              : emp.status === "due_soon"
                 ? isEs
-                  ? "Restringido"
-                  : "Restricted"
-                : emp.status === "due_soon"
+                  ? "Vence pronto"
+                  : "Due soon"
+                : emp.status === "in_progress"
                   ? isEs
-                    ? "Vence pronto"
-                    : "Due soon"
-                  : emp.status === "in_progress"
-                    ? isEs
-                      ? "En progreso"
-                      : "In progress"
-                    : isEs
-                      ? "No iniciado"
-                      : "Not started";
+                    ? "En progreso"
+                    : "In progress"
+                  : isEs
+                    ? "No iniciado"
+                    : "Not started";
 
         streamCommands.push(
           `45 ${rowY} Td (${sanitizeText(emp.name.slice(0, 24))}) Tj`,
@@ -246,24 +231,12 @@ export function generateCompliancePdf(options: PdfReportOptions): Uint8Array {
         streamCommands.push(`80 0 Td (${sanitizeText(allDone)}) Tj`);
 
         // Status with highlight tone
-        if (
-          emp.isRestricted ||
-          emp.status === "overdue" ||
-          emp.status === "restricted"
-        ) {
-          streamCommands.push("/F2 8.5 Tf 0.8 0.1 0.1 rg"); // Red for overdue/restricted
+        if (emp.status === "overdue") {
+          streamCommands.push("/F2 8.5 Tf 0.8 0.1 0.1 rg"); // Red for overdue
         } else if (emp.status === "complete") {
           streamCommands.push("/F2 8.5 Tf 0.1 0.6 0.2 rg"); // Green for complete
         }
         streamCommands.push(`70 0 Td (${sanitizeText(statusLabel)}) Tj`);
-
-        // Restricted
-        if (emp.isRestricted) {
-          streamCommands.push("/F2 8.5 Tf 0.85 0.1 0.1 rg");
-        } else {
-          streamCommands.push("/F1 8.5 Tf 0.4 0.4 0.4 rg");
-        }
-        streamCommands.push(`80 0 Td (${sanitizeText(isRestrictedText)}) Tj`);
       } else {
         const c = courses[r];
         if (!c) break;
@@ -351,8 +324,8 @@ export function generateCompliancePdf(options: PdfReportOptions): Uint8Array {
       pageCommands.push("40 515 712 24 re f");
 
       const kpiText = isEs
-        ? `Total: ${totalItems}   |   Completados: ${summary.completed}   |   En progreso: ${summary.inProgress}   |   Vencidos: ${summary.overdue}   |   Restringidos (Bloqueados): ${summary.restricted ?? 0}`
-        : `Total: ${totalItems}   |   Completed: ${summary.completed}   |   In Progress: ${summary.inProgress}   |   Overdue: ${summary.overdue}   |   Restricted (Locked): ${summary.restricted ?? 0}`;
+        ? `Total: ${totalItems}   |   Completados: ${summary.completed}   |   En progreso: ${summary.inProgress}   |   Vencidos: ${summary.overdue}`
+        : `Total: ${totalItems}   |   Completed: ${summary.completed}   |   In Progress: ${summary.inProgress}   |   Overdue: ${summary.overdue}`;
 
       pageCommands.push("BT");
       pageCommands.push("/F2 9 Tf");
@@ -432,14 +405,6 @@ export function generateCompliancePdf(options: PdfReportOptions): Uint8Array {
         if (!emp) break;
         const reqDone = `${emp.requiredCoursesDone ?? 0} / ${emp.requiredCoursesTotal ?? 0}`;
         const allDone = `${emp.coursesDone} / ${emp.coursesTotal}`;
-        const isRestrictedText = emp.isRestricted
-          ? isEs
-            ? "SI"
-            : "YES"
-          : isEs
-            ? "NO"
-            : "NO";
-
         const statusLabel =
           emp.status === "complete"
             ? isEs
@@ -449,21 +414,17 @@ export function generateCompliancePdf(options: PdfReportOptions): Uint8Array {
               ? isEs
                 ? "Vencido"
                 : "Overdue"
-              : emp.status === "restricted"
+              : emp.status === "due_soon"
                 ? isEs
-                  ? "Restringido"
-                  : "Restricted"
-                : emp.status === "due_soon"
+                  ? "Vence pronto"
+                  : "Due soon"
+                : emp.status === "in_progress"
                   ? isEs
-                    ? "Vence pronto"
-                    : "Due soon"
-                  : emp.status === "in_progress"
-                    ? isEs
-                      ? "En progreso"
-                      : "In progress"
-                    : isEs
-                      ? "No iniciado"
-                      : "Not started";
+                    ? "En progreso"
+                    : "In progress"
+                  : isEs
+                    ? "No iniciado"
+                    : "Not started";
 
         pageCommands.push(
           `45 ${rowY} Td (${sanitizeText(emp.name.slice(0, 24))}) Tj`,
@@ -477,23 +438,12 @@ export function generateCompliancePdf(options: PdfReportOptions): Uint8Array {
         pageCommands.push(`90 0 Td (${sanitizeText(reqDone)}) Tj`);
         pageCommands.push(`80 0 Td (${sanitizeText(allDone)}) Tj`);
 
-        if (
-          emp.isRestricted ||
-          emp.status === "overdue" ||
-          emp.status === "restricted"
-        ) {
+        if (emp.status === "overdue") {
           pageCommands.push("/F2 8.5 Tf 0.8 0.1 0.1 rg");
         } else if (emp.status === "complete") {
           pageCommands.push("/F2 8.5 Tf 0.1 0.6 0.2 rg");
         }
         pageCommands.push(`70 0 Td (${sanitizeText(statusLabel)}) Tj`);
-
-        if (emp.isRestricted) {
-          pageCommands.push("/F2 8.5 Tf 0.85 0.1 0.1 rg");
-        } else {
-          pageCommands.push("/F1 8.5 Tf 0.4 0.4 0.4 rg");
-        }
-        pageCommands.push(`80 0 Td (${sanitizeText(isRestrictedText)}) Tj`);
       } else {
         const c = courses[r];
         if (!c) break;

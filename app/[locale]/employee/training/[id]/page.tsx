@@ -16,6 +16,7 @@ import {
   type ChapterDefinition,
 } from "@/lib/course-chapters-data";
 import { CourseChaptersView } from "./components/course-chapters-view";
+import { EmployeeCourseViewWrapper } from "./components/employee-course-view-wrapper";
 import { ChapterLearnView } from "./components/chapter-learn-view";
 import { ChapterQuizView } from "./components/chapter-quiz-view";
 
@@ -81,6 +82,10 @@ export default async function EmployeeTrainingCoursePage({
     titleEs: backendCourse.titleEs,
     purposeEn: backendCourse.purposeEn,
     purposeEs: backendCourse.purposeEs,
+    version: backendCourse.version ?? 1,
+    contentRevision: backendCourse.contentRevision ?? 1,
+    changeSummaryEn: backendCourse.changeSummaryEn,
+    changeSummaryEs: backendCourse.changeSummaryEs,
     status: "published" as any,
     createdAt: employeeTraining.assignment.assignedAt,
     updatedAt: employeeTraining.assignment.assignedAt,
@@ -96,9 +101,14 @@ export default async function EmployeeTrainingCoursePage({
     contentEn: ch.subtitleEn || "",
     contentEs: ch.subtitleEs || "",
     blocks: (ch.blocks as any[]) || [],
+    previousBlocks: employeeTraining.assignment.hasUnreviewedChanges
+      ? (ch.previousBlocks as any[]) || null
+      : null,
+    contentRevision: ch.contentRevision ?? 1,
     procedureId: ch.procedureId ?? undefined,
     quizId: ch.quizId ?? undefined,
     quizQuestionsCount: ch.quizQuestionsCount,
+    updatedAt: ch.updatedAt,
     quiz: (ch.quiz as any) ?? null,
     minCorrectAnswers: ch.minCorrectAnswers ?? undefined,
   }));
@@ -122,6 +132,12 @@ export default async function EmployeeTrainingCoursePage({
     completedStepIds: completedChapterIds,
     quizPassedAt: employeeTraining.assignment.courseCompletedAt,
     acknowledgedAt: null,
+    needsRetake: employeeTraining.assignment.needsRetake ?? false,
+    completedVersion: employeeTraining.assignment.completedVersion ?? null,
+    reviewedRevision: employeeTraining.assignment.reviewedRevision ?? 1,
+    hasUnreviewedChanges:
+      employeeTraining.assignment.hasUnreviewedChanges === true,
+    reassignedAt: employeeTraining.assignment.reassignedAt ?? null,
   } as TrainingAssignment;
 
   const isEs = locale === "es";
@@ -302,9 +318,13 @@ export default async function EmployeeTrainingCoursePage({
         chapterSubtitle={chapterDetail.subtitle}
         locale={locale}
         blocks={chapterDetail.blocks}
+        previousBlocks={chapterDetail.previousBlocks}
         procedure={linkedProcedure}
         hasQuiz={hasQuiz}
         employee={currentEmployee}
+        isCourseCompleted={Boolean(
+          employeeTraining.assignment.courseCompletedAt,
+        )}
       />
     );
   }
@@ -317,8 +337,8 @@ export default async function EmployeeTrainingCoursePage({
   );
 
   return (
-    <CourseChaptersView
-      data={chaptersViewData}
+    <EmployeeCourseViewWrapper
+      initialData={chaptersViewData}
       locale={locale}
       employee={currentEmployee}
     />

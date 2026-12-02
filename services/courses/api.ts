@@ -51,6 +51,16 @@ export async function fetchMyTrainingCourse(
   return data.data;
 }
 
+/** Persist the course content revision the employee explicitly reviewed. */
+export async function markMyTrainingCourseReviewed(
+  courseId: string,
+  revision: number,
+): Promise<void> {
+  await http.post(COURSES_ENDPOINTS.REVIEW_MY_TRAINING_COURSE(courseId), {
+    revision,
+  });
+}
+
 /** Load the quiz through the existing quiz endpoint for the quiz runner. */
 export async function fetchEmployeeQuiz(
   quizId: string,
@@ -154,6 +164,18 @@ export async function fetchCourseById(id: string): Promise<BackendCourse> {
   return promise;
 }
 
+export async function fetchCourseVersions(
+  id: string,
+): Promise<BackendCourse[]> {
+  const { data } = await http.get<{
+    success: boolean;
+    message: string;
+    data: { versions: BackendCourse[] };
+  }>(COURSES_ENDPOINTS.VERSIONS(id));
+
+  return data.data.versions ?? [];
+}
+
 /**
  * POST /api/v1/courses — Creates a new course with optional initial chapters
  */
@@ -230,12 +252,14 @@ export async function assignCourseApi(
   stationIds?: string[],
   locationIds?: string[],
   jobIds?: string[],
+  dueDays?: number,
 ): Promise<{ courseId: string; assignedCount: number; assignUsers: string[] }> {
   const payload: {
     employeeIds: string[];
     mode: "add" | "replace";
     isRequired: boolean;
     dueDate?: string;
+    dueDays?: number;
     stationIds?: string[];
     locationIds?: string[];
     jobIds?: string[];
@@ -247,6 +271,7 @@ export async function assignCourseApi(
   if (dueDate) {
     payload.dueDate = dueDate;
   }
+  if (dueDays !== undefined) payload.dueDays = dueDays;
   if (stationIds) {
     payload.stationIds = stationIds;
   }
@@ -338,13 +363,7 @@ export async function fetchCourseAssignmentsApi(
  * GET /api/v1/courses/admin/progress — Aggregated training progress for Admin Progress tab
  */
 export type TrainingProgressOptions = {
-  status?:
-    | "complete"
-    | "in_progress"
-    | "overdue"
-    | "not_started"
-    | "due_soon"
-    | "restricted";
+  status?: "complete" | "in_progress" | "overdue" | "not_started" | "due_soon";
   groupBy?: "employee" | "course";
   page?: number;
   limit?: number;
@@ -464,6 +483,10 @@ export interface SaveCourseInput {
   stationIds?: string[];
   linkedSops?: string[];
   chapters?: SaveCourseChapterInput[];
+  createNewVersion?: boolean;
+  changeSummaryEn?: string;
+  changeSummaryEs?: string;
+  reassignCompleted?: boolean;
 }
 
 /**
@@ -568,6 +591,14 @@ export async function saveCourse(
       ...(input.stationIds !== undefined
         ? { stationIds: input.stationIds }
         : {}),
+      ...(input.createNewVersion ? { createNewVersion: true } : {}),
+      ...(input.changeSummaryEn
+        ? { changeSummaryEn: input.changeSummaryEn }
+        : {}),
+      ...(input.changeSummaryEs
+        ? { changeSummaryEs: input.changeSummaryEs }
+        : {}),
+      ...(input.reassignCompleted ? { reassignCompleted: true } : {}),
       chapters: backendChapters,
     });
   } else {
@@ -582,6 +613,14 @@ export async function saveCourse(
       ...(input.stationIds !== undefined
         ? { stationIds: input.stationIds }
         : {}),
+      ...(input.createNewVersion ? { createNewVersion: true } : {}),
+      ...(input.changeSummaryEn
+        ? { changeSummaryEn: input.changeSummaryEn }
+        : {}),
+      ...(input.changeSummaryEs
+        ? { changeSummaryEs: input.changeSummaryEs }
+        : {}),
+      ...(input.reassignCompleted ? { reassignCompleted: true } : {}),
       chapters: backendChapters,
     });
   }

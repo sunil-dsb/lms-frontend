@@ -646,6 +646,10 @@ export function normalizeBackendProcedure(raw: any): Procedure {
       (stationIds.length > 0 ? { mode: "specific", stationIds } : null),
     iconImageUrl: raw.iconImageUrl ?? raw.procedureImage ?? null,
     version: raw.version ?? 1,
+    contentRevision: raw.contentRevision ?? 1,
+    ...(typeof raw.hasUnreviewedChanges === "boolean"
+      ? { hasUnreviewedChanges: raw.hasUnreviewedChanges }
+      : {}),
     isArchived: archived,
     audience: raw.audience ?? null,
     protection: raw.protection ?? "standard",

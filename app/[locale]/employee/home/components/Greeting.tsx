@@ -16,7 +16,6 @@ export function Greeting({
   trailing,
   training,
   locale = "en",
-  isOnboarding = false,
   line,
   greetLine = "Good morning",
 }: {
@@ -25,12 +24,11 @@ export function Greeting({
   name: string;
   roleName?: string | null;
   stationName?: string | null;
-  /** Optional right-aligned slot — used for the HomeViewToggle */
+  /** Optional right-aligned slot. */
   trailing?: React.ReactNode;
   /** Optional training summary to display in the lower portion of the card */
   training?: TrainingSummary | null;
   locale?: string;
-  isOnboarding?: boolean;
   greetLine?: string;
 }): React.ReactElement {
   const badge = initials(name);
@@ -41,61 +39,6 @@ export function Greeting({
   // legacy default. Prefer `line` when provided.
   const greetText = line ?? greetLine;
 
-  // SCENARIO A: Onboarding Not Completed
-  if (isOnboarding) {
-    return (
-      <>
-        {/* Card 1: Profile */}
-        <div
-          className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] shadow-xs"
-          style={{ padding: "14px 16px" }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            <div
-              aria-hidden="true"
-              className="shrink-0 rounded-full bg-[var(--color-ink)] text-[var(--color-surface)] font-bold"
-              style={{
-                width: "42px",
-                height: "42px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: "var(--t-sm)",
-                letterSpacing: "0.02em",
-              }}
-            >
-              {badge}
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <h2
-                className="font-[family-name:var(--font-display)] font-bold text-[var(--color-ink)] leading-snug tracking-tight truncate"
-                style={{ fontSize: "var(--t-base)" }}
-              >
-                {greetText}
-              </h2>
-              {subtitle ? (
-                <p
-                  className="text-xs text-[var(--color-ink-2)] truncate"
-                  style={{ marginTop: "2px", lineHeight: "1.35" }}
-                >
-                  {subtitle}
-                </p>
-              ) : null}
-            </div>
-
-            {trailing ? (
-              <div className="shrink-0" style={{ marginLeft: "auto" }}>
-                {trailing}
-              </div>
-            ) : null}
-          </div>
-        </div>
-      </>
-    );
-  }
-
-  // SCENARIO B: Training Progress on real data
   const regularTitle = isEs ? "Progreso de capacitación" : "Training progress";
   const doneChapters = training?.completedChapters ?? 0;
   const totalChapters = training?.totalChapters ?? 0;

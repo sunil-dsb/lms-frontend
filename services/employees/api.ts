@@ -131,6 +131,7 @@ export async function fetchEmployees(
   const role = opts.role ?? "all";
   const stationId = opts.stationId ?? "all";
   const jobId = opts.jobId ?? "all";
+  const overdueTraining = opts.overdueTraining ?? false;
   const headers: Record<string, string> = {};
 
   if (cookieHeader) {
@@ -168,6 +169,7 @@ export async function fetchEmployees(
       stationId: stationId !== "all" ? stationId : undefined,
       jobId: jobId !== "all" ? jobId : undefined,
       search: opts.q?.trim() || undefined,
+      overdueTraining: overdueTraining ? "true" : undefined,
     },
   });
 

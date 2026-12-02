@@ -15,6 +15,13 @@ import {
 import { isUuid } from "@/services/courses/api";
 import type { BilingualValue } from "@/components/ui/bilingual-input";
 import { toast } from "@/components/ui/toast";
+import {
+  Modal,
+  ModalHeader,
+  ModalBody,
+  ModalFooter,
+} from "@/components/ui/modal";
+import { Button } from "@/components/ui/button";
 import { ChapterContentEditor } from "./chapter-content-editor";
 import { CourseDetailsStep } from "./course-details-step";
 import { CourseChaptersStep } from "./course-chapters-step";
@@ -153,6 +160,11 @@ export function CourseEditor({
   const [fetchedProcedures, setFetchedProcedures] = React.useState<
     Record<string, Procedure>
   >({});
+  const [republishModalOpen, setRepublishModalOpen] = React.useState(false);
+  const [createNewVersion, setCreateNewVersion] = React.useState(true);
+  const [changeSummary, setChangeSummary] = React.useState("");
+  const [changeSummaryError, setChangeSummaryError] = React.useState(false);
+  const [reassignCompleted, setReassignCompleted] = React.useState(false);
 
   // Merge availableSops and fetched procedures into a lookup map
   const proceduresMap = React.useMemo(() => {
@@ -221,6 +233,11 @@ export function CourseEditor({
 
     // Update local state immediately for instant feedback
     setChapters(copy);
+    setIsDirty(true);
+
+    if (isEditMode && initialCourse?.status === "published") {
+      return;
+    }
 
     const effectiveId = courseId || initialCourse?.id;
     if (effectiveId && isUuid(effectiveId)) {
@@ -293,6 +310,15 @@ export function CourseEditor({
 
     setCourseTitle({ en: nextTitleEn, es: nextTitleEs });
     setCoursePurpose({ en: nextPurposeEn, es: nextPurposeEs });
+    setIsDirty(true);
+
+    // If the course is already published, keep details in local draft state
+    // so the admin can publish all updates together via the confirmation modal.
+    if (isEditMode && initialCourse?.status === "published") {
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 2500);
+      return;
+    }
 
     const effectiveId = courseId || initialCourse?.id;
 
@@ -329,6 +355,9 @@ export function CourseEditor({
   // Save the entire course (persisting to server)
   const handleSaveCourse = async (options?: {
     redirectAfter?: boolean;
+    createNewVersion?: boolean;
+    changeSummary?: string;
+    reassignCompleted?: boolean;
   }): Promise<string | null> => {
     const valErr = validateCourseForm({
       scope: "all",
@@ -397,7 +426,15 @@ export function CourseEditor({
         purposeEs: effectivePurposeEs,
         linkedSops,
         chapters,
-      });
+        ...(options?.createNewVersion ? { createNewVersion: true } : {}),
+        ...(options?.changeSummary
+          ? {
+              changeSummaryEn: options.changeSummary,
+              changeSummaryEs: options.changeSummary,
+            }
+          : {}),
+        ...(options?.reassignCompleted ? { reassignCompleted: true } : {}),
+      } as any);
 
       if (savedCourse?.id) {
         setCourseId(savedCourse.id);
@@ -444,25 +481,53 @@ export function CourseEditor({
       return effectiveId;
     } catch (err) {
       console.error("Failed to save course:", err);
-      setError(
-        isEs ? "Error al guardar el curso." : "Failed to save the course.",
-      );
+      const apiMessage = err instanceof Error ? err.message : "";
+      const message =
+        apiMessage ||
+        (isEs ? "Error al guardar el curso." : "Failed to save the course.");
+      setError(message);
+      toast.error(message);
       return null;
     } finally {
       setIsSaving(false);
     }
   };
 
-  // View/preview course in admin course view
-  const handlePreviewCourse = async () => {
-    const savedId = await handleSaveCourse({ redirectAfter: false });
-    const finalId = savedId || courseId;
-    if (finalId) {
-      router.push(`/${locale}/admin/training/${finalId}`);
+  const handleTriggerSave = async (opts?: {
+    redirectAfter?: boolean;
+  }): Promise<string | null> => {
+    if (isEditMode && initialCourse?.status === "published") {
+      setRepublishModalOpen(true);
+      return null;
+    } else {
+      return handleSaveCourse(opts);
     }
   };
 
+  const handleConfirmRepublish = () => {
+    const summary = changeSummary.trim();
+    if (!summary) {
+      setChangeSummaryError(true);
+      return;
+    }
+    setChangeSummaryError(false);
+    setRepublishModalOpen(false);
+    handleSaveCourse({
+      redirectAfter: true,
+      createNewVersion,
+      changeSummary: summary,
+      reassignCompleted,
+    });
+  };
+
   const handleRemoveChapter = async (id: string) => {
+    setChapters((prev) => prev.filter((c) => c.id !== id));
+    setIsDirty(true);
+
+    if (isEditMode && initialCourse?.status === "published") {
+      return;
+    }
+
     const effectiveId = courseId || initialCourse?.id;
     if (effectiveId && isUuid(effectiveId) && isUuid(id)) {
       try {
@@ -470,14 +535,9 @@ export function CourseEditor({
           id,
           courseId: effectiveId,
         });
-        setChapters((prev) => prev.filter((c) => c.id !== id));
       } catch (err) {
         console.error("Failed to delete chapter via API:", err);
-        setChapters((prev) => prev.filter((c) => c.id !== id));
       }
-    } else {
-      setChapters((prev) => prev.filter((c) => c.id !== id));
-      setIsDirty(true);
     }
   };
 
@@ -526,9 +586,15 @@ export function CourseEditor({
             : [...chapters, savedChapter];
 
           setChapters(next);
-          setIsDirty(false);
+          setIsDirty(true);
           setEditingChapter(null);
           setStep("chapters");
+
+          // For an already published course, keep chapter updates in local state
+          // so the user can review and click "Publish changes" to trigger the version confirmation modal!
+          if (isEditMode && initialCourse?.status === "published") {
+            return;
+          }
 
           if (isSavingChapterMutationRef.current) return;
           isSavingChapterMutationRef.current = true;
@@ -609,42 +675,163 @@ export function CourseEditor({
      STEP 2: CHAPTERS VIEW (Matching Screenshot 2 - No draft/publish buttons)
      ========================================================================= */
   return (
-    <CourseChaptersStep
-      locale={locale}
-      isEs={isEs}
-      courseId={courseId}
-      propCourseId={propCourseId}
-      initialCourseId={initialCourse?.id}
-      courseTitle={courseTitle}
-      coursePurpose={coursePurpose}
-      chapters={chapters}
-      proceduresMap={proceduresMap}
-      fetchedProcedures={fetchedProcedures}
-      isDirty={isDirty}
-      isSaving={isSaving}
-      saveSuccess={saveSuccess}
-      isReordering={reorderChaptersMutation.isPending}
-      isDeleting={deleteChapterMutation.isPending}
-      onSaveDetails={handleSaveDetails}
-      handlePreviewCourse={handlePreviewCourse}
-      handleSaveCourse={handleSaveCourse}
-      handleMoveChapter={handleMoveChapter}
-      handleRemoveChapter={handleRemoveChapter}
-      onAddChapter={() => {
-        setEditingChapter(null);
-        setChapterInitialStep("content");
-        setStep("chapter-editor");
-      }}
-      onSelectChapter={(ch) => {
-        setEditingChapter(ch);
-        setChapterInitialStep("content");
-        setStep("chapter-editor");
-      }}
-      onEditChapterQuiz={(ch) => {
-        setEditingChapter(ch);
-        setChapterInitialStep("quiz");
-        setStep("chapter-editor");
-      }}
-    />
+    <>
+      <CourseChaptersStep
+        locale={locale}
+        isEs={isEs}
+        courseId={courseId}
+        propCourseId={propCourseId}
+        initialCourseId={initialCourse?.id}
+        initialCourse={initialCourse}
+        courseTitle={courseTitle}
+        coursePurpose={coursePurpose}
+        chapters={chapters}
+        proceduresMap={proceduresMap}
+        fetchedProcedures={fetchedProcedures}
+        isDirty={isDirty}
+        isSaving={isSaving}
+        saveSuccess={saveSuccess}
+        isReordering={reorderChaptersMutation.isPending}
+        isDeleting={deleteChapterMutation.isPending}
+        onSaveDetails={handleSaveDetails}
+        handleSaveCourse={handleTriggerSave}
+        handleMoveChapter={handleMoveChapter}
+        handleRemoveChapter={handleRemoveChapter}
+        onAddChapter={() => {
+          setEditingChapter(null);
+          setChapterInitialStep("content");
+          setStep("chapter-editor");
+        }}
+        onSelectChapter={(ch) => {
+          setEditingChapter(ch);
+          setChapterInitialStep("content");
+          setStep("chapter-editor");
+        }}
+        onEditChapterQuiz={(ch) => {
+          setEditingChapter(ch);
+          setChapterInitialStep("quiz");
+          setStep("chapter-editor");
+        }}
+      />
+
+      {/* Course Republish Confirmation Modal */}
+      <Modal
+        open={republishModalOpen}
+        onClose={() => setRepublishModalOpen(false)}
+        size="lg"
+      >
+        <ModalHeader
+          title={isEs ? "Publicar cambios del curso" : "Publish Course Updates"}
+          description={
+            isEs
+              ? "Este curso ya está publicado. Elige cómo deseas guardar estos cambios."
+              : "This course is already published. Choose how you would like to apply these changes."
+          }
+          onClose={() => setRepublishModalOpen(false)}
+          closeLabel={isEs ? "Cerrar" : "Close"}
+        />
+        <ModalBody className="space-y-4">
+          <div className="flex flex-col gap-3 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface-2)] p-4 text-xs">
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                type="radio"
+                name="courseVersionChoice"
+                checked={createNewVersion}
+                onChange={() => setCreateNewVersion(true)}
+                className="mt-1 text-[var(--color-brand)] focus:ring-[var(--color-brand-tint)]"
+              />
+              <div className="space-y-1">
+                <span className="font-semibold text-sm text-[var(--color-ink)]">
+                  {isEs
+                    ? `Crear nueva versión (v${(initialCourse?.version || 1) + 1})`
+                    : `Create New Version (v${(initialCourse?.version || 1) + 1})`}
+                </span>
+                <p className="text-[var(--color-ink-3)] text-xs leading-relaxed">
+                  {isEs
+                    ? "Archiva la versión anterior en el historial y publica la nueva versión con nota de cambios."
+                    : "Preserves the previous version in history and increments version with a changelog note."}
+                </p>
+              </div>
+            </label>
+
+            <label className="flex items-start gap-3 cursor-pointer pt-3 border-t border-[var(--color-line)]">
+              <input
+                type="radio"
+                name="courseVersionChoice"
+                checked={!createNewVersion}
+                onChange={() => setCreateNewVersion(false)}
+                className="mt-1 text-[var(--color-brand)] focus:ring-[var(--color-brand-tint)]"
+              />
+              <div className="space-y-1">
+                <span className="font-semibold text-sm text-[var(--color-ink)]">
+                  {isEs
+                    ? "Sobrescribir versión actual (Corrección menor)"
+                    : "Overwrite current version (Minor fix)"}
+                </span>
+                <p className="text-[var(--color-ink-3)] text-xs leading-relaxed">
+                  {isEs
+                    ? "Ideal para corregir erratas sin generar un nuevo número de versión."
+                    : "Ideal for fixing typos or minor details without creating a new version."}
+                </p>
+              </div>
+            </label>
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold text-[var(--color-ink)]">
+              {isEs
+                ? "¿Qué cambió en esta versión? (Nota para el personal)"
+                : "What changed in this version? (Staff Changelog Note)"}
+            </label>
+            <input
+              type="text"
+              value={changeSummary}
+              maxLength={300}
+              required
+              onChange={(e) => {
+                setChangeSummary(e.target.value);
+                if (e.target.value.trim()) setChangeSummaryError(false);
+              }}
+              placeholder={
+                isEs
+                  ? "Ej: Se actualizó el procedimiento de preparación en el capítulo 2..."
+                  : "e.g. Updated preparation steps in chapter 2..."
+              }
+              className={`w-full rounded-md border ${changeSummaryError ? "border-[var(--color-danger)]" : "border-[var(--color-line)]"} bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-ink)] focus:outline-none focus:ring-1 focus:ring-[var(--color-brand)]`}
+            />
+            {changeSummaryError && (
+              <p className="text-xs text-[var(--color-danger)]" role="alert">
+                {isEs
+                  ? "Describe brevemente qué cambió."
+                  : "Add a short note describing what changed."}
+              </p>
+            )}
+            <p className="text-[var(--color-ink-3)] text-xs leading-relaxed">
+              {isEs
+                ? "El personal que ya completó el curso verá esta nota y saltará directamente a revisar las novedades sin tener que repetir cuestionarios."
+                : "Staff who previously completed this course will see this note and jump directly to review updates without retaking quizzes."}
+            </p>
+          </div>
+        </ModalBody>
+        <ModalFooter>
+          <Button
+            type="button"
+            variant="neutral"
+            size="sm"
+            onClick={() => setRepublishModalOpen(false)}
+          >
+            {isEs ? "Cancelar" : "Cancel"}
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            onClick={handleConfirmRepublish}
+          >
+            {isEs ? "Guardar y Publicar" : "Save & Publish"}
+          </Button>
+        </ModalFooter>
+      </Modal>
+    </>
   );
 }

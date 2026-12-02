@@ -23,7 +23,10 @@ export interface CourseChapter {
   procedureId?: string;
   procedureSlug?: string;
   blocks?: ProcedureBlock[];
+  previousBlocks?: ProcedureBlock[] | null;
   quizQuestionsCount?: number;
+  isUpdated?: boolean;
+  contentRevision?: number;
 }
 
 export interface LinkedProcedureInfo {
@@ -45,6 +48,13 @@ export interface CourseChaptersViewData {
   totalChaptersCount: number;
   estimatedMinutesLeft?: number;
   totalEstimatedMinutes?: number;
+  version?: number;
+  contentRevision?: number;
+  changeSummary?: string | null;
+  needsRetake?: boolean;
+  completedVersion?: number | null;
+  reassignedAt?: string | null;
+  hasUnreviewedChanges?: boolean;
 }
 
 /**
@@ -439,6 +449,7 @@ export interface ChapterDefinition {
   quizPassedTextEn?: string;
   quizPassedTextEs?: string;
   blocks?: ProcedureBlock[];
+  previousBlocks?: ProcedureBlock[] | null;
   procedureId?: string;
   procedureSlug?: string;
   contentType?: CourseChapterContentType;
@@ -446,6 +457,8 @@ export interface ChapterDefinition {
   quizId?: string;
   quiz?: ProcedureQuiz | null;
   minCorrectAnswers?: number;
+  updatedAt?: string;
+  contentRevision?: number;
 }
 
 const COURSE_CHAPTER_REGISTRY: Record<
@@ -1010,6 +1023,7 @@ export function getCourseChaptersViewData(
   ];
 
   const totalChapters = chapterDefs.length;
+  const needsRetake = Boolean(assignment?.needsRetake);
   const isComplete =
     assignment?.status === "complete" || Boolean(assignment?.acknowledgedAt);
 
@@ -1039,6 +1053,19 @@ export function getCourseChaptersViewData(
     isComplete || activeIndex === -1 ? null : activeIndex + 1;
 
   const chapters: CourseChapter[] = chapterDefs.map((def, index) => {
+    const isUpdated =
+      assignment?.hasUnreviewedChanges !== undefined
+        ? assignment.hasUnreviewedChanges &&
+          (def.contentRevision ?? 1) > (assignment.reviewedRevision ?? 1)
+        : Boolean(
+            (def.previousBlocks?.length ?? 0) > 0 ||
+            (def.updatedAt &&
+              assignment &&
+              new Date(def.updatedAt).getTime() >=
+                new Date(
+                  assignment.reassignedAt ?? assignment.assignedAt,
+                ).getTime()),
+          );
     const chapterTitle = isEs ? def.titleEs : def.titleEn;
     // Collect unique linked procedure IDs
     const linkedProcIds: string[] = [];
@@ -1081,6 +1108,7 @@ export function getCourseChaptersViewData(
         procedureSlug: def.procedureSlug,
         blocks: def.blocks,
         quizQuestionsCount: quizCount,
+        isUpdated,
       };
     }
 
@@ -1100,6 +1128,7 @@ export function getCourseChaptersViewData(
         procedureSlug: def.procedureSlug,
         blocks: def.blocks,
         quizQuestionsCount: quizCount,
+        isUpdated,
       };
     }
 
@@ -1122,7 +1151,9 @@ export function getCourseChaptersViewData(
       procedureId: def.procedureId,
       procedureSlug: def.procedureSlug,
       blocks: def.blocks,
+      previousBlocks: def.previousBlocks,
       quizQuestionsCount: quizCount,
+      isUpdated,
     };
   });
 
@@ -1163,6 +1194,15 @@ export function getCourseChaptersViewData(
       totalChaptersCount: totalChapters,
       estimatedMinutesLeft: isComplete ? 0 : estimatedMinutesLeft,
       totalEstimatedMinutes,
+      version: course.version,
+      contentRevision: course.contentRevision ?? course.version ?? 1,
+      changeSummary: isEs
+        ? course.changeSummaryEs || course.changeSummaryEn
+        : course.changeSummaryEn || course.changeSummaryEs,
+      needsRetake,
+      completedVersion: assignment?.completedVersion ?? null,
+      reassignedAt: assignment?.reassignedAt ?? null,
+      hasUnreviewedChanges: assignment?.hasUnreviewedChanges ?? false,
     }),
   );
 }
@@ -1176,6 +1216,7 @@ export function getChapterDetail(
   subtitle: string;
   totalChapters: number;
   blocks: ProcedureBlock[];
+  previousBlocks?: ProcedureBlock[] | null;
   procedureId?: string;
   procedureSlug?: string;
   quizId?: string;
@@ -1249,6 +1290,7 @@ export function getChapterDetail(
       subtitle,
       totalChapters,
       blocks,
+      previousBlocks: def?.previousBlocks ?? null,
       procedureId,
       procedureSlug,
       quizId,

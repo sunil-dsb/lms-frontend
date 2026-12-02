@@ -44,16 +44,6 @@ export function ProgressStatStrip({
       label: t("statOverdue"),
       tone: "text-[var(--color-bad)]",
     },
-    ...(summary.restricted !== undefined && summary.restricted > 0
-      ? [
-          {
-            key: "restricted" as keyof TrainingProgressSummary,
-            value: summary.restricted,
-            label: t("statusRestricted"),
-            tone: "text-[var(--color-bad)]",
-          },
-        ]
-      : []),
   ];
 
   return (

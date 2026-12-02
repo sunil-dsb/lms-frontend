@@ -13,5 +13,6 @@ export const LIBRARY_ENDPOINTS = {
   ARCHIVE: (id: string) => `/api/v1/procedures/${id}/archive`,
   UNARCHIVE: (id: string) => `/api/v1/procedures/${id}/unarchive`,
   DELETE: (id: string) => `/api/v1/procedures/${id}`,
+  VERSIONS: (id: string) => `/api/v1/procedures/${id}/versions`,
   IMPORT: "/api/v1/procedures/import",
 } as const;

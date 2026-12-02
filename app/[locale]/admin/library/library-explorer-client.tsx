@@ -38,7 +38,10 @@ export function LibraryExplorerClient({
   // Subcategories in ONE call — grouped by `categoryId` client-side.
   const allSubcategoriesQuery = useAllSubcategories();
   const allSubcategories = allSubcategoriesQuery.data ?? [];
-  const stationsQuery = useStations({ locationId });
+  const stationsQuery = useStations({
+    locationId,
+    enabled: !locationsQuery.isLoading,
+  });
   // The admin library includes drafts and archived procedures too; the
   // employee browse query applies visibility filtering and can hide them.
   const proceduresQuery = useProcedures(

@@ -30,6 +30,7 @@ interface ChapterLearnViewProps {
   chapterSubtitle: string;
   locale: string;
   blocks?: ProcedureBlock[];
+  previousBlocks?: ProcedureBlock[] | null;
   procedure?: Procedure | null;
   employee?: Employee;
   basePath?: string;
@@ -38,6 +39,7 @@ interface ChapterLearnViewProps {
   sidebarOffsetPx?: number;
   hasQuiz?: boolean;
   isAdmin?: boolean;
+  isCourseCompleted?: boolean;
 }
 
 /**
@@ -64,6 +66,7 @@ export function ChapterLearnView({
   chapterSubtitle,
   locale,
   blocks,
+  previousBlocks,
   procedure,
   employee,
   basePath,
@@ -71,6 +74,7 @@ export function ChapterLearnView({
   sidebarOffsetPx = 0,
   hasQuiz = true,
   isAdmin,
+  isCourseCompleted,
 }: ChapterLearnViewProps): React.ReactElement {
   const router = useRouter();
   const t = useTranslations("employee.training");
@@ -296,6 +300,7 @@ export function ChapterLearnView({
               )}
               <BlockRenderer
                 blocks={blocks!}
+                previousBlocks={previousBlocks ?? undefined}
                 locale={locale === "es" ? "es" : "en"}
                 trainingCourseId={trainingCourseId ?? courseId}
               />
@@ -370,7 +375,7 @@ export function ChapterLearnView({
                 "linear-gradient(to top, var(--color-bg) 60%, color-mix(in srgb, var(--color-bg) 95%, transparent) 80%, transparent 100%)",
             }}
           >
-            {hasQuiz ? (
+            {hasQuiz && !isCourseCompleted ? (
               <Link
                 href={`${effectiveBasePath}?chapter=${chapterNumber}&mode=quiz`}
                 className="flex w-full min-h-[52px] items-center justify-center rounded-2xl bg-[var(--color-brand-600)] px-6 py-3 text-center font-[family-name:var(--font-ui)] text-base font-semibold text-white shadow-lg transition-all duration-[var(--dur)] ease-[var(--ease)] hover:bg-[var(--color-brand-700)] active:scale-[0.99] focus-visible:outline-3 focus-visible:outline-[var(--color-brand-600)] focus-visible:outline-offset-2"
@@ -393,9 +398,13 @@ export function ChapterLearnView({
                         ? locale === "es"
                           ? `Continuar al Capítulo ${chapterNumber + 1}`
                           : `Continue to Chapter ${chapterNumber + 1}`
-                        : locale === "es"
-                          ? "Completar curso"
-                          : "Complete course"}
+                        : isCourseCompleted
+                          ? locale === "es"
+                            ? "Volver al resumen"
+                            : "Back to Overview"
+                          : locale === "es"
+                            ? "Completar curso"
+                            : "Complete course"}
                     </span>
                     {chapterNumber < totalChapters ? (
                       <LuArrowRight className="text-lg" />

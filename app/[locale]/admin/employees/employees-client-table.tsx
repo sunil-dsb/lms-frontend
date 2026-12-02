@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { LuSearch, LuX, LuRefreshCw } from "react-icons/lu";
+import { LuSearch, LuX, LuRefreshCw, LuFlag } from "react-icons/lu";
 import type { AdminEmployee, EmployeeStatus } from "@/lib/types";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 import { Avatar } from "@/components/ui/avatar";
@@ -37,6 +37,7 @@ interface EmployeesClientTableProps {
   initialStation?: string;
   initialJob?: string;
   initialSearch?: string;
+  initialOverdueTraining?: boolean;
   /** Legacy props kept for compatibility */
   statusFilter?: EmployeeStatus | "all";
   roleFilter?:
@@ -74,6 +75,7 @@ export function EmployeesClientTable({
   initialStation,
   initialJob,
   initialSearch,
+  initialOverdueTraining = false,
   statusFilter,
   roleFilter,
   searchQuery,
@@ -91,6 +93,7 @@ export function EmployeesClientTable({
   >(roleFilter ?? initialRole ?? "all");
   const [station, setStation] = useState<string>(initialStation ?? "all");
   const [job, setJob] = useState<string>(initialJob ?? "all");
+  const [overdueOnly, setOverdueOnly] = useState(initialOverdueTraining);
 
   const [search, setSearch] = useState(searchQuery ?? initialSearch ?? "");
   const [debouncedSearch, setDebouncedSearch] = useState(search);
@@ -120,6 +123,7 @@ export function EmployeesClientTable({
     stationId: station,
     jobId: job,
     q: debouncedSearch,
+    overdueTraining: overdueOnly,
   });
 
   const { roles } = useRoles();
@@ -203,6 +207,11 @@ export function EmployeesClientTable({
     setCurrentPage(1);
   }
 
+  function handleOverdueFilterChange(nextValue: boolean): void {
+    setOverdueOnly(nextValue);
+    setCurrentPage(1);
+  }
+
   function clearSearch(): void {
     setSearch("");
     setDebouncedSearch("");
@@ -214,6 +223,7 @@ export function EmployeesClientTable({
     setRole("all");
     setStation("all");
     setJob("all");
+    setOverdueOnly(false);
     setSearch("");
     setDebouncedSearch("");
     setCurrentPage(1);
@@ -236,6 +246,9 @@ export function EmployeesClientTable({
       if (job !== "all") params.set("job", job);
       else params.delete("job");
 
+      if (overdueOnly) params.set("overdueTraining", "true");
+      else params.delete("overdueTraining");
+
       const q = debouncedSearch.trim();
       if (q) params.set("q", q);
       else params.delete("q");
@@ -246,7 +259,7 @@ export function EmployeesClientTable({
       if (next !== current) window.history.replaceState(null, "", next);
     }, 250);
     return () => window.clearTimeout(id);
-  }, [status, role, station, job, debouncedSearch]);
+  }, [status, role, station, job, debouncedSearch, overdueOnly]);
 
   const roleLabel = React.useMemo(
     () => new Map(roles.map((r) => [r.id, r.name] as const)),
@@ -328,6 +341,7 @@ export function EmployeesClientTable({
     role !== "all" ||
     station !== "all" ||
     job !== "all" ||
+    overdueOnly ||
     debouncedSearch.trim() !== "";
 
   const statusBadge = (s: EmployeeStatus): string => {
@@ -473,6 +487,21 @@ export function EmployeesClientTable({
                 className="h-10 text-sm w-full"
               />
             </div>
+
+            <button
+              type="button"
+              aria-pressed={overdueOnly}
+              onClick={() => handleOverdueFilterChange(!overdueOnly)}
+              className={cn(
+                "h-10 inline-flex items-center justify-center gap-2 rounded-[var(--radius-md)] border px-3 text-sm font-medium transition-colors cursor-pointer",
+                overdueOnly
+                  ? "border-[var(--color-bad)] bg-[var(--color-bad)]/10 text-[var(--color-bad)]"
+                  : "border-[var(--color-line-2)] bg-[var(--color-surface)] text-[var(--color-ink-2)] hover:bg-[var(--color-wash)]",
+              )}
+            >
+              <LuFlag className="size-4" aria-hidden="true" />
+              {isEs ? "Banderas rojas" : "Red flags"}
+            </button>
           </div>
         </div>
 
@@ -482,6 +511,25 @@ export function EmployeesClientTable({
             <span className="text-xs font-semibold text-[var(--color-ink-3)] uppercase tracking-wider mr-1">
               {isEs ? "Filtros activos:" : "Active filters:"}
             </span>
+
+            {overdueOnly && (
+              <span className="inline-flex items-center gap-2 rounded-full bg-[var(--color-bad)]/10 px-3 py-1 text-xs font-medium text-[var(--color-bad)] border border-[var(--color-bad)]/30">
+                <LuFlag className="size-3.5" aria-hidden="true" />
+                {isEs ? "Cursos vencidos" : "Overdue training"}
+                <button
+                  type="button"
+                  onClick={() => handleOverdueFilterChange(false)}
+                  className="ml-1 p-0.5 rounded-full hover:bg-[var(--color-bad)]/10 cursor-pointer"
+                  aria-label={
+                    isEs
+                      ? "Quitar filtro de alertas"
+                      : "Remove red flags filter"
+                  }
+                >
+                  <LuX className="h-3.5 w-3.5" />
+                </button>
+              </span>
+            )}
 
             {status !== "all" && (
               <span className="inline-flex items-center gap-2 rounded-full bg-[var(--color-panel)] px-3 py-1 text-xs font-medium text-[var(--color-ink)] border border-[var(--color-line-2)] shadow-2xs">
@@ -634,6 +682,7 @@ export function EmployeesClientTable({
                           );
 
                   const training = trainingByEmployee.get(e.id);
+                  const overdueCourses = e.overdueCourses ?? [];
 
                   return (
                     <div
@@ -665,6 +714,7 @@ export function EmployeesClientTable({
                           className="flex items-center gap-2 shrink-0"
                           onClick={(ev) => ev.stopPropagation()}
                         >
+                          <EmployeeOverdueFlag employee={e} locale={locale} />
                           <StatusPill tone={tone}>
                             {statusBadge(e.status)}
                           </StatusPill>
@@ -704,7 +754,16 @@ export function EmployeesClientTable({
                           <span className="text-xs font-semibold text-[var(--color-ink-3)] uppercase tracking-wider">
                             {labels.thTraining}
                           </span>
-                          <TrainingSummary counts={training} />
+                          <TrainingSummary
+                            counts={
+                              training
+                                ? {
+                                    ...training,
+                                    overdue: overdueCourses.length,
+                                  }
+                                : training
+                            }
+                          />
                         </div>
                       )}
                     </div>
@@ -755,6 +814,7 @@ export function EmployeesClientTable({
                               );
 
                       const training = trainingByEmployee.get(e.id);
+                      const overdueCourses = e.overdueCourses ?? [];
 
                       return (
                         <tr
@@ -782,8 +842,14 @@ export function EmployeesClientTable({
                             <div className="flex items-center gap-3">
                               <Avatar initials={initials(e.name)} size="sm" />
                               <div className="min-w-0">
-                                <div className="truncate font-medium text-[var(--color-ink)]">
-                                  {e.name}
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <div className="truncate font-medium text-[var(--color-ink)]">
+                                    {e.name}
+                                  </div>
+                                  <EmployeeOverdueFlag
+                                    employee={e}
+                                    locale={locale}
+                                  />
                                 </div>
                                 <div className="truncate text-sm text-[var(--color-ink-3)]">
                                   {e.email || "—"}
@@ -810,7 +876,16 @@ export function EmployeesClientTable({
                                 —
                               </span>
                             ) : (
-                              <TrainingSummary counts={training} />
+                              <TrainingSummary
+                                counts={
+                                  training
+                                    ? {
+                                        ...training,
+                                        overdue: overdueCourses.length,
+                                      }
+                                    : training
+                                }
+                              />
                             )}
                           </td>
                           <td>
@@ -858,4 +933,36 @@ export function EmployeesClientTable({
 function initials(name: string): string {
   const words = name.trim().split(/\s+/).slice(0, 2);
   return words.map((w) => w.charAt(0).toUpperCase()).join("") || "?";
+}
+
+function EmployeeOverdueFlag({
+  employee,
+  locale,
+}: {
+  employee: AdminEmployee;
+  locale: string;
+}): React.ReactElement | null {
+  const courses = employee.overdueCourses ?? [];
+  if (!employee.hasOverdueTraining && courses.length === 0) return null;
+  const isEs = locale === "es";
+  const courseNames = courses
+    .map(
+      (course) =>
+        `${isEs ? course.titleEs || course.titleEn : course.titleEn || course.titleEs} · ${course.dueDate}`,
+    )
+    .join(", ");
+  const label = isEs
+    ? `Vencidos · ${courses.length || 1}`
+    : `Overdue · ${courses.length || 1}`;
+
+  return (
+    <span
+      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--color-bad)]/30 bg-[var(--color-bad)]/10 px-2 py-1 text-xs font-semibold text-[var(--color-bad)]"
+      title={courseNames || label}
+      aria-label={courseNames ? `${label}: ${courseNames}` : label}
+    >
+      <LuFlag className="size-3.5" aria-hidden="true" />
+      {label}
+    </span>
+  );
 }

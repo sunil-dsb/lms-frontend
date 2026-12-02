@@ -65,9 +65,9 @@ export function PromoSection({
                     meta={r.meta}
                     flags={r.flags}
                     flagLabels={flagLabels}
-                    locked={r.locked}
-                    lockedHref={r.lockedHref}
-                    lockedReason={r.lockedReason}
+                    version={r.version}
+                    isUpdated={r.isUpdated}
+                    updatedLabel={r.updatedLabel}
                   />
                 </li>
               ))}

@@ -9,6 +9,8 @@ export interface BackendChapter {
   subtitleEn?: string;
   subtitleEs?: string;
   blocks: unknown[];
+  previousBlocks?: unknown[] | null;
+  contentRevision?: number;
   procedureId?: string | null;
   quizId?: string | null;
   quiz?: any | null;
@@ -24,6 +26,11 @@ export interface BackendCourse {
   purposeEn: string;
   purposeEs: string;
   status: TrainingCourseStatus;
+  version?: number;
+  contentRevision?: number;
+  rootCourseId?: string | null;
+  changeSummaryEn?: string | null;
+  changeSummaryEs?: string | null;
   assignUsers?: string[] | null;
   stationIds?: string[] | null;
   locationIds?: string[] | null;
@@ -46,9 +53,17 @@ export interface EmployeeTrainingAssignment {
   purposeEn: string;
   purposeEs: string;
   courseStatus: TrainingCourseStatus;
+  version?: number;
+  contentRevision?: number;
+  reviewedRevision?: number;
+  hasUnreviewedChanges?: boolean;
+  changeSummaryEn?: string | null;
+  changeSummaryEs?: string | null;
+  needsRetake?: boolean;
+  completedVersion?: number | null;
+  reassignedAt?: string | null;
   isRequired: boolean;
   /** True while any required course is incomplete and this course is not one of them. */
-  locked?: boolean;
   dueDate: string;
   assignedAt: string;
   currentChapterId: string | null;
@@ -70,15 +85,10 @@ export interface EmployeeTrainingAssignment {
 export interface EmployeeRequiredTrainingStatus {
   requiredCount: number;
   completedCount: number;
-  lockedCount: number;
   isComplete: boolean;
   isOverridden?: boolean;
   overrideUntil?: string | null;
   overrideReason?: string | null;
-  /** Locks active: an incomplete required course is past its due date without an override. */
-  isRestricted?: boolean;
-  /** When locks begin (ISO) — midnight after the earliest incomplete due date. */
-  restrictAt?: string | null;
 }
 
 export interface EmployeeTrainingResponse {
@@ -88,7 +98,7 @@ export interface EmployeeTrainingResponse {
 
 export interface EmployeeTrainingChapter extends Omit<
   BackendChapter,
-  "createdAt" | "updatedAt"
+  "createdAt"
 > {
   hasVideo: boolean;
   hasChecklist: boolean;
@@ -109,10 +119,23 @@ export interface EmployeeTrainingCourseDetail {
     totalChapters: number;
     progressPercent: number;
     status: "complete" | "in_progress" | "not_started" | "due_soon" | "overdue";
+    needsRetake?: boolean;
+    completedVersion?: number | null;
+    reviewedRevision?: number;
+    hasUnreviewedChanges?: boolean;
+    reassignedAt?: string | null;
   };
   course: Pick<
     BackendCourse,
-    "id" | "titleEn" | "titleEs" | "purposeEn" | "purposeEs"
+    | "id"
+    | "titleEn"
+    | "titleEs"
+    | "purposeEn"
+    | "purposeEs"
+    | "version"
+    | "contentRevision"
+    | "changeSummaryEn"
+    | "changeSummaryEs"
   > & {
     chapters: EmployeeTrainingChapter[];
   };
@@ -149,6 +172,10 @@ export interface UpdateCourseInput {
   assignUsers?: string[];
   stationIds?: string[];
   chapters?: ChapterInput[];
+  createNewVersion?: boolean;
+  changeSummaryEn?: string | null;
+  changeSummaryEs?: string | null;
+  reassignCompleted?: boolean;
 }
 
 export interface CoursesFilterOptions {
@@ -162,6 +189,7 @@ export interface CoursesFilterOptions {
 export interface AssignCoursePayload {
   courseId: string;
   employeeIds: string[];
+  dueDays?: number;
   mode?: "add" | "replace";
   isRequired?: boolean;
 }

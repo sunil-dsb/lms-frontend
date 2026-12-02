@@ -32,7 +32,7 @@ const baseURL = API_BASE_URL;
 export const http: AxiosInstance = axios.create({
   baseURL,
   withCredentials: true,
-  timeout: 15_000,
+  timeout: 45_000,
   headers: {
     "X-Requested-With": "XMLHttpRequest",
   },
@@ -76,8 +76,16 @@ function normaliseAxiosError(error: AxiosError<ApiErrorBody>): ApiException {
   const code = body?.code ?? body?.error?.code ?? "UNKNOWN";
   const details =
     body?.details ??
-    body?.errors?.map((e) => ({ path: e.field, message: e.message })) ??
-    [];
+    (Array.isArray(body?.errors)
+      ? body.errors.map((e) => ({
+          path:
+            typeof e === "object" && e
+              ? (e.field ?? (e as any).path ?? "")
+              : "",
+          message:
+            typeof e === "object" && e ? (e.message ?? String(e)) : String(e),
+        }))
+      : []);
 
   let message =
     body?.message ?? body?.error?.message ?? error.message ?? "Request failed";

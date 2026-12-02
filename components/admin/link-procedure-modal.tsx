@@ -33,13 +33,13 @@ export function LinkProcedureModal({
 
   // Resolve available procedures (live API first, with fallback to props)
   const allProcedures = React.useMemo(() => {
-    if (availableProcedures && availableProcedures.length > 0) {
-      return availableProcedures;
-    }
-    if (apiData?.procedures && apiData.procedures.length > 0) {
-      return apiData.procedures;
-    }
-    return [];
+    const raw =
+      availableProcedures && availableProcedures.length > 0
+        ? availableProcedures
+        : apiData?.procedures && apiData.procedures.length > 0
+          ? apiData.procedures
+          : [];
+    return raw.filter((p) => p.status === "published");
   }, [availableProcedures, apiData]);
 
   const [selectedIds, setSelectedIds] =
@@ -229,9 +229,12 @@ export function LinkProcedureModal({
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="min-w-0 truncate text-sm font-semibold text-[var(--color-ink)] font-[family-name:var(--font-ui)]">
                           {title}
+                        </span>
+                        <span className="shrink-0 rounded-full border border-[var(--color-line-2)] bg-[var(--color-wash)] px-2 text-[11px] font-medium text-[var(--color-ink-2)]">
+                          v{proc.version ?? 1}
                         </span>
                         {proc.slug && (
                           <span className="hidden truncate text-xs font-mono text-[var(--color-ink-3)] sm:inline">

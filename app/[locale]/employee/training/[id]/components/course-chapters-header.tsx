@@ -4,11 +4,13 @@ import * as React from "react";
 import Link from "next/link";
 import { LuChevronLeft, LuClock } from "react-icons/lu";
 import { DueDateBadge } from "../../components/due-date-badge";
+import { StatusPill } from "@/components/ui/status-pill";
 
 interface CourseChaptersHeaderProps {
   locale: string;
   title: string;
   purpose: string;
+  version?: number;
   progressPercent: number;
   completedChaptersCount: number;
   totalChaptersCount: number;
@@ -32,6 +34,7 @@ export function CourseChaptersHeader({
   locale,
   title,
   purpose,
+  version,
   progressPercent,
   completedChaptersCount,
   totalChaptersCount,
@@ -72,9 +75,14 @@ export function CourseChaptersHeader({
 
       {/* Course Title & Purpose */}
       <div className="space-y-2">
-        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--color-ink)]">
-          {title}
-        </h1>
+        <div className="flex items-center gap-2 flex-wrap">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--color-ink)]">
+            {title}
+          </h1>
+          {version && version > 1 ? (
+            <StatusPill tone="info">v{version}</StatusPill>
+          ) : null}
+        </div>
         {purpose ? (
           <p className="text-sm sm:text-base font-normal leading-relaxed text-[var(--color-ink-2)]">
             {purpose}

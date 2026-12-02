@@ -33,7 +33,6 @@ export function mapEmployeeTrainingAssignments(
         courseId: assignment.courseId,
         title,
         isRequired: assignment.isRequired,
-        locked: assignment.locked ?? false,
         purpose: purpose || undefined,
         chapterCount: assignment.chapterCount,
         completedCount: assignment.completedChapterCount,
@@ -53,6 +52,17 @@ export function mapEmployeeTrainingAssignments(
         dueAt: assignment.dueDate,
         completedAt: assignment.courseCompletedAt,
         estimatedMinutes: assignment.chapterCount * 5,
+        version: assignment.version ?? 1,
+        contentRevision: assignment.contentRevision ?? 1,
+        reviewedRevision: assignment.reviewedRevision ?? 1,
+        hasUnreviewedChanges: assignment.hasUnreviewedChanges === true,
+        completedVersion: assignment.completedVersion ?? null,
+        reassignedAt: assignment.reassignedAt ?? null,
+        needsRetake: assignment.needsRetake ?? false,
+        isUpdated: assignment.hasUnreviewedChanges === true,
+        changeSummary: isEs
+          ? assignment.changeSummaryEs || assignment.changeSummaryEn
+          : assignment.changeSummaryEn || assignment.changeSummaryEs,
       };
     });
 

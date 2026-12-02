@@ -76,9 +76,10 @@ export function StationSection({
                   meta={r.meta}
                   flags={r.flags}
                   flagLabels={flagLabels}
-                  locked={r.locked}
-                  lockedHref={r.lockedHref}
-                  lockedReason={r.lockedReason}
+                  version={r.version}
+                  isVersioned={r.isVersioned}
+                  isUpdated={r.isUpdated}
+                  updatedLabel={r.updatedLabel}
                 />
               </li>
             ))}

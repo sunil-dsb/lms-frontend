@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { ALLERGEN_LABELS, type AllergenKey } from "@/lib/allergens";
+import { InlineWordDiff } from "./inline-word-diff";
 import {
   LuArrowLeft,
   LuArrowLeftRight,
@@ -144,12 +145,18 @@ export function MethodSteps({
   done = [],
   onToggleStep,
   startIndex = 1,
+  beforeByIndex,
+  addedIndices,
+  changeLabels,
 }: {
   steps: MethodStep[];
   nowIndex?: number;
   done?: boolean[];
   onToggleStep?: (index: number) => void;
   startIndex?: number;
+  beforeByIndex?: Record<number, string>;
+  addedIndices?: ReadonlySet<number>;
+  changeLabels?: { before: string; now: string; new: string };
 }) {
   return (
     <ol
@@ -162,6 +169,9 @@ export function MethodSteps({
       {steps.map((s, i) => {
         const actualNum = startIndex + i;
         const isDone = Boolean(done[i]);
+        const previousText = beforeByIndex?.[i];
+        const isAdded = addedIndices?.has(i) ?? false;
+        const isChanged = Boolean(previousText || isAdded);
         // When a side thumbnail (single, compare pair, or grid) is provided, render as side media layout
         const showSideThumb = Boolean(s.mediaThumb);
         const classes = cn(
@@ -172,7 +182,12 @@ export function MethodSteps({
           showSideThumb && "has-media",
         );
         return (
-          <li key={i} id={`step-${actualNum}`} className={classes || undefined}>
+          <li
+            key={i}
+            id={`step-${actualNum}`}
+            className={classes || undefined}
+            data-procedure-change={isChanged ? "true" : undefined}
+          >
             {onToggleStep ? (
               <button
                 type="button"
@@ -185,17 +200,73 @@ export function MethodSteps({
               <div className="step-num" />
             )}
             <div className="step-body">
-              {s.critical && (
-                <span className="step-flag">
-                  <LuFocus aria-hidden="true" className="i i-sm" /> Critical
-                  step
-                </span>
-              )}
-              {/* A caller can hand over either a plain sentence or its own markup. */}
-              {typeof s.body === "string" ? (
-                <p className="step-line">{s.body}</p>
+              {previousText && typeof s.body === "string" ? (
+                <div className="step-line">
+                  <InlineWordDiff
+                    before={previousText}
+                    after={s.body}
+                    beforeLabel={changeLabels?.before ?? "Before"}
+                    nowLabel={changeLabels?.now ?? "Now"}
+                  />
+                </div>
               ) : (
-                <div className="step-line">{s.body}</div>
+                <>
+                  {previousText ? (
+                    <div className="mb-2 text-sm">
+                      <div className="mb-1 text-[10px] font-bold uppercase tracking-wide text-[var(--color-brand-700)]">
+                        {changeLabels?.before ?? "Before"}
+                      </div>
+                      <p className="whitespace-pre-wrap">
+                        <span className="bg-[var(--color-brand-50)] px-1 text-[var(--color-ink)]">
+                          {previousText}
+                        </span>
+                      </p>
+                    </div>
+                  ) : null}
+                  {isChanged ? (
+                    <div>
+                      <div className="mb-1 text-[10px] font-bold uppercase tracking-wide text-[var(--color-ok)]">
+                        {isAdded
+                          ? (changeLabels?.new ?? "New")
+                          : (changeLabels?.now ?? "Now")}
+                      </div>
+                      {s.critical && (
+                        <span className="step-flag">
+                          <LuFocus aria-hidden="true" className="i i-sm" />{" "}
+                          Critical step
+                        </span>
+                      )}
+                      {typeof s.body === "string" ? (
+                        <p className="step-line">
+                          <span className="bg-[var(--color-ok-tint)] px-1 text-[var(--color-ink)]">
+                            {s.body}
+                          </span>
+                        </p>
+                      ) : (
+                        <div className="step-line">
+                          <span className="inline bg-[var(--color-ok-tint)] px-1 text-[var(--color-ink)]">
+                            {s.body}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <>
+                      {s.critical && (
+                        <span className="step-flag">
+                          <LuFocus aria-hidden="true" className="i i-sm" />{" "}
+                          Critical step
+                        </span>
+                      )}
+                      {/* A caller can hand over either a plain sentence or its own markup. */}
+                      {typeof s.body === "string" ? (
+                        <p className="step-line">{s.body}</p>
+                      ) : (
+                        <div className="step-line">{s.body}</div>
+                      )}
+                    </>
+                  )}
+                </>
               )}
               {!showSideThumb && s.watchAt && (
                 <button

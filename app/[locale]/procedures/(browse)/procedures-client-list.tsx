@@ -42,13 +42,6 @@ interface ProceduresClientListProps {
   stationIds?: string[];
   /** The reader's id: drives the "Assigned to me" filter (assignUsers). */
   employeeId?: string;
-  /** When true, every row is rendered as locked (dimmed + dashed + tap →
-   *  /employee/training). Default false — onboarding has been cleared. */
-  locked?: boolean;
-  /** Where locked rows route on tap (typically /employee/training). */
-  lockedHref?: string;
-  /** Localised reason string rendered below each locked row's meta line. */
-  lockedReason?: string;
 }
 
 export function ProceduresClientList({
@@ -61,9 +54,6 @@ export function ProceduresClientList({
   stationId,
   stationIds,
   employeeId,
-  locked,
-  lockedHref,
-  lockedReason,
 }: ProceduresClientListProps): React.ReactElement {
   // Translations must be resolved inside the client: next-intl's translation
   // object contains function values for interpolated keys, and those cannot be
@@ -103,7 +93,9 @@ export function ProceduresClientList({
   const [activeCategory, setActiveCategory] = React.useState<string>(
     initialScope !== "" ? "" : initialCategory,
   );
-  const [scope, setScope] = React.useState<"" | "assigned" | "promos">(initialScope);
+  const [scope, setScope] = React.useState<"" | "assigned" | "promos">(
+    initialScope,
+  );
 
   const [debouncedQuery, setDebouncedQuery] = React.useState(query);
   React.useEffect(() => {
@@ -152,11 +144,7 @@ export function ProceduresClientList({
 
   const assignedProceduresQuery = useAssignedProcedures({
     scope:
-      scope === "promos"
-        ? "promos"
-        : scope === "assigned"
-          ? "mine"
-          : "all",
+      scope === "promos" ? "promos" : scope === "assigned" ? "mine" : "all",
     isPromo: scope === "promos" ? true : undefined,
     categoryId: categoryUuid,
     search: debouncedQuery.trim() || undefined,
@@ -210,12 +198,12 @@ export function ProceduresClientList({
         : [];
   const mine = (p: Procedure): number =>
     p.isStationProcedure ||
-      (myStationIds.length > 0 &&
-        ((p.stationScope?.mode === "specific" &&
-          p.stationScope.stationIds.some((id) => myStationIds.includes(id))) ||
-          (p.station?.id && myStationIds.includes(p.station.id)) ||
-          (p.audience?.mode === "some" &&
-            p.audience.stationIds.some((id) => myStationIds.includes(id)))))
+    (myStationIds.length > 0 &&
+      ((p.stationScope?.mode === "specific" &&
+        p.stationScope.stationIds.some((id) => myStationIds.includes(id))) ||
+        (p.station?.id && myStationIds.includes(p.station.id)) ||
+        (p.audience?.mode === "some" &&
+          p.audience.stationIds.some((id) => myStationIds.includes(id)))))
       ? 1
       : 0;
   const assignedToMe = (p: Procedure): boolean =>
@@ -263,7 +251,7 @@ export function ProceduresClientList({
         b.score - a.score ||
         mine(b.p) - mine(a.p) ||
         new Date(b.p.updatedAt || b.p.createdAt).getTime() -
-        new Date(a.p.updatedAt || a.p.createdAt).getTime() ||
+          new Date(a.p.updatedAt || a.p.createdAt).getTime() ||
         titleOf(a.p).localeCompare(titleOf(b.p), locale)
       );
     })
@@ -424,15 +412,17 @@ export function ProceduresClientList({
                   const cover = p.procedureImage || coverOf(p);
                   const sub = p.subcategoryId
                     ? (p.category?.subcategories?.find(
-                      (s) => s.id === p.subcategoryId,
-                    ) ?? null)
+                        (s) => s.id === p.subcategoryId,
+                      ) ?? null)
                     : ((p as any).subcategory ?? null);
                   return (
                     <li key={p.id}>
                       <ProcedureRow
                         href={withAs(`/${locale}/procedures/${p.slug}`, viewAs)}
                         cover={cover}
-                        iconImageUrl={p.iconImageUrl ?? p.procedureImage ?? null}
+                        iconImageUrl={
+                          p.iconImageUrl ?? p.procedureImage ?? null
+                        }
                         category={p.category}
                         subcategory={sub}
                         title={titleOf(p)}
@@ -448,9 +438,10 @@ export function ProceduresClientList({
                           ),
                         }}
                         flagLabels={flagLabels}
-                        locked={locked}
-                        lockedHref={lockedHref}
-                        lockedReason={lockedReason}
+                        version={p.version}
+                        isVersioned={Boolean(p.rootProcedureId)}
+                        isUpdated={p.hasUnreviewedChanges === true}
+                        updatedLabel={isEs ? "Ver cambios" : "Review changes"}
                       />
                     </li>
                   );

@@ -341,8 +341,11 @@ export function ProcedureExplorerResults({
                                 ? "Borrador"
                                 : "Draft"}
                         </StatusPill>
+                        {p.version && p.version > 1 ? (
+                          <StatusPill tone="info">v{p.version}</StatusPill>
+                        ) : null}
                         {p.isPromo ? (
-                          <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-brand-600)] bg-[var(--color-brand-tint)] px-2 py-0.5 text-xs font-semibold text-[var(--color-brand-700)] shadow-2xs">
+                          <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-brand-600)] bg-[var(--color-brand-tint)] px-2 py-1 text-xs font-semibold text-[var(--color-brand-700)] shadow-2xs">
                             <LuSparkles className="size-3" />
                             {isEs ? "Plato en promoción" : "Promo dish"}
                           </span>

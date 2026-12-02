@@ -165,15 +165,26 @@ export function ImageBody({
                 type="button"
                 variant="ghost"
                 size="sm"
-                icon="ri-upload-2-line"
+                icon={
+                  upload.state === "uploading" ? undefined : "ri-upload-2-line"
+                }
+                disabled={upload.state === "uploading"}
                 onClick={() => fileRef.current?.click()}
               >
-                Replace
+                {upload.state === "uploading" ? (
+                  <>
+                    <span className="spinner mr-1" aria-hidden="true" />
+                    Uploading…
+                  </>
+                ) : (
+                  "Replace"
+                )}
               </Button>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
+                disabled={upload.state === "uploading"}
                 onClick={() => {
                   if (block.src) {
                     void deleteUpload({ url: block.src }).catch(() => {
@@ -188,12 +199,22 @@ export function ImageBody({
               </Button>
             </div>
           </div>
-          <div className="flex max-h-list items-center justify-center p-3">
+          <div className="relative flex max-h-list items-center justify-center p-3">
             <img
               src={block.src}
               alt={block.alt?.en ?? ""}
-              className="max-h-list rounded object-contain"
+              className={`max-h-list rounded object-contain transition-opacity ${
+                upload.state === "uploading" ? "opacity-40" : ""
+              }`}
             />
+            {upload.state === "uploading" && (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="inline-flex items-center gap-2 rounded-lg bg-[var(--color-surface)] px-3 py-2 text-sm font-medium text-[var(--color-ink)] shadow-sm">
+                  <span className="spinner" aria-hidden="true" />
+                  Uploading…
+                </div>
+              </div>
+            )}
           </div>
         </div>
       ) : upload.state === "uploading" ? (

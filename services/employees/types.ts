@@ -27,6 +27,7 @@ export interface EmployeeFilterOptions {
     "all" | "supervisor" | "employee" | "manager" | "admin" | "super_admin";
   stationId?: string;
   jobId?: string;
+  overdueTraining?: boolean;
   q?: string;
 }
 

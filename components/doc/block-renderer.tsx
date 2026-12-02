@@ -63,6 +63,34 @@ const PdfViewerModal = dynamic(
 
 export { findAllergen };
 
+function summarizeOldBlock(block: unknown, locale: "en" | "es"): string {
+  const values: string[] = [];
+  const walk = (value: unknown, key = ""): void => {
+    if (!value || typeof value !== "object") return;
+    if (Array.isArray(value)) {
+      value.forEach((item) => walk(item, key));
+      return;
+    }
+    const record = value as Record<string, unknown>;
+    if (typeof record[locale] === "string") {
+      const text = (record[locale] as string).trim();
+      if (text && !["id", "src", "href"].includes(key)) values.push(text);
+      return;
+    }
+    for (const [childKey, child] of Object.entries(record)) {
+      if (["id", "src", "href", "type"].includes(childKey)) continue;
+      if (typeof child === "string") {
+        if (child.trim() && !["id", "src", "href", "kind"].includes(childKey))
+          values.push(child.trim());
+      } else {
+        walk(child, childKey);
+      }
+    }
+  };
+  walk(block);
+  return Array.from(new Set(values)).join("\n").slice(0, 900);
+}
+
 /**
  * The block stream, laid out as the templates in /sop-template.html and
  * /sop-recipe-format.html lay a document out.
@@ -81,12 +109,14 @@ export { findAllergen };
 
 export function BlockRenderer({
   blocks,
+  previousBlocks,
   locale,
   hoistedAllergenId,
   consumedRecipeIds,
   trainingCourseId,
 }: {
   blocks: ProcedureBlock[];
+  previousBlocks?: ProcedureBlock[];
   locale: "en" | "es";
   /** The block whose allergen banner the page has already rendered at the head. */
   hoistedAllergenId?: string;
@@ -103,6 +133,83 @@ export function BlockRenderer({
   const [doneMap, setDoneMap] = React.useState<Record<number, boolean>>({});
   // The attachment whose PDF is open in the viewer overlay.
   const [activePdf, setActivePdf] = React.useState<AttachmentItem | null>(null);
+  const priorById = new Map(
+    (previousBlocks ?? []).filter((b) => b.id).map((b) => [b.id!, b]),
+  );
+  const previousForCurrent = new Map<string, ProcedureBlock>();
+  const matchedPrevious = new Set<ProcedureBlock>();
+  blocks.forEach((block, index) => {
+    const key = block.id ?? String(index);
+    const previousById = block.id ? priorById.get(block.id) : undefined;
+    const previousAtPosition = previousBlocks?.[index];
+    const previous =
+      previousById ??
+      (previousAtPosition?.kind === block.kind
+        ? previousAtPosition
+        : undefined);
+    if (previous) {
+      previousForCurrent.set(key, previous);
+      matchedPrevious.add(previous);
+    }
+  });
+  const hasSameBlockContent = (
+    current: ProcedureBlock,
+    previous: ProcedureBlock,
+  ): boolean =>
+    JSON.stringify({ ...current, id: undefined }) ===
+    JSON.stringify({ ...previous, id: undefined });
+  const wrapChanged = (
+    key: string,
+    content: React.ReactNode,
+  ): React.ReactNode => {
+    const currentIndex = blocks.findIndex(
+      (b, index) => (b.id ?? String(index)) === key,
+    );
+    const current = currentIndex >= 0 ? blocks[currentIndex] : undefined;
+    const previous = previousForCurrent.get(key);
+    if (
+      !current ||
+      previousBlocks === undefined ||
+      (previous && hasSameBlockContent(current, previous))
+    )
+      return content;
+    const oldText = previous ? summarizeOldBlock(previous, locale) : "";
+    return (
+      <div
+        key={current.id ?? key}
+        data-procedure-change="true"
+        className="my-3 space-y-2"
+      >
+        {previous && (
+          <div>
+            <div className="mb-1 text-[11px] font-bold uppercase tracking-wide text-[var(--color-brand-700)]">
+              {locale === "es" ? "Antes" : "Before"}
+            </div>
+            <p className="whitespace-pre-wrap text-sm leading-relaxed">
+              <span className="bg-[var(--color-brand-50)] px-1 text-[var(--color-ink)]">
+                {oldText ||
+                  (locale === "es" ? "Contenido anterior" : "Previous content")}
+              </span>
+            </p>
+          </div>
+        )}
+        <div>
+          <div className="mb-1 text-[11px] font-bold uppercase tracking-wide text-[var(--color-ok)]">
+            {previous
+              ? locale === "es"
+                ? "Ahora"
+                : "Now"
+              : locale === "es"
+                ? "Nuevo"
+                : "New"}
+          </div>
+          <div className="rounded-md bg-[var(--color-ok-tint)] p-2 text-[var(--color-ink)]">
+            {content}
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   // Pre-count total method blocks so we can render "Part X of Y" when there are multiple parts
   const methodBlockCount = blocks.filter((b) => b.kind === "method").length;
@@ -111,8 +218,11 @@ export function BlockRenderer({
 
   // The section being filled. A heading opens one; a method or a recipe closes it,
   // because those bring their own heading with them.
-  let open: { key: string; title?: string; nodes: React.ReactNode[] } | null =
-    null;
+  let open: {
+    key: string;
+    title?: React.ReactNode;
+    nodes: React.ReactNode[];
+  } | null = null;
 
   const flush = (): void => {
     if (!open) return;
@@ -125,10 +235,39 @@ export function BlockRenderer({
     }
     open = null;
   };
-  const add = (key: string, node: React.ReactNode): void => {
+  const add = (
+    key: string,
+    node: React.ReactNode,
+    applyChangeWrapper = true,
+  ): void => {
     if (!open) open = { key: `sec-${key}`, nodes: [] };
-    open.nodes.push(<React.Fragment key={key}>{node}</React.Fragment>);
+    open.nodes.push(
+      <React.Fragment key={key}>
+        {applyChangeWrapper ? wrapChanged(key, node) : node}
+      </React.Fragment>,
+    );
   };
+  const compareLayouts = (
+    before: React.ReactNode,
+    now: React.ReactNode,
+  ): React.ReactElement => (
+    <div data-procedure-change="true" className="my-3 space-y-3">
+      <div>
+        <div className="mb-1 text-[11px] font-bold uppercase tracking-wide text-[var(--color-brand-700)]">
+          {locale === "es" ? "Antes" : "Before"}
+        </div>
+        <div className="rounded-md bg-[var(--color-brand-50)] p-2">
+          {before}
+        </div>
+      </div>
+      <div>
+        <div className="mb-1 text-[11px] font-bold uppercase tracking-wide text-[var(--color-ok)]">
+          {locale === "es" ? "Ahora" : "Now"}
+        </div>
+        <div className="rounded-md bg-[var(--color-ok-tint)] p-2">{now}</div>
+      </div>
+    </div>
+  );
 
   blocks.forEach((block, i) => {
     const key = block.id ?? String(i);
@@ -144,95 +283,238 @@ export function BlockRenderer({
           return;
         }
         flush();
-        open = { key: `sec-${key}`, title: text, nodes: [] };
+        const previous = previousForCurrent.get(key);
+        const headingChanged =
+          previousBlocks !== undefined &&
+          (!previous || !hasSameBlockContent(block, previous));
+        const sectionTitle = headingChanged ? (
+          <span className="block space-y-1">
+            {previous ? (
+              <span className="block">
+                <span className="mr-2 block text-[10px] font-bold uppercase tracking-wide text-[var(--color-brand-700)]">
+                  {locale === "es" ? "Antes" : "Before"}
+                </span>
+                <span className="bg-[var(--color-brand-50)] px-1 font-inherit text-inherit">
+                  {summarizeOldBlock(previous, locale) ||
+                    (locale === "es"
+                      ? "Encabezado anterior"
+                      : "Previous heading")}
+                </span>
+              </span>
+            ) : null}
+            <span className="block">
+              <span className="mr-2 block text-[10px] font-bold uppercase tracking-wide text-[var(--color-ok)]">
+                {previous
+                  ? locale === "es"
+                    ? "Ahora"
+                    : "Now"
+                  : locale === "es"
+                    ? "Nuevo"
+                    : "New"}
+              </span>
+              <span className="bg-[var(--color-ok-tint)] px-1 font-inherit text-inherit">
+                {text}
+              </span>
+            </span>
+          </span>
+        ) : (
+          text
+        );
+        open = { key: `sec-${key}`, title: sectionTitle, nodes: [] };
         return;
       }
       case "text": {
         // A body written as one line per item is a list — the template's
         // .triggers, a row of dot-marked lines, not a paragraph of sentences.
-        const body = pickText(block.body, locale);
-        const lines = body
-          .split("\n")
-          .map((l) => l.trim())
-          .filter(Boolean);
-        add(key, lines.length > 1 ? <Triggers items={lines} /> : <p>{body}</p>);
+        const renderText = (
+          source: Extract<ProcedureBlock, { kind: "text" }>,
+        ) => {
+          const body = pickText(source.body, locale);
+          const lines = body
+            .split("\n")
+            .map((l) => l.trim())
+            .filter(Boolean);
+          return lines.length > 1 ? <Triggers items={lines} /> : <p>{body}</p>;
+        };
+        const previous = previousForCurrent.get(key);
+        if (
+          previous?.kind === "text" &&
+          previousBlocks !== undefined &&
+          !hasSameBlockContent(block, previous)
+        ) {
+          add(
+            key,
+            compareLayouts(renderText(previous), renderText(block)),
+            false,
+          );
+        } else add(key, renderText(block));
         return;
       }
       case "rich_text": {
-        const primaryLang = locale === "es" ? "es" : "en";
-        const fallbackLang = primaryLang === "es" ? "en" : "es";
-        const primaryDoc = block.body?.[primaryLang];
-        const fallbackDoc = block.body?.[fallbackLang];
-        const docToRender = !isRichTextDocEmpty(primaryDoc)
-          ? primaryDoc
-          : fallbackDoc;
-        add(
-          key,
-          <RichTextContent
-            value={docToRender ?? { type: "doc", content: [] }}
-          />,
-        );
+        const renderRichText = (
+          source: Extract<ProcedureBlock, { kind: "rich_text" }>,
+        ) => {
+          const primaryLang = locale === "es" ? "es" : "en";
+          const fallbackLang = primaryLang === "es" ? "en" : "es";
+          const primaryDoc = source.body?.[primaryLang];
+          const fallbackDoc = source.body?.[fallbackLang];
+          const docToRender = !isRichTextDocEmpty(primaryDoc)
+            ? primaryDoc
+            : fallbackDoc;
+          return (
+            <RichTextContent
+              value={docToRender ?? { type: "doc", content: [] }}
+            />
+          );
+        };
+        const previous = previousForCurrent.get(key);
+        if (
+          previous?.kind === "rich_text" &&
+          previousBlocks !== undefined &&
+          !hasSameBlockContent(block, previous)
+        ) {
+          add(
+            key,
+            compareLayouts(renderRichText(previous), renderRichText(block)),
+            false,
+          );
+        } else add(key, renderRichText(block));
         return;
       }
       case "warning": {
         // A severity this build does not know about still has something to say,
         // so it is shown as a warning rather than thrown at the reader as a 500.
-        const kind: ProcedureNoteKind = NOTE_KINDS.includes(
-          block.severity as ProcedureNoteKind,
-        )
-          ? (block.severity as ProcedureNoteKind)
-          : "warn";
-        add(
-          key,
-          <NoteBlock kind={kind} label={t.notes[kind as keyof typeof t.notes]}>
-            {pickText(block.body, locale)}
-          </NoteBlock>,
-        );
+        const noteKind = (severity: string): ProcedureNoteKind =>
+          NOTE_KINDS.includes(severity as ProcedureNoteKind)
+            ? (severity as ProcedureNoteKind)
+            : "warn";
+        const renderWarning = (
+          source: Extract<ProcedureBlock, { kind: "warning" }>,
+        ): React.ReactElement => {
+          const kind = noteKind(source.severity);
+          return (
+            <NoteBlock
+              kind={kind}
+              label={t.notes[kind as keyof typeof t.notes]}
+            >
+              {pickText(source.body, locale)}
+            </NoteBlock>
+          );
+        };
+        const previous = previousForCurrent.get(key);
+        const changed =
+          previousBlocks !== undefined &&
+          (!previous || !hasSameBlockContent(block, previous));
+        if (changed && previous?.kind === "warning") {
+          add(
+            key,
+            <div data-procedure-change="true" className="my-3 space-y-3">
+              <div>
+                <div className="mb-1 text-[11px] font-bold uppercase tracking-wide text-[var(--color-brand-700)]">
+                  {locale === "es" ? "Antes" : "Before"}
+                </div>
+                <div className="rounded-md bg-[var(--color-brand-50)] p-2">
+                  {renderWarning(previous)}
+                </div>
+              </div>
+              <div>
+                <div className="mb-1 text-[11px] font-bold uppercase tracking-wide text-[var(--color-ok)]">
+                  {locale === "es" ? "Ahora" : "Now"}
+                </div>
+                <div className="rounded-md bg-[var(--color-ok-tint)] p-2">
+                  {renderWarning(block)}
+                </div>
+              </div>
+            </div>,
+            false,
+          );
+        } else {
+          add(key, renderWarning(block));
+        }
         return;
       }
       case "image": {
-        add(
-          key,
+        const renderImage = (
+          source: Extract<ProcedureBlock, { kind: "image" }>,
+        ) => (
           <Shot
-            src={block.src}
-            alt={pickText(block.alt, locale)}
-            caption={pickOpt(block.caption, locale)}
-          />,
+            src={source.src}
+            alt={pickText(source.alt, locale)}
+            caption={pickOpt(source.caption, locale)}
+          />
         );
+        const previous = previousForCurrent.get(key);
+        if (
+          previous?.kind === "image" &&
+          previousBlocks !== undefined &&
+          !hasSameBlockContent(block, previous)
+        ) {
+          out.push(
+            <React.Fragment key={key}>
+              {compareLayouts(renderImage(previous), renderImage(block))}
+            </React.Fragment>,
+          );
+        } else
+          out.push(
+            <React.Fragment key={key}>
+              {wrapChanged(key, renderImage(block))}
+            </React.Fragment>,
+          );
         return;
       }
       case "video": {
-        const caption = pickOpt(block.caption, locale);
-        const videoClass = classifyVideoUrl(block.src);
-        add(
-          key,
-          <figure className="shot">
-            {videoClass.provider === "file" ? (
-              <video controls src={block.src} />
-            ) : videoClass.embedUrl ? (
-              <iframe
-                src={videoClass.embedUrl}
-                title={caption ?? "video"}
-                className="aspect-video w-full rounded-[var(--radius-md)]"
-                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-            ) : null}
-            {caption ? <figcaption>{caption}</figcaption> : null}
-          </figure>,
-        );
+        const renderVideo = (
+          source: Extract<ProcedureBlock, { kind: "video" }>,
+        ) => {
+          const caption = pickOpt(source.caption, locale);
+          const videoClass = classifyVideoUrl(source.src);
+          return (
+            <figure className="shot">
+              {videoClass.provider === "file" ? (
+                <video controls src={source.src} />
+              ) : videoClass.embedUrl ? (
+                <iframe
+                  src={videoClass.embedUrl}
+                  title={caption ?? "video"}
+                  className="aspect-video w-full rounded-[var(--radius-md)]"
+                  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              ) : null}
+              {caption ? <figcaption>{caption}</figcaption> : null}
+            </figure>
+          );
+        };
+        const previous = previousForCurrent.get(key);
+        if (
+          previous?.kind === "video" &&
+          previousBlocks !== undefined &&
+          !hasSameBlockContent(block, previous)
+        ) {
+          out.push(
+            <React.Fragment key={key}>
+              {compareLayouts(renderVideo(previous), renderVideo(block))}
+            </React.Fragment>,
+          );
+        } else
+          out.push(
+            <React.Fragment key={key}>
+              {wrapChanged(key, renderVideo(block))}
+            </React.Fragment>,
+          );
         return;
       }
       case "table": {
         // The recipe's ingredient table frame, with prose cells: same document,
         // same table, but these cells are sentences rather than quantities.
-        add(
-          key,
+        const renderTable = (
+          source: Extract<ProcedureBlock, { kind: "table" }>,
+        ) => (
           <div className="overflow-x-auto rounded-[var(--radius-lg)] my-2 border border-[var(--color-line)] -mx-1 sm:mx-0">
             <table className="dtable min-w-full !border-0 !rounded-none">
               <thead>
                 <tr>
-                  {block.headers.map((h, j) => {
+                  {source.headers.map((h, j) => {
                     const textVal = pickText(h, locale);
                     const isShort = textVal.length <= 4;
                     return (
@@ -251,7 +533,7 @@ export function BlockRenderer({
                 </tr>
               </thead>
               <tbody>
-                {block.rows.map((row, ri) => (
+                {source.rows.map((row, ri) => (
                   <tr key={ri}>
                     {row.map((cell, j) => {
                       const textVal = pickText(cell, locale);
@@ -272,18 +554,64 @@ export function BlockRenderer({
                 ))}
               </tbody>
             </table>
-          </div>,
+          </div>
         );
+        const previous = previousForCurrent.get(key);
+        if (
+          previous?.kind === "table" &&
+          previousBlocks !== undefined &&
+          !hasSameBlockContent(block, previous)
+        ) {
+          add(
+            key,
+            compareLayouts(renderTable(previous), renderTable(block)),
+            false,
+          );
+        } else add(key, renderTable(block));
         return;
       }
       case "attachment": {
-        attachmentRows.push({
-          icon: LuFileText,
+        const previous = previousForCurrent.get(key);
+        const currentItem: AttachmentItem = {
+          id: block.id,
           title: pickText(block.title, locale),
           meta: block.meta,
           href: block.href,
-          kind: "attachment",
-        });
+        };
+        if (
+          previous?.kind === "attachment" &&
+          previousBlocks !== undefined &&
+          !hasSameBlockContent(block, previous)
+        ) {
+          const previousItem: AttachmentItem = {
+            id: `${previous.id}-previous`,
+            title: pickText(previous.title, locale),
+            meta: previous.meta,
+            href: previous.href,
+          };
+          attachmentRows.push({
+            icon: LuFileText,
+            title: `${locale === "es" ? "Antes" : "Before"}: ${previousItem.title}`,
+            meta: previousItem.meta,
+            href: previousItem.href,
+            kind: "attachment",
+          });
+          attachmentRows.push({
+            icon: LuFileText,
+            title: `${locale === "es" ? "Ahora" : "Now"}: ${currentItem.title}`,
+            meta: currentItem.meta,
+            href: currentItem.href,
+            kind: "attachment",
+          });
+        } else {
+          attachmentRows.push({
+            icon: LuFileText,
+            title: currentItem.title,
+            meta: currentItem.meta,
+            href: currentItem.href,
+            kind: "attachment",
+          });
+        }
         return;
       }
       case "method": {
@@ -340,55 +668,157 @@ export function BlockRenderer({
               : `${doneInPart} of ${block.steps.length} done`
             : t.steps(steps.length);
 
+        const previousMethod = previousForCurrent.get(key);
+        const previousStepsById =
+          previousMethod?.kind === "method"
+            ? new Map(previousMethod.steps.map((step) => [step.id, step]))
+            : null;
+        const beforeByIndex: Record<number, string> = {};
+        const addedIndices = new Set<number>();
+        if (previousStepsById) {
+          block.steps.forEach((step, index) => {
+            const previousStep =
+              previousStepsById.get(step.id) ??
+              (previousMethod?.kind === "method" &&
+              previousMethod.steps.length === block.steps.length
+                ? previousMethod.steps[index]
+                : undefined);
+            if (!previousStep) {
+              addedIndices.add(index);
+            } else if (JSON.stringify(step) !== JSON.stringify(previousStep)) {
+              beforeByIndex[index] = summarizeOldBlock(previousStep, locale);
+            }
+          });
+        } else if (previousBlocks !== undefined) {
+          block.steps.forEach((_, index) => addedIndices.add(index));
+        }
+        const hasStepLevelHistory = previousBlocks !== undefined;
+
         out.push(
-          <Section
-            key={sectionKey}
-            title={sectionTitle}
-            part={partLabel}
-            count={partCount}
-          >
-            {extraNodes}
-            <MethodSteps
-              steps={steps}
-              startIndex={startIndex}
-              done={doneForBlock}
-              onToggleStep={(si) => {
-                const stepNo = startIndex + si;
-                setDoneMap((prev) => ({ ...prev, [stepNo]: !prev[stepNo] }));
-              }}
-            />
-          </Section>,
+          hasStepLevelHistory ? (
+            <Section
+              key={sectionKey}
+              title={sectionTitle}
+              part={partLabel}
+              count={partCount}
+            >
+              {extraNodes}
+              <MethodSteps
+                steps={steps}
+                startIndex={startIndex}
+                done={doneForBlock}
+                beforeByIndex={beforeByIndex}
+                addedIndices={addedIndices}
+                changeLabels={{
+                  before: locale === "es" ? "Antes" : "Before",
+                  now: locale === "es" ? "Ahora" : "Now",
+                  new: locale === "es" ? "Nuevo" : "New",
+                }}
+                onToggleStep={(si) => {
+                  const stepNo = startIndex + si;
+                  setDoneMap((prev) => ({ ...prev, [stepNo]: !prev[stepNo] }));
+                }}
+              />
+            </Section>
+          ) : (
+            wrapChanged(
+              key,
+              <Section
+                key={sectionKey}
+                title={sectionTitle}
+                part={partLabel}
+                count={partCount}
+              >
+                {extraNodes}
+                <MethodSteps
+                  steps={steps}
+                  startIndex={startIndex}
+                  done={doneForBlock}
+                  beforeByIndex={beforeByIndex}
+                  addedIndices={addedIndices}
+                  changeLabels={{
+                    before: locale === "es" ? "Antes" : "Before",
+                    now: locale === "es" ? "Ahora" : "Now",
+                    new: locale === "es" ? "Nuevo" : "New",
+                  }}
+                  onToggleStep={(si) => {
+                    const stepNo = startIndex + si;
+                    setDoneMap((prev) => ({
+                      ...prev,
+                      [stepNo]: !prev[stepNo],
+                    }));
+                  }}
+                />
+              </Section>,
+            )
+          ),
         );
         return;
       }
       case "ingredients": {
         flush();
-        const factorList =
-          block.factors && block.factors.length > 0 ? block.factors : [1];
-        out.push(
-          <React.Fragment key={key}>
-            {block.allergen && key !== hoistedAllergenId ? (
-              <Allergen
-                summary={block.allergen.summary}
-                detail={block.allergen.detail}
-                selectedAllergens={block.allergen.selectedAllergens}
-                locale={locale}
+        const renderIngredients = (
+          source: Extract<ProcedureBlock, { kind: "ingredients" }>,
+        ): React.ReactElement => {
+          const factors =
+            source.factors && source.factors.length > 0 ? source.factors : [1];
+          return (
+            <>
+              {source.allergen && source.id !== hoistedAllergenId ? (
+                <Allergen
+                  summary={source.allergen.summary}
+                  detail={source.allergen.detail}
+                  selectedAllergens={source.allergen.selectedAllergens}
+                  locale={locale}
+                />
+              ) : null}
+              <IngredientsSection
+                factors={factors}
+                yieldItems={source.yieldItems ?? []}
+                ingredients={(source.ingredients ?? []).map((ing) => ({
+                  name: ing.name,
+                  form: ing.form,
+                  allergen: ing.allergen,
+                  amounts: ing.amounts,
+                }))}
+                batchLabel={t.batch}
+                yieldTitle={t.yieldTitle}
               />
-            ) : null}
-            <IngredientsSection
-              factors={factorList}
-              yieldItems={block.yieldItems ?? []}
-              ingredients={(block.ingredients ?? []).map((ing) => ({
-                name: ing.name,
-                form: ing.form,
-                allergen: ing.allergen,
-                amounts: ing.amounts,
-              }))}
-              batchLabel={t.batch}
-              yieldTitle={t.yieldTitle}
-            />
-          </React.Fragment>,
-        );
+            </>
+          );
+        };
+        const previous = previousForCurrent.get(key);
+        const changed =
+          previousBlocks !== undefined &&
+          (!previous || !hasSameBlockContent(block, previous));
+        if (changed && previous?.kind === "ingredients") {
+          out.push(
+            <div
+              key={key}
+              data-procedure-change="true"
+              className="my-3 space-y-3"
+            >
+              <div>
+                <div className="mb-1 text-[11px] font-bold uppercase tracking-wide text-[var(--color-brand-700)]">
+                  {locale === "es" ? "Antes" : "Before"}
+                </div>
+                <div className="rounded-md bg-[var(--color-brand-50)] p-2">
+                  {renderIngredients(previous)}
+                </div>
+              </div>
+              <div>
+                <div className="mb-1 text-[11px] font-bold uppercase tracking-wide text-[var(--color-ok)]">
+                  {locale === "es" ? "Ahora" : "Now"}
+                </div>
+                <div className="rounded-md bg-[var(--color-ok-tint)] p-2">
+                  {renderIngredients(block)}
+                </div>
+              </div>
+            </div>,
+          );
+        } else {
+          out.push(wrapChanged(key, renderIngredients(block)));
+        }
         return;
       }
       case "recipe": {
@@ -401,38 +831,101 @@ export function BlockRenderer({
         // `procedure-article-body.tsx`, so the launcher's CTA appears above the
         // body and the body's steps appear once, owned by the launcher.
         if (consumedRecipeIds?.has(block.id ?? key)) return;
-        const steps = block.steps.map((s) => toMethodStep(s, locale, t.notes));
-        out.push(
-          <React.Fragment key={key}>
-            {block.allergen && key !== hoistedAllergenId ? (
-              <Allergen
-                summary={block.allergen.summary}
-                detail={block.allergen.detail}
-                selectedAllergens={block.allergen.selectedAllergens}
-                locale={locale}
+        const renderRecipe = (
+          source: Extract<ProcedureBlock, { kind: "recipe" }>,
+        ) => {
+          const steps = source.steps.map((s) =>
+            toMethodStep(s, locale, t.notes),
+          );
+          return (
+            <React.Fragment>
+              {source.allergen && source.id !== hoistedAllergenId ? (
+                <Allergen
+                  summary={source.allergen.summary}
+                  detail={source.allergen.detail}
+                  selectedAllergens={source.allergen.selectedAllergens}
+                  locale={locale}
+                />
+              ) : null}
+              <RecipeBody
+                factors={source.factors ?? []}
+                yieldItems={source.yieldItems ?? []}
+                ingredients={(source.ingredients ?? []).map((ing) => ({
+                  name: ing.name,
+                  form: ing.form,
+                  allergen: ing.allergen,
+                  amounts: ing.amounts,
+                }))}
+                steps={steps}
+                batchLabel={t.batch}
+                yieldTitle={t.yieldTitle}
+                methodTitle={t.method}
+                stepsCount={t.steps(steps.length)}
               />
-            ) : null}
-            <RecipeBody
-              factors={block.factors ?? []}
-              yieldItems={block.yieldItems ?? []}
-              ingredients={(block.ingredients ?? []).map((ing) => ({
-                name: ing.name,
-                form: ing.form,
-                allergen: ing.allergen,
-                amounts: ing.amounts,
-              }))}
-              steps={steps}
-              batchLabel={t.batch}
-              yieldTitle={t.yieldTitle}
-              methodTitle={t.method}
-              stepsCount={t.steps(steps.length)}
-            />
-          </React.Fragment>,
-        );
+            </React.Fragment>
+          );
+        };
+        const previous = previousForCurrent.get(key);
+        if (
+          previous?.kind === "recipe" &&
+          previousBlocks !== undefined &&
+          !hasSameBlockContent(block, previous)
+        ) {
+          out.push(
+            <React.Fragment key={key}>
+              {compareLayouts(renderRecipe(previous), renderRecipe(block))}
+            </React.Fragment>,
+          );
+        } else
+          out.push(
+            <React.Fragment key={key}>
+              {wrapChanged(key, renderRecipe(block))}
+            </React.Fragment>,
+          );
         return;
       }
       case "checklist": {
         const heading = pickOpt(block.title, locale);
+        const previous = previousForCurrent.get(key);
+        const changed =
+          previousBlocks !== undefined &&
+          (!previous || !hasSameBlockContent(block, previous));
+        if (changed && previous?.kind === "checklist") {
+          add(
+            key,
+            <div data-procedure-change="true" className="my-3 space-y-3">
+              <div>
+                <div className="mb-1 text-[11px] font-bold uppercase tracking-wide text-[var(--color-brand-700)]">
+                  {locale === "es" ? "Antes" : "Before"}
+                </div>
+                <div className="rounded-md bg-[var(--color-brand-50)] p-2">
+                  <ChecklistBlock
+                    blockId={`${block.id}-previous`}
+                    title={pickOpt(previous.title, locale)}
+                    items={previous.items}
+                    locale={locale}
+                    readOnly
+                  />
+                </div>
+              </div>
+              <div>
+                <div className="mb-1 text-[11px] font-bold uppercase tracking-wide text-[var(--color-ok)]">
+                  {locale === "es" ? "Ahora" : "Now"}
+                </div>
+                <div className="rounded-md bg-[var(--color-ok-tint)] p-2">
+                  <ChecklistBlock
+                    blockId={block.id}
+                    title={heading}
+                    items={block.items}
+                    locale={locale}
+                  />
+                </div>
+              </div>
+            </div>,
+            false,
+          );
+          return;
+        }
         add(
           key,
           <ChecklistBlock
@@ -445,26 +938,66 @@ export function BlockRenderer({
         return;
       }
       case "linked_procedures": {
-        add(
-          key,
+        const renderLinked = (
+          source: Extract<ProcedureBlock, { kind: "linked_procedures" }>,
+        ) => (
           <LinkedProceduresDocBlock
-            procedureIds={block.procedureIds}
+            procedureIds={source.procedureIds}
             locale={locale}
             trainingCourseId={trainingCourseId}
             renderBlocks={(procBlocks, l) => (
               <BlockRenderer blocks={procBlocks} locale={l} />
             )}
-          />,
+          />
         );
+        const previous = previousForCurrent.get(key);
+        if (
+          previous?.kind === "linked_procedures" &&
+          previousBlocks !== undefined &&
+          !hasSameBlockContent(block, previous)
+        ) {
+          add(
+            key,
+            compareLayouts(renderLinked(previous), renderLinked(block)),
+            false,
+          );
+        } else add(key, renderLinked(block));
         return;
       }
     }
   });
   flush();
+  const removedBlocks = (previousBlocks ?? []).filter(
+    (previous) => !matchedPrevious.has(previous),
+  );
 
   return (
     <>
       {out}
+      {removedBlocks.length > 0 && (
+        <Section
+          title={locale === "es" ? "Contenido eliminado" : "Removed content"}
+        >
+          {removedBlocks.map((block) => (
+            <div
+              key={block.id}
+              data-procedure-change="true"
+              className="my-2 rounded-lg border border-amber-300 bg-amber-50/70 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/20 dark:text-amber-100"
+            >
+              <div className="mb-1 text-[11px] font-bold uppercase tracking-wide">
+                {locale === "es" ? "Antes" : "Before"}
+              </div>
+              <p className="whitespace-pre-wrap">
+                {summarizeOldBlock(block, locale) ||
+                  (locale === "es" ? "Contenido anterior" : "Previous content")}
+              </p>
+              <div className="mt-2 text-[11px] font-bold uppercase tracking-wide text-rose-800 dark:text-rose-300">
+                {locale === "es" ? "Eliminado" : "Removed"}
+              </div>
+            </div>
+          ))}
+        </Section>
+      )}
       {attachmentRows.length > 0 && (
         <Section title={t.attachments}>
           <AttachmentCardsBlock

@@ -122,6 +122,10 @@ export function TrainingCourseExplorer({
           isArchived: bc.status === "archived",
           createdAt: bc.createdAt,
           updatedAt: bc.updatedAt,
+          version: bc.version ?? 1,
+          rootCourseId: bc.rootCourseId ?? null,
+          changeSummaryEn: bc.changeSummaryEn ?? null,
+          changeSummaryEs: bc.changeSummaryEs ?? null,
           attachedToTraining: true,
           chapterCount: bc.chapterCount ?? 0,
           quizCount: bc.quizCount ?? 0,
@@ -133,6 +137,7 @@ export function TrainingCourseExplorer({
         } as unknown as Procedure,
         chapterCount: bc.chapterCount ?? 0,
         assignmentCount: assignCount,
+        isVersioned: (bc.version ?? 1) > 1 || Boolean(bc.rootCourseId),
       };
     });
   }, [coursesData?.items]);
@@ -446,6 +451,15 @@ export function TrainingCourseExplorer({
                           {t("statusUnassigned")}
                         </StatusPill>
                       )}
+
+                      {/* Version Pill — shown for any course in a version
+                          lineage (v2+, or a republished v1 snapshot that was
+                          unarchived back into the live list). */}
+                      {row.isVersioned && row.course.version ? (
+                        <StatusPill tone="info">
+                          v{row.course.version}
+                        </StatusPill>
+                      ) : null}
 
                       {/* Quiz Pill */}
                       {hasQuiz ? null : (

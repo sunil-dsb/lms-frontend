@@ -104,6 +104,13 @@ export interface AdminEmployee extends Employee {
   /** Active magic-link invite URL. Returned by the backend for `pending`
    *  employees (GET detail + PUT when an email change re-invites). */
   inviteUrl?: string;
+  hasOverdueTraining?: boolean;
+  overdueCourses?: Array<{
+    id: string;
+    titleEn: string;
+    titleEs: string;
+    dueDate: string;
+  }>;
 }
 
 export interface CreateEmployeeInput {
@@ -547,6 +554,9 @@ export interface Procedure {
   status: ProcedureStatus;
   bodyEn: ProcedureBody;
   bodyEs: ProcedureBody;
+  /** Body before the most recent content edit, when available. */
+  previousBodyEn?: ProcedureBody | null;
+  previousBodyEs?: ProcedureBody | null;
   /** Per-procedure icon override. Stored as an R2 public URL when the
    *  backend persistence is wired; in the demo (no backend) it carries a
    *  session-scoped `blob:` URL. `null` means the category's default SVG
@@ -572,6 +582,10 @@ export interface Procedure {
    *  SOP prints cleanly for station posting, carrying a QR code that
    *  links back to the current version." Starts at 1. */
   version?: number;
+  /** Revision of employee-visible procedure content. */
+  contentRevision?: number;
+  /** Server-side, employee-specific review state. */
+  hasUnreviewedChanges?: boolean;
   /** Soft-archive flag. Per PROJECT_OVERVIEW §02 Content Creation:
    *  "Content moves through draft, published and archived states."
    *  Archived procedures stay visible in the admin library under an
@@ -638,6 +652,14 @@ export interface Procedure {
   isPromo?: boolean;
   /** Expiration timestamp for the promo status. After this time, reverts to regular procedure. */
   promoExpiresAt?: string | null;
+  /** Whether the procedure should appear in the general employee browse directory */
+  showInListing?: boolean;
+  /** Changelog description for new versions */
+  changeSummaryEn?: string | null;
+  changeSummaryEs?: string | null;
+  createNewVersion?: boolean;
+  bumpLinkedCourses?: boolean;
+  rootProcedureId?: string | null;
   /** Employees selected in the promo editor. Persisted via `assignUsers`. */
   promoEmployeeIds?: string[] | null;
   /** Start timestamp of the promo run window. Before this instant the dish
@@ -722,6 +744,14 @@ export interface CreateProcedureInput {
   isPromo?: boolean;
   /** Expiration timestamp for the promo status. After this time, reverts to regular procedure. */
   promoExpiresAt?: string | null;
+  /** Whether the procedure should appear in the general employee browse directory */
+  showInListing?: boolean;
+  /** Changelog description for new versions */
+  changeSummaryEn?: string | null;
+  changeSummaryEs?: string | null;
+  createNewVersion?: boolean;
+  bumpLinkedCourses?: boolean;
+  rootProcedureId?: string | null;
   /** Employee IDs selected for this promo; the API persists them in assignUsers. */
   promoEmployeeIds?: string[];
   /** Start timestamp of the promo run window. Before this instant the dish
@@ -768,6 +798,12 @@ export interface TrainingAssignment {
   completedStepIds: string[];
   quizPassedAt: string | null;
   acknowledgedAt: string | null;
+  /** Legacy assignment flag; course updates are informational, not forced retakes. */
+  needsRetake?: boolean;
+  completedVersion?: number | null;
+  reviewedRevision?: number;
+  hasUnreviewedChanges?: boolean;
+  reassignedAt?: string | null;
 }
 
 export interface CreateTrainingAssignmentInput {
@@ -785,6 +821,10 @@ export interface TrainingCourseRow {
   completeCount?: number;
   inProgressCount?: number;
   overdueCount?: number;
+  /** True when the course belongs to a version lineage (v2+ or a
+   *  republished snapshot). Used to show the `v{n}` badge, including on an
+   *  older version that was unarchived back into the live list. */
+  isVersioned?: boolean;
 }
 
 /** Aggregated row used by `/employee/training`. `effectiveStatus` lifts
@@ -806,12 +846,7 @@ export interface TrainingAssignmentRow {
  *  due date. `due` and `in_progress` collapse into `in_progress` — to the
  *  admin scanning the page both simply mean "not finished yet". */
 export type ProgressStatus =
-  | "complete"
-  | "in_progress"
-  | "overdue"
-  | "not_started"
-  | "due_soon"
-  | "restricted";
+  "complete" | "in_progress" | "overdue" | "not_started" | "due_soon";
 
 /** A course referenced by a progress row. Carries both titles so the view
  *  picks the reader's language the way the other training surfaces do. */
@@ -828,7 +863,6 @@ export interface TrainingProgressSummary {
   overdue: number;
   notStarted?: number;
   dueSoon?: number;
-  restricted?: number;
 }
 
 /** Minimal per-course fields used to build the admin home training card. */
@@ -853,7 +887,6 @@ export interface EmployeeProgressRow {
   coursesTotal: number;
   requiredCoursesDone?: number;
   requiredCoursesTotal?: number;
-  isRestricted?: boolean;
   isOverridden?: boolean;
   /** The unfinished course due soonest — what this person should be on.
    *  Null when every assigned course is finished. */

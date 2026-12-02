@@ -2,7 +2,10 @@ import type { Dispatch, SetStateAction } from "react";
 import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import type { QueryClient } from "@tanstack/react-query";
 import { toast } from "@/components/ui/toast";
-import { PROCEDURES_QUERY_KEY } from "@/services/library/hooks";
+import {
+  PROCEDURES_QUERY_KEY,
+  PROCEDURE_VERSIONS_QUERY_KEY,
+} from "@/services/library/hooks";
 import {
   ApiException,
   createProcedure,
@@ -56,6 +59,7 @@ interface ProcedureSaveDependencies {
   iconImageUrl: string | null;
   protection: ProcedureProtection;
   isPromo: boolean;
+  showInListing?: boolean;
   promoExpiresAt: string | null;
   promoStartsAt: string | null;
   promoEmployeeIds: string[];
@@ -69,9 +73,14 @@ interface ProcedureSaveDependencies {
   setError: Dispatch<SetStateAction<string | null>>;
 }
 
-export function createProcedureSaveHandler(
-  deps: ProcedureSaveDependencies,
-): (status: "draft" | "published") => void {
+export function createProcedureSaveHandler(deps: ProcedureSaveDependencies): (
+  status: "draft" | "published",
+  options?: {
+    createNewVersion?: boolean;
+    changeSummary?: string;
+    bumpLinkedCourses?: boolean;
+  },
+) => void {
   const {
     quizQuestionMissingAnswer,
     setStep,
@@ -99,6 +108,7 @@ export function createProcedureSaveHandler(
     iconImageUrl,
     protection,
     isPromo,
+    showInListing,
     promoExpiresAt,
     promoStartsAt,
     promoEmployeeIds,
@@ -112,7 +122,14 @@ export function createProcedureSaveHandler(
     setError,
   } = deps;
 
-  return function save(status: "draft" | "published"): void {
+  return function save(
+    status: "draft" | "published",
+    options?: {
+      createNewVersion?: boolean;
+      changeSummary?: string;
+      bumpLinkedCourses?: boolean;
+    },
+  ): void {
     if (status === "published" && quizQuestionMissingAnswer) {
       setStep("quiz");
       const isSeq = quizQuestionMissingAnswer.type === "sequence";
@@ -164,13 +181,21 @@ export function createProcedureSaveHandler(
             const { isUuid } = await import("@/services/library/api");
             const ownerId =
               initial && isUuid(initial.id) ? initial.id : importedId;
-            await updateQuiz(prevQuizId, {
-              nameEn: quizNameEn,
-              nameEs: quizNameEs,
-              questions: quiz.questions,
-              ...(ownerId && isUuid(ownerId) ? { procedureId: ownerId } : {}),
-            });
-            quizId = prevQuizId;
+            try {
+              await updateQuiz(prevQuizId, {
+                nameEn: quizNameEn,
+                nameEs: quizNameEs,
+                questions: quiz.questions,
+                ...(ownerId && isUuid(ownerId) ? { procedureId: ownerId } : {}),
+              });
+              quizId = prevQuizId;
+            } catch (quizErr) {
+              console.warn(
+                "Warning: Quiz update encountered an issue, preserving existing quiz link:",
+                quizErr,
+              );
+              quizId = prevQuizId;
+            }
           } else {
             quizId = (
               await createQuiz({
@@ -265,6 +290,7 @@ export function createProcedureSaveHandler(
           audience: audience.mode === "everyone" ? null : audience,
           protection,
           isPromo,
+          showInListing: showInListing !== undefined ? showInListing : true,
           promoStartsAt:
             isPromo && promoStartsAt
               ? fromLocalDatetimeInput(promoStartsAt)
@@ -292,6 +318,12 @@ export function createProcedureSaveHandler(
           await updateProcedure(initial.id, {
             ...input,
             status: flipViaPublish ? "draft" : input.status,
+            ...(options?.createNewVersion && { createNewVersion: true }),
+            ...(options?.bumpLinkedCourses && { bumpLinkedCourses: true }),
+            ...(options?.changeSummary && {
+              changeSummaryEn: options.changeSummary,
+              changeSummaryEs: options.changeSummary,
+            }),
           });
           if (flipViaPublish) {
             await publishProcedure(initial.id);
@@ -316,6 +348,10 @@ export function createProcedureSaveHandler(
         }
         await queryClient.invalidateQueries({
           queryKey: PROCEDURES_QUERY_KEY,
+          refetchType: "all",
+        });
+        await queryClient.invalidateQueries({
+          queryKey: PROCEDURE_VERSIONS_QUERY_KEY,
           refetchType: "all",
         });
         queryClient.removeQueries({ queryKey: PROCEDURES_QUERY_KEY });

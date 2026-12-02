@@ -167,6 +167,9 @@ export function useProcedureEditorModel({
   const [isPromo, setIsPromo] = React.useState<boolean>(
     initial?.isPromo ?? false,
   );
+  const [showInListing, setShowInListing] = React.useState<boolean>(
+    initial?.showInListing ?? true,
+  );
   const [promoStartsAt, setPromoStartsAt] = React.useState<string | null>(
     toLocalDatetimeInput(initial?.promoStartsAt),
   );
@@ -588,6 +591,7 @@ export function useProcedureEditorModel({
     iconImageUrl,
     protection,
     isPromo,
+    showInListing,
     promoExpiresAt,
     promoStartsAt,
     promoEmployeeIds,
@@ -654,6 +658,8 @@ export function useProcedureEditorModel({
     setAudience,
     protection,
     setProtection,
+    showInListing,
+    setShowInListing,
     isPromo,
     setIsPromo,
     promoExpiresAt,

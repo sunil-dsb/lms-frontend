@@ -14,11 +14,14 @@ export function ChecklistBlock({
   title,
   items,
   locale,
+  readOnly = false,
 }: {
   blockId: string;
   title: string | undefined;
   items: { id: string; text: Localised }[];
   locale: "en" | "es";
+  /** Render historical checklist content for a change comparison. */
+  readOnly?: boolean;
 }): React.ReactElement {
   const [picked, setPicked] = React.useState<Record<string, boolean>>({});
 
@@ -50,12 +53,14 @@ export function ChecklistBlock({
                 type="button"
                 role="checkbox"
                 aria-checked={checked}
-                onClick={() => toggle(it.id)}
+                onClick={readOnly ? undefined : () => toggle(it.id)}
+                disabled={readOnly}
                 className={cn(
-                  "checklist-row group flex w-full items-start gap-3 sm:gap-3 text-left transition-colors rounded-xl px-3 sm:px-4 py-3 sm:py-3 cursor-pointer",
+                  "checklist-row group flex w-full items-start gap-3 sm:gap-3 text-left transition-colors rounded-xl px-3 sm:px-4 py-3 sm:py-3",
+                  !readOnly && "cursor-pointer",
                   checked
                     ? "checklist-row--done bg-[var(--color-ok-tint)]"
-                    : "hover:bg-[var(--color-wash)]",
+                    : !readOnly && "hover:bg-[var(--color-wash)]",
                 )}
               >
                 <span
@@ -63,7 +68,10 @@ export function ChecklistBlock({
                     "checklist-box flex size-5 shrink-0 items-center justify-center rounded border transition-colors mt-0.5",
                     checked
                       ? "checklist-box--on border-[var(--color-ok-fill)] bg-[var(--color-ok-fill)] text-white"
-                      : "checklist-box--off border-[var(--color-line-2)] bg-[var(--color-surface)] text-transparent group-hover:border-[var(--color-ink-3)]",
+                      : "checklist-box--off border-[var(--color-line-2)] bg-[var(--color-surface)] text-transparent",
+                    !readOnly &&
+                      !checked &&
+                      "group-hover:border-[var(--color-ink-3)]",
                   )}
                   aria-hidden="true"
                 >

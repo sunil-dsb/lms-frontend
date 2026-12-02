@@ -8,6 +8,7 @@ import {
   fetchProcedures,
   fetchAssignedProcedures,
   fetchProcedureById,
+  fetchProcedureVersions,
   createProcedure,
   updateProcedure,
   archiveProcedure,
@@ -79,6 +80,18 @@ export function useProcedure(id: string, isAdmin = false) {
     queryKey: [...PROCEDURES_QUERY_KEY, id, { isAdmin }],
     queryFn: () => fetchProcedureById(id, isAdmin),
     enabled: Boolean(id),
+  });
+}
+
+export const PROCEDURE_VERSIONS_QUERY_KEY = ["procedure_versions"] as const;
+
+export function useProcedureVersions(idOrSlug?: string) {
+  return useQuery({
+    queryKey: [...PROCEDURE_VERSIONS_QUERY_KEY, idOrSlug],
+    queryFn: () =>
+      idOrSlug ? fetchProcedureVersions(idOrSlug) : Promise.resolve([]),
+    enabled: Boolean(idOrSlug),
+    staleTime: 60 * 1000,
   });
 }
 

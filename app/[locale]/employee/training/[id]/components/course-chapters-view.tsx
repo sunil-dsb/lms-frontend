@@ -1,12 +1,15 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { LuSparkles, LuArrowDown } from "react-icons/lu";
 import type { CourseChaptersViewData } from "@/lib/course-chapters-data";
 import { CourseChaptersHeader } from "./course-chapters-header";
 import { CourseChapterItem } from "./course-chapter-item";
 import { StickyContinueButton } from "./sticky-continue-button";
 import { ContentProtection } from "@/components/security/content-protection";
+import { markMyTrainingCourseReviewed } from "@/services/courses/api";
 import type { Employee } from "@/lib/types";
 
 interface CourseChaptersViewProps {
@@ -27,8 +30,8 @@ interface CourseChaptersViewProps {
  * Course chapters overview screen matching the user's reference mockup (Image 2):
  * - Back link ("< Training")
  * - Course Title & Subtitle (No "Required" or "Everyone" tags)
- * - Metadata badges: [Due in 2 days] [⏱ About 8 min left]
- * - Brand terracotta Progress bar ("3 of 5 · 60%")
+ * - Metadata badges: [Due in 2 days] [â± About 8 min left]
+ * - Brand terracotta Progress bar ("3 of 5 Â· 60%")
  * - Connected timeline of chapters with complete checkmark, active terracotta number, and locked states
  * - Fixed bottom CTA ("Continue chapter 4")
  */
@@ -45,6 +48,12 @@ export function CourseChaptersView({
   employee,
 }: CourseChaptersViewProps): React.ReactElement {
   const t = useTranslations("employee.training");
+  const router = useRouter();
+  const [reviewSavedFor, setReviewSavedFor] = React.useState<string | null>(
+    null,
+  );
+  const [savingReview, setSavingReview] = React.useState(false);
+  const [reviewError, setReviewError] = React.useState(false);
   const isAdministrator =
     isAdmin ??
     Boolean(
@@ -67,10 +76,20 @@ export function CourseChaptersView({
     estimatedMinutesLeft,
   } = data;
 
+  const [showFullSummary, setShowFullSummary] = React.useState(false);
   const effectiveBasePath =
     basePath ?? `/${locale}/employee/training/${courseId}`;
+  const reviewKey = `${courseId}:${data.contentRevision ?? data.version ?? 1}`;
+  const reviewSaved = reviewSavedFor === reviewKey;
 
-  const effectiveChapters = chapters;
+  const hasPendingReview =
+    !isAdministrator && data.hasUnreviewedChanges === true && !reviewSaved;
+  const effectiveChapters = hasPendingReview
+    ? chapters
+    : chapters.map((chapter) => ({ ...chapter, isUpdated: false }));
+  const updatedChapters = effectiveChapters.filter(
+    (chapter) => chapter.isUpdated,
+  );
 
   const effectiveCompletedCount = effectiveChapters.filter(
     (c) => c.status === "complete",
@@ -82,6 +101,12 @@ export function CourseChaptersView({
     effectiveChapters.length > 0
       ? Math.round((effectiveCompletedCount / effectiveChapters.length) * 100)
       : progressPercent;
+  const hasVersionUpdate = Boolean(
+    data.version &&
+    (data.completedVersion != null
+      ? data.version > data.completedVersion
+      : data.version > 1),
+  );
 
   const nextActive = effectiveChapters.find((c) => c.status === "active");
   const effectiveNextNumber = effectiveAllComplete
@@ -126,16 +151,152 @@ export function CourseChaptersView({
             locale={locale}
             title={title}
             purpose={purpose}
+            version={data.version}
             progressPercent={effectiveProgressPercent}
             completedChaptersCount={effectiveCompletedCount}
             totalChaptersCount={totalChaptersCount}
-            dueAt={dueAt}
+            dueAt={effectiveAllComplete ? undefined : dueAt}
             estimatedMinutesLeft={estimatedMinutesLeft}
             backLabel={backLabel ?? t("navTraining")}
             backHref={backHref}
             extraActions={extraHeaderActions}
             showProgress={showProgress}
           />
+
+          {/* Course update notice and direct links to changed chapters. */}
+          {hasPendingReview && (
+            <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] p-4 text-xs shadow-xs">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div className="flex items-center gap-2 font-semibold text-sm text-[var(--color-ink)]">
+                  <LuSparkles className="size-4 text-[var(--color-brand)] shrink-0" />
+                  <span>
+                    {hasVersionUpdate
+                      ? locale === "es"
+                        ? `Novedades de la versión v${data.version}`
+                        : `What's new in v${data.version}`
+                      : locale === "es"
+                        ? "Actualizaciones y cambios recientes"
+                        : "Recent Updates & Changes"}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={savingReview}
+                  onClick={async () => {
+                    setSavingReview(true);
+                    setReviewError(false);
+                    try {
+                      await markMyTrainingCourseReviewed(
+                        courseId,
+                        data.contentRevision ?? data.version ?? 1,
+                      );
+                      setReviewSavedFor(reviewKey);
+                      router.refresh();
+                    } catch {
+                      setReviewError(true);
+                    } finally {
+                      setSavingReview(false);
+                    }
+                  }}
+                  className="inline-flex items-center rounded-lg border border-[var(--color-ok)]/30 bg-[var(--color-ok-tint)] px-3 py-1 text-xs font-semibold text-[var(--color-ok)] hover:opacity-90 disabled:opacity-60 cursor-pointer transition-opacity"
+                >
+                  {savingReview
+                    ? locale === "es"
+                      ? "Guardando…"
+                      : "Saving…"
+                    : locale === "es"
+                      ? "Marcar cambios revisados"
+                      : "Mark changes reviewed"}
+                </button>
+              </div>
+              {(() => {
+                const summaryText =
+                  data.changeSummary || t("courseUpdateFallback");
+                const isLong = summaryText.length > 140;
+                return (
+                  <div className="mt-2 pl-6">
+                    <p className="text-xs text-[var(--color-ink-2)] leading-relaxed">
+                      {isLong && !showFullSummary
+                        ? `${summaryText.slice(0, 140).trimEnd()}…`
+                        : summaryText}
+                    </p>
+                    {isLong && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setShowFullSummary((prev: boolean) => !prev)
+                        }
+                        className="mt-1 text-xs font-semibold text-[var(--color-brand-600)] hover:underline cursor-pointer"
+                      >
+                        {showFullSummary
+                          ? locale === "es"
+                            ? "Ver menos"
+                            : "Show less"
+                          : locale === "es"
+                            ? "Leer más"
+                            : "Read more"}
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
+              {updatedChapters.length > 0 && (
+                <div
+                  className="mt-3 flex flex-wrap gap-2 pl-6"
+                  aria-label={
+                    locale === "es"
+                      ? "Capítulos actualizados"
+                      : "Updated chapters"
+                  }
+                >
+                  {updatedChapters.map((chapter) => (
+                    <button
+                      key={chapter.id}
+                      type="button"
+                      onClick={() => {
+                        const target = document.getElementById(
+                          `course-chapter-${chapter.id}`,
+                        );
+                        if (!target) return;
+                        target.scrollIntoView({
+                          behavior: "smooth",
+                          block: "center",
+                        });
+                        target.classList.add(
+                          "ring-2",
+                          "ring-[var(--color-brand)]",
+                          "transition-all",
+                          "duration-500",
+                        );
+                        setTimeout(
+                          () =>
+                            target.classList.remove(
+                              "ring-2",
+                              "ring-[var(--color-brand)]",
+                            ),
+                          2500,
+                        );
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg bg-[var(--color-brand-600)]/10 px-3 py-1 text-xs font-semibold text-[var(--color-brand-700)] transition-colors hover:bg-[var(--color-brand-600)]/20"
+                    >
+                      <span>{chapter.title}</span>
+                      <LuArrowDown className="size-3" />
+                    </button>
+                  ))}
+                </div>
+              )}
+              {reviewError ? (
+                <p
+                  role="alert"
+                  className="mt-2 pl-6 text-xs text-[var(--color-bad)]"
+                >
+                  {locale === "es"
+                    ? "No se pudo guardar la revisión. Inténtalo de nuevo."
+                    : "Could not save your review. Please try again."}
+                </p>
+              ) : null}
+            </div>
+          )}
 
           {/* Course Chapters Cards List */}
           <section aria-label="Course chapters" className="pt-2">
