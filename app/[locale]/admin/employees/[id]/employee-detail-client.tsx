@@ -53,7 +53,10 @@ import {
 import {
   revokeTrainingOverrideApi,
   unassignCourseApi,
+  updateAssignmentDueDatesApi,
 } from "@/services/courses/api";
+import { ChangeDueDateModal } from "@/components/admin/change-due-date-modal";
+import { useUpdateAssignmentDueDates } from "@/services/courses/hooks";
 import { useRoles } from "@/services/jobs/hooks";
 import { useStations } from "@/services/stations/hooks";
 import { useLocations } from "@/services/locations/hooks";
@@ -240,6 +243,14 @@ export function EmployeeDetailClient({
   const [overrideModalOpen, setOverrideModalOpen] = useState(false);
   const [confirmRevokeOpen, setConfirmRevokeOpen] = useState(false);
   const [revoking, setRevoking] = useState(false);
+  const [changeDueDate, setChangeDueDate] = useState<{
+    courseId: string;
+    courseTitle: string;
+    dueDate: string;
+  } | null>(null);
+
+  // Hook for updating assignment due dates
+  const updateDueDateMutation = useUpdateAssignmentDueDates();
 
   function openEdit(): void {
     if (!employee || !canEditThisEmployee) return;
@@ -1193,24 +1204,49 @@ export function EmployeeDetailClient({
                       </StatusPill>
                     )}
                     {canAssignToThisEmployee && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setUnassigningCourse({
-                            id: row.assignment.courseId,
-                            title: courseTitle,
-                          })
-                        }
-                        title={isEs ? "Desasignar curso" : "Unassign course"}
-                        className="rounded p-1 text-[var(--color-ink-3)] hover:text-[var(--color-bad)] hover:bg-[var(--color-panel)] transition-colors cursor-pointer"
-                        aria-label={
-                          isEs
-                            ? `Desasignar ${courseTitle}`
-                            : `Unassign ${courseTitle}`
-                        }
-                      >
-                        <LuTrash2 className="size-4" />
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setChangeDueDate({
+                              courseId: row.assignment.courseId,
+                              courseTitle: courseTitle,
+                              dueDate: row.assignment.dueAt,
+                            })
+                          }
+                          title={
+                            isEs
+                              ? "Cambiar fecha de vencimiento"
+                              : "Change due date"
+                          }
+                          className="rounded p-1 text-[var(--color-ink-3)] hover:text-[var(--color-brand-600)] hover:bg-[var(--color-brand-tint)] transition-colors cursor-pointer"
+                          aria-label={
+                            isEs
+                              ? `Cambiar fecha de ${courseTitle}`
+                              : `Change due date for ${courseTitle}`
+                          }
+                        >
+                          <LuCalendar className="size-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setUnassigningCourse({
+                              id: row.assignment.courseId,
+                              title: courseTitle,
+                            })
+                          }
+                          title={isEs ? "Desasignar curso" : "Unassign course"}
+                          className="rounded p-1 text-[var(--color-ink-3)] hover:text-[var(--color-bad)] hover:bg-[var(--color-panel)] transition-colors cursor-pointer"
+                          aria-label={
+                            isEs
+                              ? `Desasignar ${courseTitle}`
+                              : `Unassign ${courseTitle}`
+                          }
+                        >
+                          <LuTrash2 className="size-4" />
+                        </button>
+                      </>
                     )}
                   </div>
                 </li>
@@ -1303,6 +1339,28 @@ export function EmployeeDetailClient({
           }
           confirmLabel={isEs ? "Desasignar" : "Unassign"}
           variant="destructive"
+        />
+      )}
+
+      {/* Change Due Date Modal */}
+      {employee && changeDueDate && (
+        <ChangeDueDateModal
+          open={true}
+          onClose={() => setChangeDueDate(null)}
+          courseId={changeDueDate.courseId}
+          courseTitle={changeDueDate.courseTitle}
+          employeeIds={[id]}
+          employeeName={employee.name}
+          currentDueDate={changeDueDate.dueDate}
+          onSuccess={() => {
+            void queryClient.invalidateQueries({
+              queryKey: ["employee", "training", id],
+            });
+            void queryClient.invalidateQueries({
+              queryKey: ["admin-training-progress"],
+            });
+            setChangeDueDate(null);
+          }}
         />
       )}
     </div>

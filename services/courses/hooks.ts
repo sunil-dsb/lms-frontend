@@ -10,6 +10,7 @@ import {
   deleteCourse,
   saveCourse,
   assignCourseApi,
+  updateAssignmentDueDatesApi,
   fetchMyTraining,
   type SaveCourseInput,
 } from "./api";
@@ -187,6 +188,34 @@ export function useSaveCourse() {
       if (saved?.id) {
         queryClient.setQueryData([...COURSES_QUERY_KEY, saved.id], saved);
       }
+    },
+  });
+}
+
+export function useUpdateAssignmentDueDates() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      courseId,
+      employeeIds,
+      dueDate,
+    }: {
+      courseId: string;
+      employeeIds: string[];
+      dueDate: string;
+    }) => updateAssignmentDueDatesApi(courseId, employeeIds, dueDate),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: COURSES_QUERY_KEY,
+        exact: true,
+      });
+      queryClient.invalidateQueries({
+        queryKey: [...COURSES_QUERY_KEY, variables.courseId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["employee", "training"],
+      });
     },
   });
 }
