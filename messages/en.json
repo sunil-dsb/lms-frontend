@@ -122,6 +122,27 @@
     "signOut": "Sign out",
     "back": "Back",
     "darkMode": "Dark mode",
+    "notifications": {
+      "title": "Notifications",
+      "markAllRead": "Mark all as read",
+      "empty": "No notifications yet.",
+      "error": "Couldn't load notifications.",
+      "prefs": {
+        "title": "Notification preferences",
+        "subtitle": "Choose how and when you want to be notified.",
+        "loading": "Loading notification preferences…",
+        "loadFailed": "Couldn't load notification preferences.",
+        "saveFailed": "Couldn't save preferences.",
+        "channels": "Channels",
+        "inApp": "In-app notifications",
+        "email": "Email notifications",
+        "categories": "Categories",
+        "courses": "Courses (assigned, updated, due soon, overdue)",
+        "procedures": "Procedures (published & updated)",
+        "team": "Team updates",
+        "promos": "Announcements & promotions"
+      }
+    },
     "roleEmployee": "Employee",
     "dashboard": {
       "welcome": "Welcome, {name}.",
@@ -1338,6 +1359,10 @@
     "employeeCodeLabel": "Employee code",
     "employeeCodePlaceholder": "e.g. 001234",
     "employeeCodeHint": "Optional — exactly 6 characters if set.",
+    "startDateLabel": "Start / Joining Date",
+    "startDatePlaceholder": "YYYY-MM-DD",
+    "hourlyRateLabel": "Hourly Rate ($)",
+    "hourlyRatePlaceholder": "e.g. 21.50",
     "languageLabel": "Preferred language",
     "locationLabel": "Location",
     "roleLabel": "Role",

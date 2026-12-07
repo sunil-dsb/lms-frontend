@@ -19,6 +19,37 @@ export default async function EmployeeLayout({
     cookieStore.get("better-auth.session_token");
   if (!hasSession) redirect(`/${locale}/login`);
 
+  try {
+    const apiBase =
+      process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ||
+      "http://localhost:8000";
+    const token = cookieStore.get("lms_token")?.value;
+    const meRes = await fetch(`${apiBase}/api/v1/auth/me`, {
+      headers: {
+        cookie: cookieStore.toString(),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      cache: "no-store",
+    });
+    if (meRes.ok) {
+      const meJson = (await meRes.json()) as {
+        data?: { employee?: { profileCompleted?: boolean } };
+      };
+      if (meJson.data?.employee?.profileCompleted === false) {
+        redirect(`/${locale}/complete-profile`);
+      }
+    }
+  } catch (err) {
+    if (
+      err &&
+      typeof err === "object" &&
+      "digest" in err &&
+      String((err as { digest?: string }).digest).startsWith("NEXT_REDIRECT")
+    ) {
+      throw err;
+    }
+  }
+
   async function signOut(): Promise<void> {
     "use server";
     await logout();

@@ -82,7 +82,12 @@ export function LoginForm({
     startTransition(async () => {
       try {
         const res = await login({ email: trimmedEmail, password });
-        if (canAccessAdminPortal(res.employee?.role)) {
+        if (
+          res.employee &&
+          (res.employee as { profileCompleted?: boolean }).profileCompleted === false
+        ) {
+          router.replace(`/${locale}/complete-profile`);
+        } else if (canAccessAdminPortal(res.employee?.role)) {
           router.replace(`/${locale}/admin`);
         } else {
           router.replace(`/${locale}/employee/home`);

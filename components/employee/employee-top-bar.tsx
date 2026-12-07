@@ -5,6 +5,7 @@ import Link from "next/link";
 import { flushSync } from "react-dom";
 import { LuArrowUpRight, LuLogOut, LuMoon, LuUserRound } from "react-icons/lu";
 import { LocaleSwitch } from "@/components/ui/locale-switch";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { EmployeeTopBarBackButton } from "./employee-top-bar-back-button";
 import { THEME_COOKIE, THEME_MAX_AGE } from "@/lib/theme";
 
@@ -137,8 +138,8 @@ export function EmployeeTopBar({
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/brand-mark.png"
-            alt={restaurantName}
+            src="/baysics-icon.svg"
+            alt="Baysics"
             width={30}
             height={30}
             style={{
@@ -155,8 +156,9 @@ export function EmployeeTopBar({
         </Link>
       </div>
 
-      {/* Right controls: Language switcher + User avatar trigger */}
+      {/* Right controls: Language switcher + Notifications + User avatar trigger */}
       <div className="flex shrink-0 items-center" style={{ gap: "10px" }}>
+        <NotificationBell locale={locale} />
         <LocaleSwitch
           locale={locale}
           label={labels.langLabel ?? "Language"}

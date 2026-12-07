@@ -122,6 +122,27 @@
     "signOut": "Cerrar sesión",
     "back": "Volver",
     "darkMode": "Modo oscuro",
+    "notifications": {
+      "title": "Notificaciones",
+      "markAllRead": "Marcar todas como leídas",
+      "empty": "Aún no hay notificaciones.",
+      "error": "No se pudieron cargar las notificaciones.",
+      "prefs": {
+        "title": "Preferencias de notificaciones",
+        "subtitle": "Elige cómo y cuándo quieres recibir notificaciones.",
+        "loading": "Cargando preferencias de notificaciones…",
+        "loadFailed": "No se pudieron cargar las preferencias de notificaciones.",
+        "saveFailed": "No se pudieron guardar las preferencias.",
+        "channels": "Canales",
+        "inApp": "Notificaciones en la app",
+        "email": "Notificaciones por correo",
+        "categories": "Categorías",
+        "courses": "Cursos (asignados, actualizados, por vencer, vencidos)",
+        "procedures": "Procedimientos (publicados y actualizados)",
+        "team": "Actualizaciones del equipo",
+        "promos": "Anuncios y promociones"
+      }
+    },
     "roleEmployee": "Empleado",
     "dashboard": {
       "welcome": "Hola, {name}.",
@@ -1338,6 +1359,10 @@
     "employeeCodeLabel": "Código de empleado",
     "employeeCodePlaceholder": "p. ej. 001234",
     "employeeCodeHint": "Opcional: exactamente 6 caracteres si se indica.",
+    "startDateLabel": "Fecha de inicio / Incorporación",
+    "startDatePlaceholder": "AAAA-MM-DD",
+    "hourlyRateLabel": "Tarifa por hora ($)",
+    "hourlyRatePlaceholder": "ej. 21.50",
     "languageLabel": "Idioma preferido",
     "locationLabel": "Ubicación",
     "roleLabel": "Rol",

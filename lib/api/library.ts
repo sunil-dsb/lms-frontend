@@ -320,14 +320,14 @@ export async function setProcedureState(
     mockProcedures = getProceduresStore().map((p) =>
       p.id === id
         ? {
-            ...p,
-            ...change,
-            updatedAt: now,
-            version:
-              change.status === "published" && p.status !== "published"
-                ? (p.version ?? 0) + 1
-                : p.version,
-          }
+          ...p,
+          ...change,
+          updatedAt: now,
+          version:
+            change.status === "published" && p.status !== "published"
+              ? (p.version ?? 0) + 1
+              : p.version,
+        }
         : p,
     );
     setStored("procedures_v2", mockProcedures);
@@ -407,16 +407,16 @@ function normalizeQuiz(raw: any): Quiz {
       choices: isSeq
         ? []
         : (q.choices ?? []).map((c: any) => ({
-            id: c.id,
-            label: c.label ?? { en: "", es: "" },
-          })),
-      correctChoiceId: isSeq ? "" : (q.correctChoiceId ?? ""),
+          id: c.id,
+          label: c.label ?? { en: "", es: "" },
+        })),
+      correctChoiceId: isSeq ? "" : q.correctChoiceId ?? "",
       sequenceItems: isSeq
         ? Array.isArray(q.sequenceItems)
           ? q.sequenceItems.map((s: any) => ({
-              id: s.id,
-              label: s.label ?? { en: "", es: "" },
-            }))
+            id: s.id,
+            label: s.label ?? { en: "", es: "" },
+          }))
           : undefined
         : undefined,
     };
@@ -428,7 +428,7 @@ function normalizeQuiz(raw: any): Quiz {
     nameEs: raw.nameEs || "",
     quizType: raw.quizType || "procedure",
     questions,
-    attached: true,
+    attached: raw.attached ?? true,
     createdAt: raw.createdAt || new Date().toISOString(),
     updatedAt: raw.updatedAt || new Date().toISOString(),
   };
@@ -628,6 +628,7 @@ export async function createQuiz(input: {
   nameEs?: string;
   quizType?: string;
   questions: Quiz["questions"];
+  attached?: boolean;
 }): Promise<{ quiz: Quiz }> {
   const payload = {
     nameEn: input.nameEn || "Procedure Quiz",
@@ -642,7 +643,7 @@ export async function createQuiz(input: {
     if (raw && (raw.id || raw.questions)) {
       const created = normalizeQuiz({
         ...raw,
-        attached: true,
+        attached: input.attached ?? true,
       });
       const store = getQuizzesStore();
       store.unshift(created);
@@ -661,7 +662,7 @@ export async function createQuiz(input: {
     nameEs: payload.nameEs,
     quizType: payload.quizType,
     questions: input.questions,
-    attached: true,
+    attached: input.attached ?? true,
     createdAt: now,
     updatedAt: now,
   };
@@ -676,7 +677,7 @@ export async function createQuiz(input: {
  *  Falls back to the local store when the API is unreachable. */
 export async function updateQuiz(
   id: string,
-  patch: Partial<Pick<Quiz, "questions" | "nameEn" | "nameEs">> & {
+  patch: Partial<Pick<Quiz, "attached" | "questions" | "nameEn" | "nameEs">> & {
     quizType?: string;
     procedureId?: string;
   },
@@ -698,7 +699,7 @@ export async function updateQuiz(
     if (raw && (raw.id || raw.questions)) {
       const updated = normalizeQuiz({
         ...raw,
-        attached: true,
+        attached: patch.attached ?? true,
       });
       const store = getQuizzesStore();
       const idx = store.findIndex((s) => s.id === id);
@@ -720,7 +721,6 @@ export async function updateQuiz(
   const updated: Quiz = {
     ...store[idx],
     ...patch,
-    attached: true,
     updatedAt: new Date().toISOString(),
   };
   const next = [...store];

@@ -1,38 +1,86 @@
-"use client";
+'use client';
 
-import { useState, useRef, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState, useRef, useEffect } from 'react';
+import { useParams, usePathname, useRouter } from 'next/navigation';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   fetchNotifications,
   markNotificationRead,
   markAllNotificationsRead,
+  resolveNotificationHref,
   type NotificationItem,
-} from "@/lib/api/notifications";
+} from '@/lib/api/notifications';
 
-export function NotificationBell() {
+function formatRelativeTime(iso: string): string {
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const mins = Math.max(1, Math.floor(diffMs / 60_000));
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return 'Yesterday';
+  return `${days} days ago`;
+}
+
+function isToday(iso: string): boolean {
+  const d = new Date(iso);
+  const now = new Date();
+  return (
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate()
+  );
+}
+
+function getActionLabel(type: string): string | null {
+  if (type === 'course_assigned' || type === 'course_due_soon' || type === 'course_overdue') {
+    return 'Start course ›';
+  }
+  if (type === 'course_updated' || type === 'course_completed') {
+    return 'View course ›';
+  }
+  if (type === 'course_archived') return 'View courses ›';
+  if (type.startsWith('procedure_')) return 'Review ›';
+  if (type === 'promo_announcement') return 'View promo ›';
+  return null;
+}
+
+function getTypeIcon(type: string): string {
+  if (type.startsWith('course_')) return '🎓';
+  if (type.startsWith('procedure_')) return '📋';
+  if (type === 'promo_announcement') return '📣';
+  return '👥';
+}
+
+export function NotificationBell({ locale: localeProp }: { locale?: string } = {}) {
   const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<'all' | 'unread'>('all');
   const dropdownRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
+  const pathname = usePathname();
+  const isCompleteProfile = Boolean(pathname?.includes('/complete-profile'));
+  const params = useParams<{ locale?: string }>();
+  const locale = localeProp || params?.locale || 'en';
   const queryClient = useQueryClient();
 
   const { data } = useQuery({
-    queryKey: ["notifications", { limit: 10 }],
-    queryFn: () => fetchNotifications({ limit: 10 }),
+    queryKey: ['notifications', { limit: 20 }],
+    queryFn: () => fetchNotifications({ limit: 20 }),
     refetchInterval: 30_000,
+    enabled: !isCompleteProfile,
   });
 
   const markReadMutation = useMutation({
     mutationFn: markNotificationRead,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
     },
   });
 
   const markAllMutation = useMutation({
     mutationFn: markAllNotificationsRead,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
     },
   });
 
@@ -45,21 +93,73 @@ export function NotificationBell() {
         setOpen(false);
       }
     }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') setOpen(false);
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
-  const items = data?.items ?? [];
+  const allItems = data?.items ?? [];
   const unreadCount = data?.unreadCount ?? 0;
+  const filtered = tab === 'unread' ? allItems.filter((i) => !i.isRead) : allItems;
+  const todayItems = filtered.filter((i) => isToday(i.createdAt));
+  const earlierItems = filtered.filter((i) => !isToday(i.createdAt));
 
   function handleItemClick(item: NotificationItem) {
     if (!item.isRead) {
       markReadMutation.mutate(item.id);
     }
     setOpen(false);
-    if (item.actionUrl) {
-      router.push(item.actionUrl);
-    }
+    const target = resolveNotificationHref(item.actionUrl, locale);
+    if (target) router.push(target);
+  }
+
+  function renderRow(item: NotificationItem) {
+    const actionLabel = getActionLabel(item.type);
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => handleItemClick(item)}
+        className={`flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-[var(--color-panel)] ${
+          !item.isRead ? 'bg-[var(--color-panel)]' : ''
+        }`}
+      >
+        <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--color-line)] bg-[var(--color-bg)] text-sm">
+          {getTypeIcon(item.type)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-sm font-semibold text-[var(--color-ink)]">
+              {item.title}
+            </span>
+            {!item.isRead && (
+              <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#d4472a]" />
+            )}
+          </div>
+          <p className="mt-1 line-clamp-2 text-xs text-[var(--color-ink-2)]">
+            {item.message}
+          </p>
+          <div className="mt-1 flex items-center gap-3 text-xs">
+            <span className="text-[var(--color-ink-2)]">
+              {formatRelativeTime(item.createdAt)}
+            </span>
+            {actionLabel && (
+              <span className="font-medium text-[#d4472a]">{actionLabel}</span>
+            )}
+          </div>
+        </div>
+      </button>
+    );
+  }
+
+  if (isCompleteProfile) {
+    return null;
   }
 
   return (
@@ -68,7 +168,7 @@ export function NotificationBell() {
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-label="Notifications"
-        className="relative flex h-9 w-9 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-700 hover:bg-stone-50"
+        className="p-1 relative flex h-9 w-9 items-center justify-center rounded-full border border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-ink)] hover:bg-[var(--color-panel)]"
       >
         <svg
           width="18"
@@ -84,16 +184,16 @@ export function NotificationBell() {
           <path d="M13.73 21a2 2 0 0 1-3.46 0" />
         </svg>
         {unreadCount > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#d4472a] px-1 text-[10px] font-semibold text-white">
-            {unreadCount > 99 ? "99+" : unreadCount}
+          <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#d4472a] px-1 text-[10px] font-semibold leading-none text-white">
+            {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-xl border border-stone-200 bg-white shadow-lg">
-          <div className="flex items-center justify-between border-b border-stone-100 px-4 py-3">
-            <span className="text-sm font-semibold text-stone-900">
+        <div className="fixed inset-x-3 top-14 z-50 overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[400px]">
+          <div className="flex items-center justify-between px-4 pt-4">
+            <span className="text-base font-semibold text-[var(--color-ink)]">
               Notifications
             </span>
             {unreadCount > 0 && (
@@ -102,41 +202,77 @@ export function NotificationBell() {
                 onClick={() => markAllMutation.mutate()}
                 className="text-xs font-medium text-[#d4472a] hover:underline"
               >
-                Mark all as read
+                Mark all read
               </button>
             )}
           </div>
 
-          <div className="max-h-80 divide-y divide-stone-100 overflow-y-auto">
-            {items.length === 0 ? (
-              <div className="px-4 py-8 text-center text-sm text-stone-500">
+          <div className="flex items-center gap-2 border-b border-[var(--color-line)] px-4 py-3">
+            <button
+              type="button"
+              onClick={() => setTab('all')}
+              className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                tab === 'all'
+                  ? 'bg-[var(--color-ink)] text-[var(--color-bg)]'
+                  : 'border border-[var(--color-line)] text-[var(--color-ink-2)]'
+              }`}
+            >
+              All
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('unread')}
+              className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                tab === 'unread'
+                  ? 'bg-[var(--color-ink)] text-[var(--color-bg)]'
+                  : 'border border-[var(--color-line)] text-[var(--color-ink-2)]'
+              }`}
+            >
+              Unread · {unreadCount}
+            </button>
+          </div>
+
+          <div className="max-h-[min(24rem,calc(100dvh-11rem))] divide-y divide-[var(--color-line)] overflow-y-auto">
+            {filtered.length === 0 ? (
+              <div className="px-4 py-8 text-center text-sm text-[var(--color-ink-2)]">
                 No notifications yet.
               </div>
             ) : (
-              items.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleItemClick(item)}
-                  className={`block w-full px-4 py-3 text-left transition hover:bg-stone-50 ${
-                    !item.isRead ? "bg-amber-50/40" : ""
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-sm font-medium text-stone-900">
-                      {item.title}
-                    </span>
-                    {!item.isRead && (
-                      <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#d4472a]" />
-                    )}
+              <>
+                {todayItems.length > 0 && (
+                  <div>
+                    <div className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--color-ink-2)]">
+                      Today
+                    </div>
+                    <div className="divide-y divide-[var(--color-line)]">
+                      {todayItems.map(renderRow)}
+                    </div>
                   </div>
-                  <p className="mt-0.5 line-clamp-2 text-xs text-stone-600">
-                    {item.message}
-                  </p>
-                </button>
-              ))
+                )}
+                {earlierItems.length > 0 && (
+                  <div>
+                    <div className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--color-ink-2)]">
+                      Earlier
+                    </div>
+                    <div className="divide-y divide-[var(--color-line)]">
+                      {earlierItems.map(renderRow)}
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              router.push(`/${locale}/notifications`);
+            }}
+            className="block w-full border-t border-[var(--color-line)] py-3 text-center text-sm font-medium text-[#d4472a] hover:bg-[var(--color-panel)]"
+          >
+            View all
+          </button>
         </div>
       )}
     </div>

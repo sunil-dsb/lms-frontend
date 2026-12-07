@@ -33,11 +33,7 @@ import type {
 import { InviteResultCard } from "./invite-result";
 import {
   EmployeeAccessSection,
-  EmployeeAdditionalSection,
   EmployeeDetailsSection,
-  EmployeeEmergencySection,
-  EmployeePayrollSection,
-  EmployeePersonalSection,
 } from "./employee-form-sections";
 import {
   type FieldErrors,
@@ -59,21 +55,12 @@ const initialState = (defaultLocationId: string): FormState => ({
   name: "",
   email: "",
   locationId: defaultLocationId,
-  accessLevel: "",
+  accessLevel: undefined,
   roleIds: [],
   stationIds: [],
   employeeCode: "",
   languagePref: "en",
-  dateOfBirth: "",
-  fathersName: "",
-  gender: "",
-  address: "",
-  phoneNumber: "",
-  emergencyContactName: "",
-  emergencyContactRelation: "",
-  emergencyContactPhone: "",
   startDate: "",
-  sinNumber: "",
   hourlyRate: "",
   supervisorIds: [],
   managerIds: [],
@@ -282,7 +269,7 @@ export function NewEmployeeForm({
     setAvailableStations([]);
     setForm((f) => ({
       ...f,
-      accessLevel: "",
+      accessLevel: undefined,
       roleIds: [],
       stationIds: [],
     }));
@@ -421,17 +408,7 @@ export function NewEmployeeForm({
           stationIds: selectedStationIds,
           employeeCode: form.employeeCode.trim() || null,
           languagePref: form.languagePref,
-          dateOfBirth: form.dateOfBirth.trim() || null,
-          fathersName: form.fathersName.trim() || null,
-          gender: (form.gender || null) as any,
-          address: form.address.trim() || null,
-          phoneNumber: form.phoneNumber.trim() || null,
-          emergencyContactName: form.emergencyContactName.trim() || null,
-          emergencyContactRelation:
-            form.emergencyContactRelation.trim() || null,
-          emergencyContactPhone: form.emergencyContactPhone.trim() || null,
           startDate: form.startDate.trim() || null,
-          sinNumber: form.sinNumber.trim() || null,
           hourlyRate: form.hourlyRate.trim() || null,
           supervisorIds:
             form.accessLevel === "employee" ? form.supervisorIds : [],
@@ -578,30 +555,6 @@ export function NewEmployeeForm({
           onSupervisorsChange={(ids) => update("supervisorIds", ids)}
           onManagersChange={(ids) => update("managerIds", ids)}
           onSubordinatesChange={(ids) => update("subordinateIds", ids)}
-        />
-        <EmployeePersonalSection
-          form={form}
-          fieldErrors={fieldErrors}
-          isPending={isPending}
-          onUpdate={update}
-        />
-        <EmployeeEmergencySection
-          form={form}
-          fieldErrors={fieldErrors}
-          isPending={isPending}
-          onUpdate={update}
-        />
-        <EmployeePayrollSection
-          form={form}
-          fieldErrors={fieldErrors}
-          isPending={isPending}
-          onUpdate={update}
-        />
-        <EmployeeAdditionalSection
-          form={form}
-          fieldErrors={fieldErrors}
-          isPending={isPending}
-          onUpdate={update}
         />
         {error ? (
           <p

@@ -4,7 +4,7 @@ import * as React from "react";
 import { LuPlus, LuX, LuLoader } from "react-icons/lu";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverItem } from "@/components/ui/popover";
+import { MultiSelectModal } from "@/components/ui/multi-select-modal";
 
 export interface MultiSelectOption {
   value: string;
@@ -96,8 +96,7 @@ export function MultiSelectChips({
     disabled ||
     isLoading ||
     isBlocked ||
-    atLimit ||
-    pickableOptions.length === 0;
+    options.length === 0;
 
   return (
     <div
@@ -182,9 +181,12 @@ export function MultiSelectChips({
           <PickerTrigger
             disabled={triggerDisabled}
             disabledReason={isBlocked ? blockedReason : undefined}
-            options={pickableOptions}
+            title={label}
+            options={options}
+            value={value}
+            onChange={onChange}
+            maxSelected={maxSelected}
             addLabel={addLabel}
-            onPick={handleAdd}
           />
         )}
       </div>
@@ -195,19 +197,22 @@ export function MultiSelectChips({
 function PickerTrigger({
   disabled,
   disabledReason,
+  title,
   options,
+  value,
+  onChange,
+  maxSelected,
   addLabel,
-  onPick,
 }: {
   disabled: boolean;
   disabledReason?: string;
+  title: string;
   options: MultiSelectOption[];
+  value: string[];
+  onChange: (next: string[]) => void;
+  maxSelected?: number;
   addLabel: string;
-  onPick: (value: string) => void;
-  triggerVariant?: "neutral" | "secondary";
-  isPill?: boolean;
 }): React.ReactElement {
-  const triggerRef = React.useRef<HTMLButtonElement>(null);
   const [open, setOpen] = React.useState(false);
 
   const actionClasses = cn(
@@ -238,10 +243,9 @@ function PickerTrigger({
   return (
     <>
       <button
-        ref={triggerRef}
         type="button"
-        onClick={() => setOpen((p) => !p)}
-        aria-haspopup="menu"
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
         aria-expanded={open}
         className={actionClasses}
       >
@@ -251,29 +255,15 @@ function PickerTrigger({
         />
         <span>{addLabel}</span>
       </button>
-      <Popover
+      <MultiSelectModal
         open={open}
         onClose={() => setOpen(false)}
-        triggerRef={triggerRef}
-      >
-        {options.length === 0 ? (
-          <div className="px-3 py-2 text-sm text-[var(--color-ink-3)]">
-            No more options.
-          </div>
-        ) : (
-          options.map((opt) => (
-            <PopoverItem
-              key={opt.value}
-              label={opt.label}
-              description={opt.description}
-              onClick={() => {
-                onPick(opt.value);
-                setOpen(false);
-              }}
-            />
-          ))
-        )}
-      </Popover>
+        title={title}
+        options={options}
+        value={value}
+        onChange={onChange}
+        maxSelected={maxSelected}
+      />
     </>
   );
 }

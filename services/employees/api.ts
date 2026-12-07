@@ -205,7 +205,7 @@ export async function createEmployee(
     name: input.name,
     email: input.email,
     locationId: input.locationId,
-    role: role === "admin" || role === "super_admin" ? "manager" : role,
+    accessLevel: role === "admin" || role === "super_admin" ? "manager" : role,
     jobIds: input.roleIds,
     stationIds: input.stationIds ?? [],
     employeeCode: input.employeeCode || undefined,
@@ -332,10 +332,10 @@ export async function fetchEmployeeTraining(
   return data.data?.assignments ?? [];
 }
 
-/** Full-body update (backend validates against the create schema — every
- *  field is required). The caller must send the current
- *  `status`/`languagePref` explicitly: the backend defaults an omitted
- *  status to `pending`, which would silently deactivate people. */
+/** Full-body update (backend validates against the admin update schema).
+ *  Only admin-editable fields are included here.
+ *  Employee fields (DOB, SIN, emergency contacts, etc.) are NOT included
+ *  as they can only be edited by the employee themselves via /me/profile. */
 export interface UpdateEmployeeRequest {
   name?: string;
   email?: string;
@@ -346,19 +346,11 @@ export interface UpdateEmployeeRequest {
   languagePref?: "en" | "es";
   status?: "pending" | "active" | "deactivated";
   employeeCode?: string | null;
-  dateOfBirth?: string;
-  fathersName?: string;
-  gender?: "male" | "female" | "other" | "prefer_not_to_say";
-  address?: string;
-  phoneNumber?: string;
-  emergencyContactName?: string;
-  emergencyContactRelation?: string;
-  emergencyContactPhone?: string;
   startDate?: string;
-  sinNumber?: string;
   hourlyRate?: string;
   supervisorIds?: string[];
   managerIds?: string[];
+  subordinateIds?: string[];
 }
 
 export async function updateEmployee(
