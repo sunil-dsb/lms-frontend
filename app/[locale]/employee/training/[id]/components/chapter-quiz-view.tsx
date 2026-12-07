@@ -88,9 +88,10 @@ export function ChapterQuizView({
     Boolean(
       basePath?.includes("/admin/") ||
       employee?.role === "admin" ||
-      employee?.role === "super_admin" ||
-      employee?.role === "manager",
+      employee?.role === "super_admin",
     );
+  const canBypassCopyProtection =
+    employee?.role === "admin" || employee?.role === "super_admin";
 
   const totalQuestions = questions.length || 1;
   const passingRequirement =
@@ -339,10 +340,10 @@ export function ChapterQuizView({
     <ContentProtection
       employeeName=""
       locale={locale}
-      enabled={!isAdministrator}
-      isAdmin={isAdministrator}
-      enableCopyProtection={!isAdministrator}
-      enablePrintProtection={!isAdministrator}
+      enabled={!canBypassCopyProtection}
+      isAdmin={canBypassCopyProtection}
+      enableCopyProtection={!canBypassCopyProtection}
+      enablePrintProtection={!canBypassCopyProtection}
     >
       <div className="relative min-h-screen bg-[var(--color-bg)]">
         <main

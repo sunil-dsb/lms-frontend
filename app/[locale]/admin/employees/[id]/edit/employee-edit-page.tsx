@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/admin/page-header";
 import { useMe } from "@/services/auth/hooks";
 import {
   fetchEmployeeById,
+  fetchEmployees,
   fetchManagers,
   fetchSupervisors,
   updateEmployee,
@@ -38,6 +39,7 @@ import {
   EmployeePersonalSection,
 } from "../../new/employee-form-sections";
 import {
+  isMaskedSin,
   validateEmployeeForm,
   type FieldErrors,
   type FormState,
@@ -163,6 +165,9 @@ export function EmployeeEditPage({
   const [managers, setManagers] = React.useState<
     Array<{ id: string; name: string; email: string }>
   >([]);
+  const [kitchenStaff, setKitchenStaff] = React.useState<
+    Array<{ id: string; name: string; email: string }>
+  >([]);
   const [loadingHierarchy, setLoadingHierarchy] = React.useState(false);
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -181,11 +186,26 @@ export function EmployeeEditPage({
     Promise.all([
       fetchSupervisors(form.locationId).catch(() => ({ supervisors: [] })),
       fetchManagers(form.locationId).catch(() => ({ managers: [] })),
+      fetchEmployees({
+        locationId: form.locationId,
+        role: "employee",
+        status: "active",
+        limit: 100,
+      }).catch(() => ({ employees: [] })),
     ])
-      .then(([supervisorResult, managerResult]) => {
+      .then(([supervisorResult, managerResult, kitchenResult]) => {
         if (cancelled) return;
-        setSupervisors(supervisorResult.supervisors);
-        setManagers(managerResult.managers);
+        setSupervisors(supervisorResult.supervisors.filter((s) => s.id !== id));
+        setManagers(managerResult.managers.filter((m) => m.id !== id));
+        setKitchenStaff(
+          kitchenResult.employees
+            .filter((e) => e.id !== id)
+            .map((e) => ({
+              id: e.id,
+              name: e.name,
+              email: e.email ?? "",
+            })),
+        );
       })
       .finally(() => {
         if (!cancelled) setLoadingHierarchy(false);
@@ -260,6 +280,8 @@ export function EmployeeEditPage({
       stationIds: level === "employee" ? current.stationIds : [],
       supervisorIds: level === "employee" ? current.supervisorIds : [],
       managerIds: level === "supervisor" ? current.managerIds : [],
+      subordinateIds:
+        level === current.accessLevel ? current.subordinateIds : [],
     }));
     setFieldErrors((current) => ({
       ...current,
@@ -311,7 +333,9 @@ export function EmployeeEditPage({
       emergencyContactRelation: form.emergencyContactRelation.trim(),
       emergencyContactPhone: form.emergencyContactPhone.trim(),
       startDate: form.startDate,
-      sinNumber: form.sinNumber.trim(),
+      ...(isMaskedSin(form.sinNumber)
+        ? {}
+        : { sinNumber: form.sinNumber.trim() }),
       hourlyRate: form.hourlyRate.trim(),
       supervisorIds: role === "employee" ? [...form.supervisorIds] : [],
       managerIds: role === "supervisor" ? [...form.managerIds] : [],
@@ -426,6 +450,7 @@ export function EmployeeEditPage({
           stations={availableStations as Station[]}
           supervisors={supervisors}
           managers={managers}
+          kitchenStaff={kitchenStaff}
           currentUserRole={me?.role}
           hideAccessLevel={!isAdmin}
           isPending={pending}
@@ -433,12 +458,14 @@ export function EmployeeEditPage({
           isLoadingStations={isLoadingDynamicStations}
           isLoadingSupervisors={loadingHierarchy}
           isLoadingManagers={loadingHierarchy}
+          isLoadingKitchenStaff={loadingHierarchy}
           stationsBlockedReason={stationsBlockedReason}
           onAccessChange={changeAccessLevel}
           onRolesChange={(ids) => update("roleIds", ids)}
           onStationsChange={(ids) => update("stationIds", ids)}
           onSupervisorsChange={(ids) => update("supervisorIds", ids)}
           onManagersChange={(ids) => update("managerIds", ids)}
+          onSubordinatesChange={(ids) => update("subordinateIds", ids)}
         />
         <EmployeeAdditionalSection
           form={form}

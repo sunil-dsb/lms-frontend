@@ -87,9 +87,10 @@ export function ChapterLearnView({
     Boolean(
       basePath?.includes("/admin/") ||
       employee?.role === "admin" ||
-      employee?.role === "super_admin" ||
-      employee?.role === "manager",
+      employee?.role === "super_admin",
     );
+  const canBypassCopyProtection =
+    employee?.role === "admin" || employee?.role === "super_admin";
 
   const handleAdvance = React.useCallback(async () => {
     if (isAdvancing) return;
@@ -219,10 +220,10 @@ export function ChapterLearnView({
     <ContentProtection
       employeeName={employee?.name || ""}
       locale={locale}
-      enabled={!isAdministrator}
-      isAdmin={isAdministrator}
-      enableCopyProtection={!isAdministrator}
-      enablePrintProtection={!isAdministrator}
+      enabled={!canBypassCopyProtection}
+      isAdmin={canBypassCopyProtection}
+      enableCopyProtection={!canBypassCopyProtection}
+      enablePrintProtection={!canBypassCopyProtection}
     >
       <div className="relative min-h-screen bg-[var(--color-bg)]">
         <main
