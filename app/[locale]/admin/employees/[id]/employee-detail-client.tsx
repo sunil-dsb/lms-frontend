@@ -661,80 +661,86 @@ export function EmployeeDetailClient({
                 : "English (EN)"}
             </dd>
           </div>
-          <div className="sm:col-span-2">
-            <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-              {t("detailFactJobRole")}
-            </dt>
-            <dd className="mt-1 min-w-0">
-              <ChipStack
-                items={roleLabels}
-                emptyText={employee ? t("jobRolesEmpty") : "—"}
-              />
-            </dd>
-          </div>
-          <div className="sm:col-span-2">
-            <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-              {t("detailFactStation")}
-            </dt>
-            <dd className="mt-1 min-w-0">
-              <ChipStack
-                items={stationLabels}
-                tone="station"
-                emptyText={employee ? t("stationsEmpty") : "—"}
-              />
-            </dd>
-          </div>
-          <div className="sm:col-span-2">
-            <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-              {isEs ? "Supervisores asignados" : "Assigned Supervisors"}
-            </dt>
-            <dd className="mt-1 min-w-0">
-              {employee?.supervisors && employee.supervisors.length > 0 ? (
-                <div className="flex flex-wrap gap-2">
-                  {employee.supervisors.map((s) => (
-                    <span
-                      key={s.id}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-panel)] px-3 py-1 text-xs font-medium text-[var(--color-ink)] border border-[var(--color-line-2)] shadow-2xs"
-                    >
-                      <span className="font-semibold">{s.name}</span>
-                    </span>
-                  ))}
-                </div>
-              ) : (
-                <span className="text-sm text-[var(--color-ink-3)]">
-                  {isEs ? "Ninguno asignado" : "None assigned"}
-                </span>
-              )}
-            </dd>
-          </div>
-          <div className="sm:col-span-2">
-            <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-              {isEs ? "Gerente responsable" : "Responsible Manager"}
-            </dt>
-            <dd className="mt-1 min-w-0">
-              {employee?.managers && employee.managers.length > 0 ? (
-                <div className="flex flex-wrap gap-2">
-                  {employee.managers.map((m) => (
-                    <span
-                      key={m.id}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-panel)] px-3 py-1 text-xs font-medium text-[var(--color-ink)] border border-[var(--color-line-2)] shadow-2xs"
-                    >
-                      <span className="font-semibold">{m.name}</span>
-                      {m.email && (
-                        <span className="text-[var(--color-ink-3)]">
-                          ({m.email})
+          {employee?.role === "employee" ? (
+            <>
+              <div className="sm:col-span-2">
+                <dt className="text-sm font-medium text-[var(--color-ink-3)]">
+                  {t("detailFactJobRole")}
+                </dt>
+                <dd className="mt-1 min-w-0">
+                  <ChipStack
+                    items={roleLabels}
+                    emptyText={employee ? t("jobRolesEmpty") : "—"}
+                  />
+                </dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-sm font-medium text-[var(--color-ink-3)]">
+                  {t("detailFactStation")}
+                </dt>
+                <dd className="mt-1 min-w-0">
+                  <ChipStack
+                    items={stationLabels}
+                    tone="station"
+                    emptyText={employee ? t("stationsEmpty") : "—"}
+                  />
+                </dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-sm font-medium text-[var(--color-ink-3)]">
+                  {isEs ? "Supervisores asignados" : "Assigned Supervisors"}
+                </dt>
+                <dd className="mt-1 min-w-0">
+                  {employee?.supervisors && employee.supervisors.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {employee.supervisors.map((s) => (
+                        <span
+                          key={s.id}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-panel)] px-3 py-1 text-xs font-medium text-[var(--color-ink)] border border-[var(--color-line-2)] shadow-2xs"
+                        >
+                          <span className="font-semibold">{s.name}</span>
                         </span>
-                      )}
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="text-sm text-[var(--color-ink-3)]">
+                      {isEs ? "Ninguno asignado" : "None assigned"}
                     </span>
-                  ))}
-                </div>
-              ) : (
-                <span className="text-sm text-[var(--color-ink-3)]">
-                  {isEs ? "Ninguno asignado" : "None assigned"}
-                </span>
-              )}
-            </dd>
-          </div>
+                  )}
+                </dd>
+              </div>
+            </>
+          ) : null}
+          {employee?.role === "supervisor" ? (
+            <div className="sm:col-span-2">
+              <dt className="text-sm font-medium text-[var(--color-ink-3)]">
+                {isEs ? "Gerente responsable" : "Responsible Manager"}
+              </dt>
+              <dd className="mt-1 min-w-0">
+                {employee?.managers && employee.managers.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {employee.managers.map((m) => (
+                      <span
+                        key={m.id}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-panel)] px-3 py-1 text-xs font-medium text-[var(--color-ink)] border border-[var(--color-line-2)] shadow-2xs"
+                      >
+                        <span className="font-semibold">{m.name}</span>
+                        {m.email && (
+                          <span className="text-[var(--color-ink-3)]">
+                            ({m.email})
+                          </span>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="text-sm text-[var(--color-ink-3)]">
+                    {isEs ? "Ninguno asignado" : "None assigned"}
+                  </span>
+                )}
+              </dd>
+            </div>
+          ) : null}
 
           {(targetRole === "supervisor" || targetRole === "manager") && (
             <div className="sm:col-span-2 border-t border-[var(--color-line-2)] pt-4 mt-2">
@@ -949,9 +955,7 @@ export function EmployeeDetailClient({
           icon={LuDollarSign}
           title={isEs ? "Empleo" : "Employment"}
           subtitle={
-            isEs
-              ? "Fecha de inicio del empleado."
-              : "Employee start date."
+            isEs ? "Fecha de inicio del empleado." : "Employee start date."
           }
         >
           <dl className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-3 pt-1">

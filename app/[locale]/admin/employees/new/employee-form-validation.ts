@@ -36,7 +36,12 @@ export const MAX_NAME_LENGTH = 100;
 export const MIN_NAME_LENGTH = 2;
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
-export const SIN_REGEX = /^(\d{3}-?\d{3}-?\d{3}|\d{9})$/;
+export const SIN_REGEX = /^\d{9}$/;
+export const MASKED_SIN_REGEX = /^\*{3}-?\*{3}-?\d{3}$/;
+
+export function isMaskedSin(val: string): boolean {
+  return MASKED_SIN_REGEX.test(val.trim());
+}
 export const HOURLY_RATE_REGEX = /^\d{1,4}(\.\d{1,2})?$/;
 
 /**

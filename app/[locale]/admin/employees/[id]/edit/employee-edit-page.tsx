@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/admin/page-header";
 import { useMe } from "@/services/auth/hooks";
 import {
   fetchEmployeeById,
+  fetchEmployees,
   fetchManagers,
   fetchSupervisors,
   updateEmployee,
@@ -34,6 +35,7 @@ import {
   EmployeeDetailsSection,
 } from "../../new/employee-form-sections";
 import {
+  isMaskedSin,
   validateEmployeeForm,
   type FieldErrors,
   type FormState,
@@ -142,6 +144,9 @@ export function EmployeeEditPage({
   const [managers, setManagers] = React.useState<
     Array<{ id: string; name: string; email: string }>
   >([]);
+  const [kitchenStaff, setKitchenStaff] = React.useState<
+    Array<{ id: string; name: string; email: string }>
+  >([]);
   const [loadingHierarchy, setLoadingHierarchy] = React.useState(false);
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -160,11 +165,26 @@ export function EmployeeEditPage({
     Promise.all([
       fetchSupervisors(form.locationId).catch(() => ({ supervisors: [] })),
       fetchManagers(form.locationId).catch(() => ({ managers: [] })),
+      fetchEmployees({
+        locationId: form.locationId,
+        role: "employee",
+        status: "active",
+        limit: 100,
+      }).catch(() => ({ employees: [] })),
     ])
-      .then(([supervisorResult, managerResult]) => {
+      .then(([supervisorResult, managerResult, kitchenResult]) => {
         if (cancelled) return;
-        setSupervisors(supervisorResult.supervisors);
-        setManagers(managerResult.managers);
+        setSupervisors(supervisorResult.supervisors.filter((s) => s.id !== id));
+        setManagers(managerResult.managers.filter((m) => m.id !== id));
+        setKitchenStaff(
+          kitchenResult.employees
+            .filter((e) => e.id !== id)
+            .map((e) => ({
+              id: e.id,
+              name: e.name,
+              email: e.email ?? "",
+            })),
+        );
       })
       .finally(() => {
         if (!cancelled) setLoadingHierarchy(false);
@@ -177,13 +197,19 @@ export function EmployeeEditPage({
   const setStationIds = React.useCallback<
     React.Dispatch<React.SetStateAction<string[]>>
   >((next) => {
-    setForm((f) => ({ ...f, stationIds: typeof next === "function" ? next(f.stationIds) : next }));
+    setForm((f) => ({
+      ...f,
+      stationIds: typeof next === "function" ? next(f.stationIds) : next,
+    }));
   }, []);
 
   const setRoleIds = React.useCallback<
     React.Dispatch<React.SetStateAction<string[]>>
   >((next) => {
-    setForm((f) => ({ ...f, roleIds: typeof next === "function" ? next(f.roleIds) : next }));
+    setForm((f) => ({
+      ...f,
+      roleIds: typeof next === "function" ? next(f.roleIds) : next,
+    }));
   }, []);
 
   const { data: managersData } = useQuery({
@@ -193,14 +219,20 @@ export function EmployeeEditPage({
   });
   const managersList = managersData?.managers ?? [];
 
-  const { availableStations, isLoading: isLoadingStations, stationsBlockedReason } = useDynamicStations({
+  const {
+    availableStations,
+    isLoading: isLoadingStations,
+    stationsBlockedReason,
+  } = useDynamicStations({
     roleIds: form.roleIds,
     locationId: form.locationId,
     roles,
     stations: allStations,
     initialStations: form.stationIds.map((id) => {
       const station = allStations.find((s) => s.id === id);
-      return station ? { id: station.id, name: station.name } : { id, name: "" };
+      return station
+        ? { id: station.id, name: station.name }
+        : { id, name: "" };
     }),
     setStationIds,
     needRoleMessage: "Select a role first",
@@ -216,7 +248,10 @@ export function EmployeeEditPage({
     });
   }
 
-  function update<K extends keyof FormState>(key: K, value: FormState[K]): void {
+  function update<K extends keyof FormState>(
+    key: K,
+    value: FormState[K],
+  ): void {
     setForm((f) => ({ ...f, [key]: value }));
     clearFieldError(key as keyof FieldErrors);
     if (error) setError(null);
@@ -226,7 +261,11 @@ export function EmployeeEditPage({
     event.preventDefault();
     setError(null);
 
-    const { isValid, errors: validationErrors, firstError } = validateEmployeeForm(form, t);
+    const {
+      isValid,
+      errors: validationErrors,
+      firstError,
+    } = validateEmployeeForm(form, t);
     if (!isValid) {
       setFieldErrors(validationErrors);
       if (firstError) {
@@ -346,8 +385,11 @@ export function EmployeeEditPage({
           isLoadingStations={isLoadingStations}
           isLoadingSupervisors={loadingHierarchy}
           isLoadingManagers={loadingHierarchy}
+          isLoadingKitchenStaff={loadingHierarchy}
           stationsBlockedReason={stationsBlockedReason}
-          onAccessChange={(level) => update("accessLevel", level as AccessLevel)}
+          onAccessChange={(level) =>
+            update("accessLevel", level as AccessLevel)
+          }
           onRolesChange={(ids) => setRoleIds(ids)}
           onStationsChange={setStationIds}
           onSupervisorsChange={(ids) => update("supervisorIds", ids)}
@@ -355,7 +397,10 @@ export function EmployeeEditPage({
           onSubordinatesChange={(ids) => update("subordinateIds", ids)}
         />
         {error ? (
-          <p role="alert" className="text-sm font-medium text-[var(--color-bad)]">
+          <p
+            role="alert"
+            className="text-sm font-medium text-[var(--color-bad)]"
+          >
             {error}
           </p>
         ) : null}
