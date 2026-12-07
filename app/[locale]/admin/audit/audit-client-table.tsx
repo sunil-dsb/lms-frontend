@@ -41,6 +41,156 @@ function hasFieldChanges(changes: AuditChanges | null): boolean {
   return Boolean(changes && Object.keys(changes).length > 0);
 }
 
+type DocBlock = {
+  id?: string;
+  kind?: string;
+  text?: { en?: string; es?: string };
+  body?: { en?: string; es?: string };
+  steps?: Array<{ id?: string; body?: { en?: string; es?: string } }>;
+  alt?: { en?: string; es?: string };
+};
+
+function parseBlocks(val: unknown): DocBlock[] | null {
+  if (val && typeof val === "object" && !Array.isArray(val)) {
+    const maybe = (val as { blocks?: unknown }).blocks;
+    if (Array.isArray(maybe)) return maybe as DocBlock[];
+  }
+  if (
+    typeof val === "string" &&
+    val.startsWith("{") &&
+    val.includes('"blocks"')
+  ) {
+    try {
+      const parsed = JSON.parse(val) as { blocks?: unknown };
+      if (Array.isArray(parsed?.blocks)) return parsed.blocks as DocBlock[];
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function blockToText(block: DocBlock | undefined, isEs: boolean): string {
+  if (!block) return isEs ? "Ninguno" : "None";
+  const lang = isEs ? "es" : "en";
+  const fallback = isEs ? "en" : "es";
+  if (block.text) {
+    return (
+      block.text[lang] || block.text[fallback] || `[${block.kind ?? "heading"}]`
+    );
+  }
+  if (block.body) {
+    return (
+      block.body[lang] || block.body[fallback] || `[${block.kind ?? "text"}]`
+    );
+  }
+  if (Array.isArray(block.steps)) {
+    return block.steps
+      .map(
+        (s, idx) => `${idx + 1}. ${s.body?.[lang] || s.body?.[fallback] || ""}`,
+      )
+      .join(" | ");
+  }
+  if (block.alt) {
+    return (
+      block.alt[lang] || block.alt[fallback] || `[${block.kind ?? "image"}]`
+    );
+  }
+  return `[${block.kind ?? "block"}]`;
+}
+
+function trimCommonPrefix(a: string, b: string): { from: string; to: string } {
+  let i = 0;
+  const minLen = Math.min(a.length, b.length);
+  while (i < minLen && a[i] === b[i]) i++;
+  // Step back to word boundary if we trimmed a long prefix
+  if (i > 40) {
+    const spaceIdx = a.lastIndexOf(" ", i - 15);
+    const cut = spaceIdx > 0 ? spaceIdx + 1 : i - 15;
+    const f = `…${a.slice(cut)}`;
+    const t = `…${b.slice(cut)}`;
+    return {
+      from: f.length > 180 ? `${f.slice(0, 179)}…` : f,
+      to: t.length > 180 ? `${t.slice(0, 179)}…` : t,
+    };
+  }
+  return {
+    from: a.length > 180 ? `${a.slice(0, 179)}…` : a,
+    to: b.length > 180 ? `${b.slice(0, 179)}…` : b,
+  };
+}
+
+function getChangedBlockDiffs(
+  fromVal: unknown,
+  toVal: unknown,
+  isEs: boolean,
+): Array<{ label: string; fromText: string; toText: string }> | null {
+  const fromBlocks = parseBlocks(fromVal);
+  const toBlocks = parseBlocks(toVal);
+  if (!fromBlocks || !toBlocks) return null;
+
+  const maxLen = Math.max(fromBlocks.length, toBlocks.length);
+  const diffs: Array<{ label: string; fromText: string; toText: string }> = [];
+  for (let i = 0; i < maxLen; i++) {
+    const fb = fromBlocks[i];
+    const tb = toBlocks[i];
+    if (JSON.stringify(fb) === JSON.stringify(tb)) continue;
+
+    const kind = tb?.kind ?? fb?.kind ?? "block";
+    const blockNum = i + 1;
+
+    // If both are method blocks with steps, diff individual steps so only changed steps show
+    if (
+      kind === "method" &&
+      Array.isArray(fb?.steps) &&
+      Array.isArray(tb?.steps)
+    ) {
+      const lang = isEs ? "es" : "en";
+      const fallback = isEs ? "en" : "es";
+      const maxSteps = Math.max(fb.steps.length, tb.steps.length);
+      let pushedStep = false;
+      for (let s = 0; s < maxSteps; s++) {
+        const fs = fb.steps[s];
+        const ts = tb.steps[s];
+        if (JSON.stringify(fs) === JSON.stringify(ts)) continue;
+        const rawFrom =
+          fs?.body?.[lang] ||
+          fs?.body?.[fallback] ||
+          (isEs ? "Ninguno" : "None");
+        const rawTo =
+          ts?.body?.[lang] ||
+          ts?.body?.[fallback] ||
+          (isEs ? "Ninguno" : "None");
+        if (rawFrom === rawTo) continue;
+        const { from, to } = trimCommonPrefix(rawFrom, rawTo);
+        diffs.push({
+          label: isEs
+            ? `Bloque ${blockNum} · Paso ${s + 1}`
+            : `Block ${blockNum} · Step ${s + 1}`,
+          fromText: from,
+          toText: to,
+        });
+        pushedStep = true;
+      }
+      if (pushedStep) continue;
+    }
+
+    const rawFrom = blockToText(fb, isEs);
+    const rawTo = blockToText(tb, isEs);
+    if (rawFrom === rawTo) continue;
+    const { from, to } = trimCommonPrefix(rawFrom, rawTo);
+    const kindLabel = kind.charAt(0).toUpperCase() + kind.slice(1);
+    diffs.push({
+      label: isEs
+        ? `Bloque ${blockNum} (${kindLabel})`
+        : `Block ${blockNum} (${kindLabel})`,
+      fromText: from,
+      toText: to,
+    });
+  }
+  return diffs.length > 0 ? diffs : null;
+}
+
 interface AuditLabels {
   heading: string;
   empty: string;
@@ -238,8 +388,33 @@ export function AuditClientTable({
           .join(", ");
         return joined.length > 96 ? `${joined.slice(0, 95)}…` : joined;
       }
-      if (typeof value === "object") return JSON.stringify(value);
+      if (typeof value === "object" && value !== null) {
+        const maybeBlocks = (value as { blocks?: unknown[] }).blocks;
+        if (Array.isArray(maybeBlocks)) {
+          const count = maybeBlocks.length;
+          return isEs
+            ? `${count} ${count === 1 ? "bloque" : "bloques"}`
+            : `${count} ${count === 1 ? "block" : "blocks"}`;
+        }
+        const json = JSON.stringify(value);
+        return json.length > 160 ? `${json.slice(0, 159)}…` : json;
+      }
       const s = String(value);
+
+      // Summarize JSON-encoded procedure content blocks instead of dumping raw JSON
+      if (s.startsWith("{") && s.includes('"blocks"')) {
+        try {
+          const parsed = JSON.parse(s) as { blocks?: unknown[] };
+          if (Array.isArray(parsed?.blocks)) {
+            const count = parsed.blocks.length;
+            return isEs
+              ? `${count} ${count === 1 ? "bloque" : "bloques"}`
+              : `${count} ${count === 1 ? "block" : "blocks"}`;
+          }
+        } catch {
+          // Not valid JSON — fall through to normal formatting
+        }
+      }
 
       // Check if value is an ISO date string (e.g. overrideUntil, or a date diff)
       if (
@@ -260,7 +435,8 @@ export function AuditClientTable({
 
       // Exact-match lookup: maps are keyed by opaque ids and enum words, so
       // a plain title/prose value can never collide with them.
-      return nameById.get(s) ?? labels.status[s] ?? s;
+      const resolved = nameById.get(s) ?? labels.status[s] ?? s;
+      return resolved.length > 160 ? `${resolved.slice(0, 159)}…` : resolved;
     },
     [labels, nameById, isEs],
   );
@@ -563,14 +739,14 @@ export function AuditClientTable({
 
               {/* Desktop: table */}
               <div className="hidden md:block overflow-x-auto">
-                <table className="atable min-w-[720px]">
+                <table className="atable w-full table-fixed min-w-[720px]">
                   <thead>
                     <tr>
-                      <th>{labels.thWhen}</th>
-                      <th>{labels.thWho}</th>
-                      <th>{labels.thAction}</th>
+                      <th className="w-[175px]">{labels.thWhen}</th>
+                      <th className="w-[160px]">{labels.thWho}</th>
+                      <th className="w-[115px]">{labels.thAction}</th>
                       <th>{labels.thWhat}</th>
-                      <th>
+                      <th className="w-10">
                         <span className="sr-only">{labels.thChanges}</span>
                       </th>
                     </tr>
@@ -631,7 +807,7 @@ export function AuditClientTable({
                             <tr>
                               <td
                                 colSpan={5}
-                                className="bg-[var(--color-panel)] px-4 py-3"
+                                className="bg-[var(--color-panel)] px-4 py-3 break-words whitespace-normal overflow-hidden"
                               >
                                 <ChangeList
                                   changes={row.changes}
@@ -772,8 +948,8 @@ function ChangeList({
   }
 
   return (
-    <div className="rounded-lg border border-[var(--color-line-2)] bg-[var(--color-wash)] p-3">
-      <dl className="grid gap-2">
+    <div className="rounded-lg border border-[var(--color-line-2)] bg-[var(--color-wash)] p-3 text-left">
+      <dl className="grid gap-2.5">
         {entries.map(([key, change]) => {
           const isNewlySet =
             change.from === null ||
@@ -782,30 +958,71 @@ function ChangeList({
           return (
             <div
               key={key}
-              className="flex flex-wrap items-center gap-2 text-xs"
+              className="flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-3 text-xs"
             >
-              <dt className="min-w-[120px] font-semibold text-[var(--color-ink-2)]">
+              <dt className="min-w-[130px] shrink-0 font-semibold text-[var(--color-ink-2)] pt-0.5">
                 {fieldLabel(key)}:
               </dt>
-              <dd className="flex flex-wrap items-center gap-2 text-[var(--color-ink)]">
-                {!isNewlySet ? (
-                  <>
-                    <span className="rounded bg-[var(--color-panel-2)]/70 px-2 py-0.5 text-[var(--color-ink-3)] line-through">
-                      {formatValue(change.from)}
-                    </span>
-                    <span
-                      className="text-[var(--color-ink-3)] font-bold"
-                      aria-hidden="true"
-                    >
-                      →
-                    </span>
-                  </>
-                ) : null}
-                <span className="rounded bg-[var(--color-panel)] border border-[var(--color-line-2)] px-2 py-0.5 font-medium text-[var(--color-ink)] shadow-xs">
-                  {isNewlySet
-                    ? `${formatValue(change.to)}`
-                    : formatValue(change.to)}
-                </span>
+              <dd className="flex-1 min-w-0 flex flex-wrap items-center gap-2 text-[var(--color-ink)]">
+                {(() => {
+                  const blockDiffs = getChangedBlockDiffs(
+                    change.from,
+                    change.to,
+                    false,
+                  );
+                  if (blockDiffs) {
+                    return (
+                      <div className="flex flex-col gap-2 w-full">
+                        {blockDiffs.map((d, idx) => (
+                          <div
+                            key={idx}
+                            className="flex flex-col gap-1 rounded-md border border-[var(--color-line-2)] bg-[var(--color-surface)] p-2"
+                          >
+                            <span className="text-[11px] font-semibold text-[var(--color-ink-3)]">
+                              {d.label}
+                            </span>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="rounded bg-[var(--color-panel-2)]/70 px-2 py-0.5 text-[var(--color-ink-3)] line-through">
+                                {d.fromText}
+                              </span>
+                              <span
+                                className="text-[var(--color-ink-3)] font-bold"
+                                aria-hidden="true"
+                              >
+                                →
+                              </span>
+                              <span className="rounded bg-[var(--color-panel)] border border-[var(--color-line-2)] px-2 py-0.5 font-medium text-[var(--color-ink)] shadow-xs">
+                                {d.toText}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  }
+                  return (
+                    <>
+                      {!isNewlySet ? (
+                        <>
+                          <span className="rounded bg-[var(--color-panel-2)]/70 px-2 py-0.5 text-[var(--color-ink-3)] line-through">
+                            {formatValue(change.from)}
+                          </span>
+                          <span
+                            className="text-[var(--color-ink-3)] font-bold"
+                            aria-hidden="true"
+                          >
+                            →
+                          </span>
+                        </>
+                      ) : null}
+                      <span className="rounded bg-[var(--color-panel)] border border-[var(--color-line-2)] px-2 py-0.5 font-medium text-[var(--color-ink)] shadow-xs">
+                        {isNewlySet
+                          ? `${formatValue(change.to)}`
+                          : formatValue(change.to)}
+                      </span>
+                    </>
+                  );
+                })()}
               </dd>
             </div>
           );

@@ -89,8 +89,9 @@ export function ProcedureArticleBody({
   const isAdmin =
     effectiveRole === "admin" ||
     employee?.role === "admin" ||
-    employee?.role === "super_admin" ||
-    employee?.role === "manager";
+    employee?.role === "super_admin";
+  const canBypassCopyProtection =
+    employee?.role === "admin" || employee?.role === "super_admin";
   const isEs = locale === "es";
 
   const title = isEs
@@ -180,10 +181,10 @@ export function ProcedureArticleBody({
     <ContentProtection
       employeeName={employee?.name || ""}
       locale={locale}
-      enabled={!isAdmin}
-      isAdmin={isAdmin}
-      enableCopyProtection={!isAdmin}
-      enablePrintProtection={!isAdmin}
+      enabled={!canBypassCopyProtection}
+      isAdmin={canBypassCopyProtection}
+      enableCopyProtection={!canBypassCopyProtection}
+      enablePrintProtection={!canBypassCopyProtection}
     >
       <article className="doc" suppressHydrationWarning>
         <DocBehaviour />

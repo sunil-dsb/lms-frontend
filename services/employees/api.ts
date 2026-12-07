@@ -166,6 +166,10 @@ export async function fetchEmployees(
       limit,
       status: status !== "all" ? status : undefined,
       role: role !== "all" ? role : undefined,
+      locationId:
+        opts.locationId && opts.locationId !== "all"
+          ? opts.locationId
+          : undefined,
       stationId: stationId !== "all" ? stationId : undefined,
       jobId: jobId !== "all" ? jobId : undefined,
       search: opts.q?.trim() || undefined,
