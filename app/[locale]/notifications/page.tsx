@@ -62,7 +62,11 @@ function getActionLabelKey(type: string): NotificationActionKey | null {
   if (type === "course_archived") return "actionViewCourses";
   if (type.startsWith("procedure_")) return "actionReview";
   if (type === "promo_announcement") return "actionViewPromo";
-  if (type === "employee_joined" || type === "employee_updated") {
+  if (
+    type === "employee_joined" ||
+    type === "employee_updated" ||
+    type === "employee_role_changed"
+  ) {
     return "actionViewTeam";
   }
   if (type === "invite_pending") return "actionViewEmployees";

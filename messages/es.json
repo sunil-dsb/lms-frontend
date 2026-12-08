@@ -441,6 +441,7 @@
   },
   "admin": {
     "navHome": "Inicio",
+    "saved": "Cambios guardados correctamente",
     "navLibrary": "Biblioteca",
     "navProcedures": "Procedimientos",
     "navNewProcedure": "Nuevo procedimiento",

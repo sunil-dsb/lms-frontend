@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmployeeTopBar } from "./employee-top-bar";
 import { useMe } from "@/services/auth/hooks";
+import { canAccessAdminPortal } from "@/lib/rbac";
 
 /**
  * Client half of the employee shell. The layout paints this instantly;
@@ -70,18 +71,16 @@ export function EmployeeTopBarClient({
       ? tCommon("admin")
       : employee.role === "manager"
         ? "Manager"
-        : t("roleEmployee");
+        : employee.role === "supervisor"
+          ? "Supervisor"
+          : t("roleEmployee");
 
   return (
     <EmployeeTopBar
       locale={locale}
       name={employee.name}
       role={employee.role}
-      canEnterAdmin={
-        employee.role === "admin" ||
-        employee.role === "super_admin" ||
-        employee.accessLevel === "manager"
-      }
+      canEnterAdmin={canAccessAdminPortal(employee.role)}
       signOutAction={signOutAction}
       labels={{
         signedInAs: t("signedInAs", { name: employee.name }),
