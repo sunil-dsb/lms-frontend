@@ -67,7 +67,7 @@ export function EmployeeDetailsSection({
       title={t("sectionEmployeeDetails")}
       hint={t("sectionEmployeeDetailsHint")}
     >
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4 items-start">
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 items-start">
         <div className={field}>
           <div className="flex items-center justify-between min-h-5">
             <Label htmlFor="name">{t("nameLabel")}</Label>
@@ -238,7 +238,9 @@ export function EmployeeDetailsSection({
             onChange={(e) => onUpdate("startDate", e.target.value)}
             disabled={isPending}
             aria-invalid={Boolean(fieldErrors.startDate)}
-            aria-describedby={fieldErrors.startDate ? "startDate-error" : undefined}
+            aria-describedby={
+              fieldErrors.startDate ? "startDate-error" : undefined
+            }
             className={
               fieldErrors.startDate
                 ? "border-[var(--color-bad)] focus-visible:ring-[var(--color-bad)]"
@@ -267,6 +269,7 @@ export function EmployeeAccessSection({
   stations,
   supervisors = [],
   managers = [],
+  excludeManagerId,
   currentUserRole,
   hideAccessLevel = false,
   isPending,
@@ -290,6 +293,7 @@ export function EmployeeAccessSection({
   stations: Station[];
   supervisors?: Array<{ id: string; name: string; email: string }>;
   managers?: Array<{ id: string; name: string; email: string }>;
+  excludeManagerId?: string;
   kitchenStaff?: Array<{ id: string; name: string; email?: string | null }>;
   currentUserRole?: string | null;
   hideAccessLevel?: boolean;
@@ -424,10 +428,9 @@ export function EmployeeAccessSection({
                 hint="Assign the location manager(s) or general managers this supervisor reports to."
                 value={form.managerIds}
                 onChange={onManagersChange}
-                options={managers.map((m) => ({
-                  value: m.id,
-                  label: m.name,
-                }))}
+                options={managers
+                  .filter((m) => m.id !== excludeManagerId)
+                  .map((m) => ({ value: m.id, label: m.name }))}
                 disabled={
                   isPending || (managers.length === 0 && !isLoadingManagers)
                 }
@@ -465,19 +468,35 @@ export function EmployeeAccessSection({
 
         {/* For Manager: Optionally assign Supervisors Under this New Manager */}
         {form.accessLevel === "manager" ? (
-          <SearchableStaffPicker
-            id="assignedSupervisors"
-            label="Assign Shift Supervisors (Optional)"
-            hint="Select shift supervisors who will report to this manager. You can also assign or change this later from their profile."
-            selectedIds={form.subordinateIds}
-            items={supervisors}
-            isLoading={isLoadingSupervisors}
-            loadingText="Loading supervisors..."
-            emptyText="No supervisors registered in this location yet"
-            searchPlaceholder="Search supervisors by name or email..."
-            onChange={onSubordinatesChange ?? (() => {})}
-            disabled={isPending}
-          />
+          <div className="space-y-3">
+            {form.subordinateIds.length > 0 ? (
+              <div className="rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-panel)] px-4 py-3 text-xs text-[var(--color-ink-2)]">
+                <span className="font-semibold text-[var(--color-ink)]">
+                  Team preview:
+                </span>{" "}
+                {form.subordinateIds.length} shift supervisor
+                {form.subordinateIds.length === 1 ? "" : "s"} selected
+                {kitchenStaff && kitchenStaff.length > 0
+                  ? ` · ${kitchenStaff.length} kitchen employee${kitchenStaff.length === 1 ? "" : "s"} in this location`
+                  : ""}{" "}
+                — their assigned kitchen employees will report under this
+                manager.
+              </div>
+            ) : null}
+            <SearchableStaffPicker
+              id="assignedSupervisors"
+              label="Assign Shift Supervisors (Optional)"
+              hint="Select shift supervisors who will report to this manager. You can also assign or change this later from their profile."
+              selectedIds={form.subordinateIds}
+              items={supervisors}
+              isLoading={isLoadingSupervisors}
+              loadingText="Loading supervisors..."
+              emptyText="No supervisors registered in this location yet"
+              searchPlaceholder="Search supervisors by name or email..."
+              onChange={onSubordinatesChange ?? (() => {})}
+              disabled={isPending}
+            />
+          </div>
         ) : null}
 
         {/* Kitchen Job Roles & Stations - Relevant ONLY for kitchen employees */}

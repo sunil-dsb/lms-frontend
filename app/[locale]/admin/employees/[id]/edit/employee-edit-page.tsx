@@ -150,6 +150,9 @@ export function EmployeeEditPage({
   const [loadingHierarchy, setLoadingHierarchy] = React.useState(false);
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [pendingLocationId, setPendingLocationId] = React.useState<
+    string | null
+  >(null);
   const initializedFor = React.useRef<string | null>(null);
 
   React.useEffect(() => {
@@ -176,15 +179,29 @@ export function EmployeeEditPage({
         if (cancelled) return;
         setSupervisors(supervisorResult.supervisors.filter((s) => s.id !== id));
         setManagers(managerResult.managers.filter((m) => m.id !== id));
-        setKitchenStaff(
+        const kitchenById = new Map<
+          string,
+          { id: string; name: string; email: string }
+        >(
           kitchenResult.employees
             .filter((e) => e.id !== id)
-            .map((e) => ({
-              id: e.id,
-              name: e.name,
-              email: e.email ?? "",
-            })),
+            .map((e) => [
+              e.id,
+              { id: e.id, name: e.name, email: e.email ?? "" },
+            ]),
         );
+        // Keep current direct reports visible even if they are no longer in
+        // the active candidate query (for example, after a status change).
+        for (const subordinate of employee?.subordinates ?? []) {
+          if (subordinate.id !== id && subordinate.role === "employee") {
+            kitchenById.set(subordinate.id, {
+              id: subordinate.id,
+              name: subordinate.name,
+              email: subordinate.email ?? "",
+            });
+          }
+        }
+        setKitchenStaff(Array.from(kitchenById.values()));
       })
       .finally(() => {
         if (!cancelled) setLoadingHierarchy(false);
@@ -213,11 +230,13 @@ export function EmployeeEditPage({
   }, []);
 
   const { data: managersData } = useQuery({
-    queryKey: ["managers", employee?.locationId],
-    queryFn: () => fetchManagers(employee?.locationId),
-    enabled: Boolean(employee?.locationId),
+    queryKey: ["managers", form.locationId],
+    queryFn: () => fetchManagers(form.locationId),
+    enabled: Boolean(form.locationId),
   });
-  const managersList = managersData?.managers ?? [];
+  const managersList = (managersData?.managers ?? []).filter(
+    (manager) => manager.id !== id,
+  );
 
   const {
     availableStations,
@@ -283,15 +302,20 @@ export function EmployeeEditPage({
       name: form.name.trim(),
       email: form.email.trim(),
       locationId: form.locationId,
-      role: form.accessLevel,
+      accessLevel: form.accessLevel,
       startDate: form.startDate || undefined,
       hourlyRate: form.hourlyRate || undefined,
       employeeCode: form.employeeCode.trim() || undefined,
       languagePref: form.languagePref,
-      jobIds: form.roleIds,
-      stationIds: form.stationIds,
-      supervisorIds: form.accessLevel === "employee" ? form.supervisorIds : [],
-      managerIds: form.accessLevel === "supervisor" ? form.managerIds : [],
+      ...(form.accessLevel === "employee"
+        ? { jobIds: form.roleIds, stationIds: form.stationIds }
+        : {}),
+      ...(form.accessLevel === "employee"
+        ? { supervisorIds: form.supervisorIds }
+        : {}),
+      ...(form.accessLevel === "supervisor"
+        ? { managerIds: form.managerIds }
+        : {}),
       subordinateIds:
         form.accessLevel === "supervisor" || form.accessLevel === "manager"
           ? form.subordinateIds
@@ -358,6 +382,13 @@ export function EmployeeEditPage({
 
   return (
     <div className="mx-auto max-w-[760px] w-full space-y-6">
+      <button
+        type="button"
+        onClick={() => router.back()}
+        className="inline-flex items-center gap-2 rounded-full bg-[var(--color-panel)] px-4 py-2 text-sm font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-panel-2)]"
+      >
+        ← Back
+      </button>
       <div>
         <PageHeader title={t("editHeading")} subtitle={t("editDescription")} />
       </div>
@@ -370,7 +401,18 @@ export function EmployeeEditPage({
           isPending={pending}
           isLoadingLocations={isLoadingLocations}
           onUpdate={update}
-          onLocationChange={(id) => update("locationId", id)}
+          onLocationChange={(id) => {
+            if (
+              (form.accessLevel === "supervisor" ||
+                form.accessLevel === "manager") &&
+              employee.locationId &&
+              id !== form.locationId
+            ) {
+              setPendingLocationId(id);
+            } else {
+              update("locationId", id);
+            }
+          }}
         />
         <EmployeeAccessSection
           form={form}
@@ -379,7 +421,10 @@ export function EmployeeEditPage({
           stations={availableStations}
           supervisors={supervisors}
           managers={managersList}
+          kitchenStaff={kitchenStaff}
+          excludeManagerId={id}
           currentUserRole={me?.role ?? undefined}
+          hideAccessLevel={isManagerUser}
           isPending={pending}
           isLoadingRoles={isLoadingRoles}
           isLoadingStations={isLoadingStations}
@@ -387,9 +432,17 @@ export function EmployeeEditPage({
           isLoadingManagers={loadingHierarchy}
           isLoadingKitchenStaff={loadingHierarchy}
           stationsBlockedReason={stationsBlockedReason}
-          onAccessChange={(level) =>
-            update("accessLevel", level as AccessLevel)
-          }
+          onAccessChange={(level) => {
+            setForm((current) => ({
+              ...current,
+              accessLevel: level as AccessLevel,
+              supervisorIds: [],
+              managerIds: [],
+              subordinateIds: [],
+            }));
+            setFieldErrors({});
+            setError(null);
+          }}
           onRolesChange={(ids) => setRoleIds(ids)}
           onStationsChange={setStationIds}
           onSupervisorsChange={(ids) => update("supervisorIds", ids)}
@@ -418,6 +471,49 @@ export function EmployeeEditPage({
           </Button>
         </div>
       </form>
+      {pendingLocationId ? (
+        <div
+          style={{ backgroundColor: "rgba(0, 0, 0, 0.5)" }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirm location change"
+        >
+          <div className="w-full max-w-[440px] rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-6 shadow-xl">
+            <h3 className="text-base font-semibold text-[var(--color-ink)]">
+              Change location?
+            </h3>
+            <p className="mt-2 text-sm text-[var(--color-ink-2)]">
+              Changing location will update the team under this{" "}
+              {form.accessLevel}, as the new location has different employees.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setPendingLocationId(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                onClick={() => {
+                  setForm((f) => ({
+                    ...f,
+                    locationId: pendingLocationId,
+                    managerIds: [],
+                    supervisorIds: [],
+                    subordinateIds: [],
+                  }));
+                  setPendingLocationId(null);
+                }}
+              >
+                Confirm
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

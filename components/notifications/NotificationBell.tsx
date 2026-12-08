@@ -1,15 +1,16 @@
-'use client';
+"use client";
 
-import { useState, useRef, useEffect } from 'react';
-import { useParams, usePathname, useRouter } from 'next/navigation';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState, useRef, useEffect } from "react";
+import { useParams, usePathname, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   fetchNotifications,
   markNotificationRead,
   markAllNotificationsRead,
   resolveNotificationHref,
   type NotificationItem,
-} from '@/lib/api/notifications';
+} from "@/lib/api/notifications";
 
 function formatRelativeTime(iso: string): string {
   const diffMs = Date.now() - new Date(iso).getTime();
@@ -18,7 +19,7 @@ function formatRelativeTime(iso: string): string {
   const hours = Math.floor(mins / 60);
   if (hours < 24) return `${hours} h ago`;
   const days = Math.floor(hours / 24);
-  if (days === 1) return 'Yesterday';
+  if (days === 1) return "Yesterday";
   return `${days} days ago`;
 }
 
@@ -32,39 +33,63 @@ function isToday(iso: string): boolean {
   );
 }
 
-function getActionLabel(type: string): string | null {
-  if (type === 'course_assigned' || type === 'course_due_soon' || type === 'course_overdue') {
-    return 'Start course ›';
+type NotificationActionKey =
+  | "actionStartCourse"
+  | "actionViewCourse"
+  | "actionViewCourses"
+  | "actionReview"
+  | "actionViewPromo"
+  | "actionViewTeam"
+  | "actionViewEmployees";
+
+function getActionLabelKey(type: string): NotificationActionKey | null {
+  if (
+    type === "course_assigned" ||
+    type === "course_due_soon" ||
+    type === "course_overdue"
+  ) {
+    return "actionStartCourse";
   }
-  if (type === 'course_updated' || type === 'course_completed') {
-    return 'View course ›';
+  if (
+    type === "course_created" ||
+    type === "course_updated" ||
+    type === "course_completed"
+  ) {
+    return "actionViewCourse";
   }
-  if (type === 'course_archived') return 'View courses ›';
-  if (type.startsWith('procedure_')) return 'Review ›';
-  if (type === 'promo_announcement') return 'View promo ›';
+  if (type === "course_archived") return "actionViewCourses";
+  if (type.startsWith("procedure_")) return "actionReview";
+  if (type === "promo_announcement") return "actionViewPromo";
+  if (type === "employee_joined" || type === "employee_updated") {
+    return "actionViewTeam";
+  }
+  if (type === "invite_pending") return "actionViewEmployees";
   return null;
 }
 
 function getTypeIcon(type: string): string {
-  if (type.startsWith('course_')) return '🎓';
-  if (type.startsWith('procedure_')) return '📋';
-  if (type === 'promo_announcement') return '📣';
-  return '👥';
+  if (type.startsWith("course_")) return "🎓";
+  if (type.startsWith("procedure_")) return "📋";
+  if (type === "promo_announcement") return "📣";
+  return "👥";
 }
 
-export function NotificationBell({ locale: localeProp }: { locale?: string } = {}) {
+export function NotificationBell({
+  locale: localeProp,
+}: { locale?: string } = {}) {
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<'all' | 'unread'>('all');
+  const [tab, setTab] = useState<"all" | "unread">("all");
   const dropdownRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const pathname = usePathname();
-  const isCompleteProfile = Boolean(pathname?.includes('/complete-profile'));
+  const isCompleteProfile = Boolean(pathname?.includes("/complete-profile"));
   const params = useParams<{ locale?: string }>();
-  const locale = localeProp || params?.locale || 'en';
+  const locale = localeProp || params?.locale || "en";
   const queryClient = useQueryClient();
+  const tNotifications = useTranslations("employee.notifications");
 
   const { data } = useQuery({
-    queryKey: ['notifications', { limit: 20 }],
+    queryKey: ["notifications", { limit: 20 }],
     queryFn: () => fetchNotifications({ limit: 20 }),
     refetchInterval: 30_000,
     enabled: !isCompleteProfile,
@@ -73,14 +98,14 @@ export function NotificationBell({ locale: localeProp }: { locale?: string } = {
   const markReadMutation = useMutation({
     mutationFn: markNotificationRead,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
 
   const markAllMutation = useMutation({
     mutationFn: markAllNotificationsRead,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
 
@@ -94,19 +119,20 @@ export function NotificationBell({ locale: localeProp }: { locale?: string } = {
       }
     }
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === "Escape") setOpen(false);
     }
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
     };
   }, []);
 
   const allItems = data?.items ?? [];
   const unreadCount = data?.unreadCount ?? 0;
-  const filtered = tab === 'unread' ? allItems.filter((i) => !i.isRead) : allItems;
+  const filtered =
+    tab === "unread" ? allItems.filter((i) => !i.isRead) : allItems;
   const todayItems = filtered.filter((i) => isToday(i.createdAt));
   const earlierItems = filtered.filter((i) => !isToday(i.createdAt));
 
@@ -120,14 +146,15 @@ export function NotificationBell({ locale: localeProp }: { locale?: string } = {
   }
 
   function renderRow(item: NotificationItem) {
-    const actionLabel = getActionLabel(item.type);
+    const actionKey = getActionLabelKey(item.type);
+    const actionLabel = actionKey ? tNotifications(actionKey) : null;
     return (
       <button
         key={item.id}
         type="button"
         onClick={() => handleItemClick(item)}
         className={`flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-[var(--color-panel)] ${
-          !item.isRead ? 'bg-[var(--color-panel)]' : ''
+          !item.isRead ? "bg-[var(--color-panel)]" : ""
         }`}
       >
         <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--color-line)] bg-[var(--color-bg)] text-sm">
@@ -185,7 +212,7 @@ export function NotificationBell({ locale: localeProp }: { locale?: string } = {
         </svg>
         {unreadCount > 0 && (
           <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#d4472a] px-1 text-[10px] font-semibold leading-none text-white">
-            {unreadCount > 99 ? '99+' : unreadCount}
+            {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
       </button>
@@ -199,10 +226,11 @@ export function NotificationBell({ locale: localeProp }: { locale?: string } = {
             {unreadCount > 0 && (
               <button
                 type="button"
+                disabled={markAllMutation.isPending}
                 onClick={() => markAllMutation.mutate()}
-                className="text-xs font-medium text-[#d4472a] hover:underline"
+                className="text-xs font-medium text-[#d4472a] hover:underline disabled:opacity-50"
               >
-                Mark all read
+                {markAllMutation.isPending ? "Marking..." : "Mark all read"}
               </button>
             )}
           </div>
@@ -210,22 +238,22 @@ export function NotificationBell({ locale: localeProp }: { locale?: string } = {
           <div className="flex items-center gap-2 border-b border-[var(--color-line)] px-4 py-3">
             <button
               type="button"
-              onClick={() => setTab('all')}
+              onClick={() => setTab("all")}
               className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-                tab === 'all'
-                  ? 'bg-[var(--color-ink)] text-[var(--color-bg)]'
-                  : 'border border-[var(--color-line)] text-[var(--color-ink-2)]'
+                tab === "all"
+                  ? "bg-[var(--color-ink)] text-[var(--color-bg)]"
+                  : "border border-[var(--color-line)] text-[var(--color-ink-2)]"
               }`}
             >
               All
             </button>
             <button
               type="button"
-              onClick={() => setTab('unread')}
+              onClick={() => setTab("unread")}
               className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-                tab === 'unread'
-                  ? 'bg-[var(--color-ink)] text-[var(--color-bg)]'
-                  : 'border border-[var(--color-line)] text-[var(--color-ink-2)]'
+                tab === "unread"
+                  ? "bg-[var(--color-ink)] text-[var(--color-bg)]"
+                  : "border border-[var(--color-line)] text-[var(--color-ink-2)]"
               }`}
             >
               Unread · {unreadCount}

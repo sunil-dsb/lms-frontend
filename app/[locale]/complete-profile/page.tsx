@@ -1,14 +1,14 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useRef } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import axios from 'axios';
-import { toast } from 'sonner';
-import { LuCircleAlert } from 'react-icons/lu';
+import { useState, useEffect, useRef } from "react";
+import { useParams, useRouter } from "next/navigation";
+import axios from "axios";
+import { toast } from "sonner";
+import { LuCircleAlert } from "react-icons/lu";
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, '') ||
-  'http://localhost:8000';
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ||
+  "http://localhost:8000";
 
 interface MeEmployee {
   id: string;
@@ -20,44 +20,44 @@ interface MeEmployee {
 }
 
 const GENDERS = [
-  { value: 'male', label: 'Male' },
-  { value: 'female', label: 'Female' },
-  { value: 'other', label: 'Other' },
-  { value: 'prefer_not_to_say', label: 'Prefer not to say' },
+  { value: "male", label: "Male" },
+  { value: "female", label: "Female" },
+  { value: "other", label: "Other" },
+  { value: "prefer_not_to_say", label: "Prefer not to say" },
 ] as const;
 
 const RELATIONSHIPS = [
-  'Parent',
-  'Spouse or partner',
-  'Sibling',
-  'Child',
-  'Friend',
-  'Other',
+  "Parent",
+  "Spouse or partner",
+  "Sibling",
+  "Child",
+  "Friend",
+  "Other",
 ];
 
 function formatPhone(raw: string): string {
-  const digits = raw.replace(/\D/g, '').slice(0, 10);
+  const digits = raw.replace(/\D/g, "").slice(0, 10);
   if (digits.length <= 3) return digits;
   if (digits.length <= 6) return `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
   return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
 }
 
 function formatSin(raw: string): string {
-  const digits = raw.replace(/\D/g, '').slice(0, 9);
+  const digits = raw.replace(/\D/g, "").slice(0, 9);
   if (digits.length <= 3) return digits;
   if (digits.length <= 6) return `${digits.slice(0, 3)} ${digits.slice(3)}`;
   return `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`;
 }
 
 function maskSin(sin: string): string {
-  const digits = sin.replace(/\D/g, '');
-  if (digits.length < 3) return '••• ••• •••';
+  const digits = sin.replace(/\D/g, "");
+  if (digits.length < 3) return "••• ••• •••";
   return `••• ••• ${digits.slice(-3)}`;
 }
 
 export default function CompleteProfilePage() {
   const params = useParams<{ locale?: string }>();
-  const locale = params?.locale || 'en';
+  const locale = params?.locale || "en";
   const router = useRouter();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
@@ -65,19 +65,19 @@ export default function CompleteProfilePage() {
   const [me, setMe] = useState<MeEmployee | null>(null);
   const [showSin, setShowSin] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [serverError, setServerError] = useState('');
+  const [serverError, setServerError] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const [form, setForm] = useState({
-    dateOfBirth: '',
-    phoneNumber: '',
-    gender: '',
-    fathersName: '',
-    address: '',
-    sinNumber: '',
-    emergencyContactName: '',
-    emergencyContactRelation: '',
-    emergencyContactPhone: '',
+    dateOfBirth: "",
+    phoneNumber: "",
+    gender: "",
+    fathersName: "",
+    address: "",
+    sinNumber: "",
+    emergencyContactName: "",
+    emergencyContactRelation: "",
+    emergencyContactPhone: "",
   });
 
   const fieldRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -105,36 +105,35 @@ export default function CompleteProfilePage() {
   function validateStep1(): boolean {
     const next: Record<string, string> = {};
     if (!form.dateOfBirth) {
-      next.dateOfBirth = 'Enter your date of birth';
+      next.dateOfBirth = "Enter your date of birth";
     } else {
       const dob = new Date(form.dateOfBirth);
       const today = new Date();
       if (dob > today) {
-        next.dateOfBirth = 'Date of birth cannot be in the future';
+        next.dateOfBirth = "Date of birth cannot be in the future";
       } else {
         const age =
           today.getFullYear() -
           dob.getFullYear() -
-          (today <
-          new Date(today.getFullYear(), dob.getMonth(), dob.getDate())
+          (today < new Date(today.getFullYear(), dob.getMonth(), dob.getDate())
             ? 1
             : 0);
         if (age < 16) {
-          next.dateOfBirth = 'You must be at least 16 years old';
+          next.dateOfBirth = "You must be at least 16 years old";
         }
       }
     }
 
-    const phoneDigits = form.phoneNumber.replace(/\D/g, '');
+    const phoneDigits = form.phoneNumber.replace(/\D/g, "");
     if (phoneDigits.length !== 10) {
-      next.phoneNumber = 'Enter all 10 digits of your phone number';
+      next.phoneNumber = "Enter all 10 digits of your phone number";
     }
 
     if (!form.gender) {
-      next.gender = 'Select your gender';
+      next.gender = "Select your gender";
     }
     if (!form.address.trim()) {
-      next.address = 'Enter your home address';
+      next.address = "Enter your home address";
     }
 
     setErrors(next);
@@ -148,7 +147,7 @@ export default function CompleteProfilePage() {
   function validateStep2(): boolean {
     const next: Record<string, string> = {};
     if (!form.address.trim()) {
-      next.address = 'Enter your home address';
+      next.address = "Enter your home address";
     }
 
     setErrors(next);
@@ -162,14 +161,14 @@ export default function CompleteProfilePage() {
   function validateStep3(): boolean {
     const next: Record<string, string> = {};
     if (!form.emergencyContactName.trim()) {
-      next.emergencyContactName = 'Enter a contact name';
+      next.emergencyContactName = "Enter a contact name";
     }
     if (!form.emergencyContactRelation) {
-      next.emergencyContactRelation = 'Select a relationship';
+      next.emergencyContactRelation = "Select a relationship";
     }
-    const emDigits = form.emergencyContactPhone.replace(/\D/g, '');
+    const emDigits = form.emergencyContactPhone.replace(/\D/g, "");
     if (emDigits.length !== 10) {
-      next.emergencyContactPhone = 'Enter all 10 digits';
+      next.emergencyContactPhone = "Enter all 10 digits";
     }
 
     setErrors(next);
@@ -182,7 +181,7 @@ export default function CompleteProfilePage() {
 
   async function handleSubmit() {
     if (!validateStep1()) return;
-    setServerError('');
+    setServerError("");
     setSubmitting(true);
 
     try {
@@ -201,8 +200,7 @@ export default function CompleteProfilePage() {
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
         const apiErrors = err.response?.data?.errors as
-          | Array<{ field?: string; message?: string }>
-          | undefined;
+          Array<{ field?: string; message?: string }> | undefined;
         if (Array.isArray(apiErrors) && apiErrors.length > 0) {
           const fieldMap: Record<string, string> = {};
           for (const item of apiErrors) {
@@ -211,29 +209,29 @@ export default function CompleteProfilePage() {
             }
           }
           setErrors(fieldMap);
-          const firstField = apiErrors[0]?.field ?? '';
+          const firstField = apiErrors[0]?.field ?? "";
           if (
-            ['dateOfBirth', 'phoneNumber', 'gender', 'fathersName'].includes(
+            ["dateOfBirth", "phoneNumber", "gender", "fathersName"].includes(
               firstField,
             )
           ) {
             setStep(1);
-          } else if (['address', 'sinNumber'].includes(firstField)) {
+          } else if (["address", "sinNumber"].includes(firstField)) {
             setStep(2);
           }
           // Field validation belongs beside the field, as with client-side
           // validation. Reserve the page-level alert for request failures.
-          setServerError('');
+          setServerError("");
         } else {
           const msg =
             err.response?.data?.message ||
-            'Failed to save profile. Please check your details.';
+            "Failed to save profile. Please check your details.";
           setServerError(msg);
           toast.error(msg);
         }
       } else {
-        setServerError('Failed to save profile.');
-        toast.error('Failed to save profile.');
+        setServerError("Failed to save profile.");
+        toast.error("Failed to save profile.");
       }
     } finally {
       setSubmitting(false);
@@ -241,14 +239,14 @@ export default function CompleteProfilePage() {
   }
 
   const stepLabels: Record<1 | 2 | 3, string> = {
-    1: 'STEP 1 OF 2 · ABOUT YOU',
-    2: 'STEP 2 OF 2 · HOME ADDRESS',
-    3: '',
+    1: "STEP 1 OF 2 · ABOUT YOU",
+    2: "STEP 2 OF 2 · HOME ADDRESS",
+    3: "",
   };
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[var(--color-bg)] px-4 py-8 text-[var(--color-ink)]">
-      <div style={{ width: '100%', maxWidth: '480px', margin: '0 auto' }}>
+      <div style={{ width: "100%", maxWidth: "480px", margin: "0 auto" }}>
         {/* Existing Employee Info Card */}
         {me && step !== 4 && (
           <div className="mb-4 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] p-4">
@@ -260,6 +258,11 @@ export default function CompleteProfilePage() {
                 <p className="text-xs text-[var(--color-ink-2)]">{me.email}</p>
               </div>
               <div className="flex flex-wrap gap-2">
+                {me.role && (
+                  <span className="rounded-full border border-[#d4472a] bg-[var(--color-panel)] px-3 py-1 text-xs font-semibold capitalize text-[#d4472a]">
+                    {me.role.replace("_", " ")}
+                  </span>
+                )}
                 {me.jobs?.map((j) => (
                   <span
                     key={j.id}
@@ -317,16 +320,16 @@ export default function CompleteProfilePage() {
                         value={form.dateOfBirth}
                         onChange={(e) => {
                           setForm({ ...form, dateOfBirth: e.target.value });
-                          setErrors((prev) => ({ ...prev, dateOfBirth: '' }));
+                          setErrors((prev) => ({ ...prev, dateOfBirth: "" }));
                         }}
                         aria-invalid={Boolean(errors.dateOfBirth)}
                         aria-describedby={
-                          errors.dateOfBirth ? 'date-of-birth-error' : undefined
+                          errors.dateOfBirth ? "date-of-birth-error" : undefined
                         }
                         className={`h-12 w-full rounded-lg border bg-[var(--color-bg)] px-3 text-sm text-[var(--color-ink)] ${
                           errors.dateOfBirth
-                            ? 'border-[var(--color-bad)] focus-visible:ring-2 focus-visible:ring-[var(--color-bad)]'
-                            : 'border-[var(--color-line)]'
+                            ? "border-[var(--color-bad)] focus-visible:ring-2 focus-visible:ring-[var(--color-bad)]"
+                            : "border-[var(--color-line)]"
                         }`}
                       />
                       {errors.dateOfBirth && (
@@ -356,16 +359,16 @@ export default function CompleteProfilePage() {
                             ...form,
                             phoneNumber: formatPhone(e.target.value),
                           });
-                          setErrors((prev) => ({ ...prev, phoneNumber: '' }));
+                          setErrors((prev) => ({ ...prev, phoneNumber: "" }));
                         }}
                         aria-invalid={Boolean(errors.phoneNumber)}
                         aria-describedby={
-                          errors.phoneNumber ? 'phone-number-error' : undefined
+                          errors.phoneNumber ? "phone-number-error" : undefined
                         }
                         className={`h-12 w-full rounded-lg border bg-[var(--color-bg)] px-3 text-sm text-[var(--color-ink)] ${
                           errors.phoneNumber
-                            ? 'border-[var(--color-bad)] focus-visible:ring-2 focus-visible:ring-[var(--color-bad)]'
-                            : 'border-[var(--color-line)]'
+                            ? "border-[var(--color-bad)] focus-visible:ring-2 focus-visible:ring-[var(--color-bad)]"
+                            : "border-[var(--color-line)]"
                         }`}
                       />
                       {errors.phoneNumber && (
@@ -392,8 +395,8 @@ export default function CompleteProfilePage() {
                       aria-invalid={Boolean(errors.gender)}
                       className={`grid grid-cols-2 gap-2 sm:grid-cols-4 ${
                         errors.gender
-                          ? 'rounded-lg ring-1 ring-[var(--color-bad)]'
-                          : ''
+                          ? "rounded-lg ring-1 ring-[var(--color-bad)]"
+                          : ""
                       }`}
                     >
                       {GENDERS.map((g) => {
@@ -404,12 +407,12 @@ export default function CompleteProfilePage() {
                             type="button"
                             onClick={() => {
                               setForm({ ...form, gender: g.value });
-                              setErrors((prev) => ({ ...prev, gender: '' }));
+                              setErrors((prev) => ({ ...prev, gender: "" }));
                             }}
                             className={`h-12 rounded-lg border px-3 text-sm font-medium transition ${
                               active
-                                ? 'border-[#d4472a] bg-[#d4472a]/10 text-[#d4472a]'
-                                : 'border-[var(--color-line)] bg-[var(--color-bg)] text-[var(--color-ink)] hover:bg-[var(--color-panel)]'
+                                ? "border-[#d4472a] bg-[#d4472a]/10 text-[#d4472a]"
+                                : "border-[var(--color-line)] bg-[var(--color-bg)] text-[var(--color-ink)] hover:bg-[var(--color-panel)]"
                             }`}
                           >
                             {g.label}
@@ -438,16 +441,16 @@ export default function CompleteProfilePage() {
                       value={form.fathersName}
                       onChange={(e) => {
                         setForm({ ...form, fathersName: e.target.value });
-                        setErrors((prev) => ({ ...prev, fathersName: '' }));
+                        setErrors((prev) => ({ ...prev, fathersName: "" }));
                       }}
                       aria-invalid={Boolean(errors.fathersName)}
                       aria-describedby={
-                        errors.fathersName ? 'fathers-name-error' : undefined
+                        errors.fathersName ? "fathers-name-error" : undefined
                       }
                       className={`h-12 w-full rounded-lg border bg-[var(--color-bg)] px-3 text-sm text-[var(--color-ink)] ${
                         errors.fathersName
-                          ? 'border-[var(--color-bad)] focus-visible:ring-2 focus-visible:ring-[var(--color-bad)]'
-                          : 'border-[var(--color-line)]'
+                          ? "border-[var(--color-bad)] focus-visible:ring-2 focus-visible:ring-[var(--color-bad)]"
+                          : "border-[var(--color-line)]"
                       }`}
                     />
                     {errors.fathersName && (
@@ -473,16 +476,16 @@ export default function CompleteProfilePage() {
                       value={form.address}
                       onChange={(e) => {
                         setForm({ ...form, address: e.target.value });
-                        setErrors((prev) => ({ ...prev, address: '' }));
+                        setErrors((prev) => ({ ...prev, address: "" }));
                       }}
                       aria-invalid={Boolean(errors.address)}
                       aria-describedby={
-                        errors.address ? 'address-error' : undefined
+                        errors.address ? "address-error" : undefined
                       }
                       className={`h-12 w-full rounded-lg border bg-[var(--color-bg)] px-3 text-sm text-[var(--color-ink)] ${
                         errors.address
-                          ? 'border-[var(--color-bad)] focus-visible:ring-2 focus-visible:ring-[var(--color-bad)]'
-                          : 'border-[var(--color-line)]'
+                          ? "border-[var(--color-bad)] focus-visible:ring-2 focus-visible:ring-[var(--color-bad)]"
+                          : "border-[var(--color-line)]"
                       }`}
                     />
                     {errors.address && (
@@ -502,7 +505,7 @@ export default function CompleteProfilePage() {
                     onClick={handleSubmit}
                     className="h-12 w-full rounded-full bg-[#d4472a] text-sm font-medium text-white hover:bg-[#b83b21] disabled:opacity-50"
                   >
-                    {submitting ? 'Saving...' : 'Complete profile'}
+                    {submitting ? "Saving..." : "Complete profile"}
                   </button>
                 </div>
               )}
@@ -522,16 +525,16 @@ export default function CompleteProfilePage() {
                       value={form.address}
                       onChange={(e) => {
                         setForm({ ...form, address: e.target.value });
-                        setErrors((prev) => ({ ...prev, address: '' }));
+                        setErrors((prev) => ({ ...prev, address: "" }));
                       }}
                       aria-invalid={Boolean(errors.address)}
                       aria-describedby={
-                        errors.address ? 'address-error' : undefined
+                        errors.address ? "address-error" : undefined
                       }
                       className={`h-12 w-full rounded-lg border bg-[var(--color-bg)] px-3 text-sm text-[var(--color-ink)] ${
                         errors.address
-                          ? 'border-[var(--color-bad)] focus-visible:ring-2 focus-visible:ring-[var(--color-bad)]'
-                          : 'border-[var(--color-line)]'
+                          ? "border-[var(--color-bad)] focus-visible:ring-2 focus-visible:ring-[var(--color-bad)]"
+                          : "border-[var(--color-line)]"
                       }`}
                     />
                     {errors.address && (
@@ -562,7 +565,7 @@ export default function CompleteProfilePage() {
                       onClick={handleSubmit}
                       className="h-12 flex-1 rounded-full bg-[#d4472a] text-sm font-medium text-white hover:bg-[#b83b21] disabled:opacity-50"
                     >
-                      {submitting ? 'Saving...' : 'Complete profile'}
+                      {submitting ? "Saving..." : "Complete profile"}
                     </button>
                   </div>
                 </div>
@@ -589,19 +592,19 @@ export default function CompleteProfilePage() {
                           });
                           setErrors((prev) => ({
                             ...prev,
-                            emergencyContactName: '',
+                            emergencyContactName: "",
                           }));
                         }}
                         aria-invalid={Boolean(errors.emergencyContactName)}
                         aria-describedby={
                           errors.emergencyContactName
-                            ? 'emergency-contact-name-error'
+                            ? "emergency-contact-name-error"
                             : undefined
                         }
                         className={`h-12 w-full rounded-lg border bg-[var(--color-bg)] px-3 text-sm text-[var(--color-ink)] ${
                           errors.emergencyContactName
-                            ? 'border-[var(--color-bad)] focus-visible:ring-2 focus-visible:ring-[var(--color-bad)]'
-                            : 'border-[var(--color-line)]'
+                            ? "border-[var(--color-bad)] focus-visible:ring-2 focus-visible:ring-[var(--color-bad)]"
+                            : "border-[var(--color-line)]"
                         }`}
                       />
                       {errors.emergencyContactName && (
@@ -628,23 +631,23 @@ export default function CompleteProfilePage() {
                         aria-invalid={Boolean(errors.emergencyContactRelation)}
                         aria-describedby={
                           errors.emergencyContactRelation
-                            ? 'emergency-contact-relation-error'
+                            ? "emergency-contact-relation-error"
                             : undefined
                         }
                         className={`flex h-12 w-full items-center justify-between rounded-lg border bg-[var(--color-bg)] px-3 text-left text-sm text-[var(--color-ink)] ${
                           errors.emergencyContactRelation
-                            ? 'border-[var(--color-bad)] focus-visible:ring-2 focus-visible:ring-[var(--color-bad)]'
-                            : 'border-[var(--color-line)]'
+                            ? "border-[var(--color-bad)] focus-visible:ring-2 focus-visible:ring-[var(--color-bad)]"
+                            : "border-[var(--color-line)]"
                         }`}
                       >
                         <span
                           className={
                             form.emergencyContactRelation
-                              ? ''
-                              : 'text-[var(--color-ink-2)]'
+                              ? ""
+                              : "text-[var(--color-ink-2)]"
                           }
                         >
-                          {form.emergencyContactRelation || 'Select...'}
+                          {form.emergencyContactRelation || "Select..."}
                         </span>
                         <span className="text-xs text-[var(--color-ink-2)]">
                           ▾
@@ -663,14 +666,14 @@ export default function CompleteProfilePage() {
                                 });
                                 setErrors((prev) => ({
                                   ...prev,
-                                  emergencyContactRelation: '',
+                                  emergencyContactRelation: "",
                                 }));
                                 setRelOpen(false);
                               }}
                               className={`block w-full px-3 py-2 text-left text-sm transition hover:bg-[var(--color-panel)] ${
                                 form.emergencyContactRelation === rel
-                                  ? 'font-semibold text-[#d4472a]'
-                                  : 'text-[var(--color-ink)]'
+                                  ? "font-semibold text-[#d4472a]"
+                                  : "text-[var(--color-ink)]"
                               }`}
                             >
                               {rel}
@@ -708,19 +711,19 @@ export default function CompleteProfilePage() {
                         });
                         setErrors((prev) => ({
                           ...prev,
-                          emergencyContactPhone: '',
+                          emergencyContactPhone: "",
                         }));
                       }}
                       aria-invalid={Boolean(errors.emergencyContactPhone)}
                       aria-describedby={
                         errors.emergencyContactPhone
-                          ? 'emergency-contact-phone-error'
+                          ? "emergency-contact-phone-error"
                           : undefined
                       }
                       className={`h-12 w-full rounded-lg border bg-[var(--color-bg)] px-3 text-sm text-[var(--color-ink)] ${
                         errors.emergencyContactPhone
-                          ? 'border-[var(--color-bad)] focus-visible:ring-2 focus-visible:ring-[var(--color-bad)]'
-                          : 'border-[var(--color-line)]'
+                          ? "border-[var(--color-bad)] focus-visible:ring-2 focus-visible:ring-[var(--color-bad)]"
+                          : "border-[var(--color-line)]"
                       }`}
                     />
                     <p className="mt-1 text-xs text-[var(--color-ink-2)]">
@@ -754,7 +757,7 @@ export default function CompleteProfilePage() {
                       onClick={handleSubmit}
                       className="h-12 flex-1 rounded-full bg-[#d4472a] text-sm font-medium text-white hover:bg-[#b83b21] disabled:opacity-50"
                     >
-                      {submitting ? 'Saving…' : 'Complete profile'}
+                      {submitting ? "Saving…" : "Complete profile"}
                     </button>
                   </div>
                 </div>
@@ -775,19 +778,25 @@ export default function CompleteProfilePage() {
 
               <div className="mt-6 divide-y divide-[var(--color-line)] rounded-xl border border-[var(--color-line)] bg-[var(--color-bg)] text-left text-sm">
                 <div className="flex justify-between px-4 py-3">
-                  <span className="text-[var(--color-ink-2)]">Date of birth</span>
+                  <span className="text-[var(--color-ink-2)]">
+                    Date of birth
+                  </span>
                   <span className="font-medium text-[var(--color-ink)]">
                     {form.dateOfBirth}
                   </span>
                 </div>
                 <div className="flex justify-between px-4 py-3">
-                  <span className="text-[var(--color-ink-2)]">Phone number</span>
+                  <span className="text-[var(--color-ink-2)]">
+                    Phone number
+                  </span>
                   <span className="font-medium text-[var(--color-ink)]">
                     {form.phoneNumber}
                   </span>
                 </div>
                 <div className="flex justify-between px-4 py-3">
-                  <span className="text-[var(--color-ink-2)]">Home address</span>
+                  <span className="text-[var(--color-ink-2)]">
+                    Home address
+                  </span>
                   <span className="font-medium text-[var(--color-ink)]">
                     {form.address}
                   </span>
@@ -804,10 +813,24 @@ export default function CompleteProfilePage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => router.push(`/${locale}/employee/home`)}
+                  onClick={() => {
+                    const isAdminRole =
+                      me?.role === "manager" ||
+                      me?.role === "supervisor" ||
+                      me?.role === "super_admin";
+                    router.push(
+                      isAdminRole
+                        ? `/${locale}/admin`
+                        : `/${locale}/employee/home`,
+                    );
+                  }}
                   className="h-12 flex-1 rounded-full bg-[#d4472a] text-sm font-medium text-white hover:bg-[#b83b21]"
                 >
-                  Go to training
+                  {me?.role === "manager" ||
+                  me?.role === "supervisor" ||
+                  me?.role === "super_admin"
+                    ? "Go to dashboard"
+                    : "Go to training"}
                 </button>
               </div>
             </div>

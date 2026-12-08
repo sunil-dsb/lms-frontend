@@ -344,7 +344,7 @@ export interface UpdateEmployeeRequest {
   name?: string;
   email?: string;
   locationId?: string;
-  role?: "manager" | "supervisor" | "employee";
+  accessLevel?: "manager" | "supervisor" | "employee";
   jobIds?: string[];
   stationIds?: string[];
   languagePref?: "en" | "es";
