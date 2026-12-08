@@ -240,11 +240,23 @@ export async function createEmployee(
 }
 
 export async function fetchSupervisors(locationId?: string): Promise<{
-  supervisors: Array<{ id: string; name: string; email: string }>;
+  supervisors: Array<{
+    id: string;
+    name: string;
+    email: string;
+    subordinateIds: string[];
+  }>;
 }> {
   const { data } = await http.get<{
     success: boolean;
-    data: { supervisors: Array<{ id: string; name: string; email: string }> };
+    data: {
+      supervisors: Array<{
+        id: string;
+        name: string;
+        email: string;
+        subordinateIds: string[];
+      }>;
+    };
   }>(EMPLOYEES_ENDPOINTS.SUPERVISORS, {
     params: locationId ? { locationId } : undefined,
   });

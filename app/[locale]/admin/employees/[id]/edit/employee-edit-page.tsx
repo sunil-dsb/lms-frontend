@@ -139,13 +139,24 @@ export function EmployeeEditPage({
   const [form, setForm] = React.useState<FormState>(EMPTY_FORM);
   const [fieldErrors, setFieldErrors] = React.useState<FieldErrors>({});
   const [supervisors, setSupervisors] = React.useState<
-    Array<{ id: string; name: string; email: string }>
+    Array<{
+      id: string;
+      name: string;
+      email: string;
+      subordinateIds: string[];
+    }>
   >([]);
   const [managers, setManagers] = React.useState<
     Array<{ id: string; name: string; email: string }>
   >([]);
   const [kitchenStaff, setKitchenStaff] = React.useState<
-    Array<{ id: string; name: string; email: string }>
+    Array<{
+      id: string;
+      name: string;
+      email: string;
+      supervisorIds?: string[];
+      supervisors?: Array<{ id: string }>;
+    }>
   >([]);
   const [loadingHierarchy, setLoadingHierarchy] = React.useState(false);
   const [pending, setPending] = React.useState(false);
@@ -181,13 +192,27 @@ export function EmployeeEditPage({
         setManagers(managerResult.managers.filter((m) => m.id !== id));
         const kitchenById = new Map<
           string,
-          { id: string; name: string; email: string }
+          {
+            id: string;
+            name: string;
+            email: string;
+            supervisorIds?: string[];
+            supervisors?: Array<{ id: string }>;
+          }
         >(
           kitchenResult.employees
             .filter((e) => e.id !== id)
             .map((e) => [
               e.id,
-              { id: e.id, name: e.name, email: e.email ?? "" },
+              {
+                id: e.id,
+                name: e.name,
+                email: e.email ?? "",
+                supervisorIds: e.supervisorIds,
+                supervisors: e.supervisors?.map((supervisor) => ({
+                  id: supervisor.id,
+                })),
+              },
             ]),
         );
         // Keep current direct reports visible even if they are no longer in

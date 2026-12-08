@@ -101,7 +101,12 @@ export function NewEmployeeForm({
   const [allStations, setAllStations] = useState<Station[]>([]);
   const [availableStations, setAvailableStations] = useState<Station[]>([]);
   const [supervisors, setSupervisors] = useState<
-    Array<{ id: string; name: string; email: string }>
+    Array<{
+      id: string;
+      name: string;
+      email: string;
+      subordinateIds: string[];
+    }>
   >([]);
   const [managers, setManagers] = useState<
     Array<{ id: string; name: string; email: string }>

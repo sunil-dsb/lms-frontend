@@ -291,10 +291,21 @@ export function EmployeeAccessSection({
   fieldErrors: FieldErrors;
   roles: Role[];
   stations: Station[];
-  supervisors?: Array<{ id: string; name: string; email: string }>;
+  supervisors?: Array<{
+    id: string;
+    name: string;
+    email: string;
+    subordinateIds?: string[];
+  }>;
   managers?: Array<{ id: string; name: string; email: string }>;
   excludeManagerId?: string;
-  kitchenStaff?: Array<{ id: string; name: string; email?: string | null }>;
+  kitchenStaff?: Array<{
+    id: string;
+    name: string;
+    email?: string | null;
+    supervisorIds?: string[];
+    supervisors?: Array<{ id: string }>;
+  }>;
   currentUserRole?: string | null;
   hideAccessLevel?: boolean;
   isPending: boolean;
@@ -313,6 +324,11 @@ export function EmployeeAccessSection({
 }) {
   const t = useTranslations("admin");
   const allowedRoles = getAllowedInviteRoles(currentUserRole);
+  const selectedSupervisorEmployeeCount = new Set(
+    (supervisors ?? [])
+      .filter((supervisor) => form.subordinateIds.includes(supervisor.id))
+      .flatMap((supervisor) => supervisor.subordinateIds ?? []),
+  ).size;
 
   const getRoleLabel = (level: AccessLevel): string => {
     if (level === "manager") return t("accessLevelManager") || "Manager";
@@ -476,9 +492,7 @@ export function EmployeeAccessSection({
                 </span>{" "}
                 {form.subordinateIds.length} shift supervisor
                 {form.subordinateIds.length === 1 ? "" : "s"} selected
-                {kitchenStaff && kitchenStaff.length > 0
-                  ? ` · ${kitchenStaff.length} kitchen employee${kitchenStaff.length === 1 ? "" : "s"} in this location`
-                  : ""}{" "}
+                {` · ${selectedSupervisorEmployeeCount} kitchen employee${selectedSupervisorEmployeeCount === 1 ? "" : "s"} under the selected supervisor${form.subordinateIds.length === 1 ? "" : "s"}`}{" "}
                 — their assigned kitchen employees will report under this
                 manager.
               </div>
