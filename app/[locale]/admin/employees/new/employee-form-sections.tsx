@@ -80,7 +80,12 @@ export function EmployeeDetailsSection({
             required
             maxLength={50}
             value={form.name}
-            onChange={(e) => onUpdate("name", e.target.value.slice(0, 50))}
+            onChange={(e) =>
+              onUpdate(
+                "name",
+                e.target.value.replace(/[^\p{L}\s.'-]/gu, "").slice(0, 50),
+              )
+            }
             disabled={isPending}
             aria-invalid={Boolean(fieldErrors.name)}
             aria-describedby={fieldErrors.name ? "name-error" : undefined}

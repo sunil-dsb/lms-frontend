@@ -107,6 +107,11 @@ export function validateEmployeeForm(
       t("errorNameLength") ||
         `Employee name must be between ${MIN_NAME_LENGTH} and ${MAX_NAME_LENGTH} characters.`,
     );
+  } else if (!/^[\p{L}\s.'-]+$/u.test(trimmedName)) {
+    setErr(
+      "name",
+      "Employee name can only contain letters, spaces, hyphens, apostrophes, and periods.",
+    );
   }
 
   const trimmedEmail = form.email.trim();
