@@ -21,6 +21,8 @@ import { Pagination } from "@/components/ui/pagination";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import { listQuizRefs, type QuizRef } from "@/lib/api/library";
 import { useAuditLogs } from "@/services/audit/hooks";
 import { useStations } from "@/services/stations/hooks";
 import { useEmployees } from "@/services/employees/hooks";
@@ -191,6 +193,103 @@ function getChangedBlockDiffs(
   return diffs.length > 0 ? diffs : null;
 }
 
+type QuestionDiffRow =
+  | { kind: "added"; index: number; text: string }
+  | { kind: "removed"; index: number; text: string }
+  | { kind: "changed"; index: number; fromText: string; toText: string };
+
+/**
+ * Align two summarized question lists so the audit log can say *which*
+ * questions changed instead of dumping two opaque quiz ids. Uses a small LCS
+ * so inserting one question does not mark every later question as edited;
+ * adjacent add/remove pairs are reported as a changed question.
+ */
+function getQuestionDiffs(
+  fromVal: unknown,
+  toVal: unknown,
+): QuestionDiffRow[] | null {
+  if (!Array.isArray(fromVal) || !Array.isArray(toVal)) return null;
+  const from = fromVal.map((v) => String(v));
+  const to = toVal.map((v) => String(v));
+  const n = from.length;
+  const m = to.length;
+
+  const dp: number[][] = Array.from({ length: n + 1 }, () =>
+    Array<number>(m + 1).fill(0),
+  );
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      dp[i][j] =
+        from[i] === to[j]
+          ? dp[i + 1][j + 1] + 1
+          : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+
+  const ops: Array<
+    | { kind: "equal" }
+    | { kind: "remove"; fromIndex: number }
+    | { kind: "add"; toIndex: number }
+  > = [];
+  let i = 0;
+  let j = 0;
+  while (i < n && j < m) {
+    if (from[i] === to[j]) {
+      ops.push({ kind: "equal" });
+      i++;
+      j++;
+    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+      ops.push({ kind: "remove", fromIndex: i });
+      i++;
+    } else {
+      ops.push({ kind: "add", toIndex: j });
+      j++;
+    }
+  }
+  while (i < n) ops.push({ kind: "remove", fromIndex: i++ });
+  while (j < m) ops.push({ kind: "add", toIndex: j++ });
+
+  const rows: QuestionDiffRow[] = [];
+  for (let k = 0; k < ops.length;) {
+    if (ops[k].kind === "equal") {
+      k++;
+      continue;
+    }
+    const removed: number[] = [];
+    const added: number[] = [];
+    while (k < ops.length && ops[k].kind !== "equal") {
+      const op = ops[k];
+      if (op.kind === "remove") removed.push(op.fromIndex);
+      else if (op.kind === "add") added.push(op.toIndex);
+      k++;
+    }
+    const paired = Math.min(removed.length, added.length);
+    for (let p = 0; p < paired; p++) {
+      rows.push({
+        kind: "changed",
+        index: added[p],
+        fromText: from[removed[p]],
+        toText: to[added[p]],
+      });
+    }
+    for (let p = paired; p < removed.length; p++) {
+      rows.push({
+        kind: "removed",
+        index: removed[p],
+        text: from[removed[p]],
+      });
+    }
+    for (let p = paired; p < added.length; p++) {
+      rows.push({
+        kind: "added",
+        index: added[p],
+        text: to[added[p]],
+      });
+    }
+  }
+  return rows.length > 0 ? rows : null;
+}
+
 interface AuditLabels {
   heading: string;
   empty: string;
@@ -211,9 +310,15 @@ interface AuditLabels {
   no: string;
   /** Localized values for diffed status fields (draft/published/…). */
   status: Record<string, string>;
+  questionLabel: string;
+  questionAdded: string;
+  questionRemoved: string;
+  questionChanged: string;
   searchLabel: string;
   searchPlaceholder: string;
   changesNone: string;
+  removedQuiz: string;
+  removedProcedure: string;
   retry: string;
   noAccessTitle: string;
   noAccessBody: string;
@@ -327,13 +432,25 @@ export function AuditClientTable({
   const { data, isLoading, isFetching, isError, error, refetch } =
     useAuditLogs(filters);
 
-  // The diff stores raw field values — station ids, assigned-user ids and a
-  // subcategory id among them. Map them to names the admin recognises;
-  // anything missing (deleted record, >200 employees) falls back to the raw
-  // value, so the entry still says what changed rather than showing nothing.
+  // The diff stores raw field values — station ids, assigned-user ids, a
+  // subcategory id and quiz ids among them. Map them to names the admin
+  // recognises; anything missing (deleted record, >200 employees) falls back
+  // to the raw value, so the entry still says what changed rather than showing
+  // nothing.
   const { data: stations } = useStations();
   const { employees } = useEmployees();
   const { data: subcategories } = useAllSubcategories();
+  const { data: quizData } = useQuery({
+    queryKey: ["quizzes", "audit-ref-map"],
+    queryFn: listQuizRefs,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const quizRefById = React.useMemo(() => {
+    const map = new Map<string, QuizRef>();
+    for (const q of quizData ?? []) map.set(q.id, q);
+    return map;
+  }, [quizData]);
 
   const nameById = React.useMemo(() => {
     const map = new Map<string, string>();
@@ -343,12 +460,17 @@ export function AuditClientTable({
       const name = locale === "es" ? sc.nameEs : sc.nameEn;
       map.set(sc.id, name || sc.nameEn || sc.nameEs);
     }
+    for (const q of quizData ?? []) {
+      const name = locale === "es" ? q.nameEs : q.nameEn;
+      const resolved = name || q.nameEn || q.nameEs;
+      if (resolved) map.set(q.id, resolved);
+    }
     return map;
-  }, [stations, employees, subcategories, locale]);
+  }, [stations, employees, subcategories, quizData, locale]);
 
   /** One before/after value as it should read: names, localized words, no raw ids. */
   const formatValue = React.useCallback(
-    (value: unknown): string => {
+    (value: unknown, field?: string): string => {
       if (value === null || value === undefined || value === "")
         return isEs ? "Ninguno" : "None";
       if (typeof value === "boolean") return value ? labels.yes : labels.no;
@@ -436,6 +558,18 @@ export function AuditClientTable({
       // Exact-match lookup: maps are keyed by opaque ids and enum words, so
       // a plain title/prose value can never collide with them.
       const resolved = nameById.get(s) ?? labels.status[s] ?? s;
+      if (
+        resolved === s &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          s,
+        )
+      ) {
+        // The referenced quiz/procedure no longer exists (deleted or
+        // archived), so its name cannot be resolved. A friendly label beats
+        // leaking a raw UUID into the audit log.
+        if (field === "quizId") return labels.removedQuiz;
+        if (field === "procedureId") return labels.removedProcedure;
+      }
       return resolved.length > 160 ? `${resolved.slice(0, 159)}…` : resolved;
     },
     [labels, nameById, isEs],
@@ -493,8 +627,48 @@ export function AuditClientTable({
     }
   };
 
-  const rows = data?.auditLogs ?? [];
+  const auditLogs = data?.auditLogs;
   const meta = data?.meta;
+
+  // Older course audits stored the old/new quiz ids. Once the lightweight
+  // quiz refs arrive, rewrite those rows in memory: show question-level diffs
+  // when question content changed, and drop the field entirely when the save
+  // only re-created an identical quiz (the common case that made the log look
+  // like `uuid → uuid`).
+  const resolvedRows = React.useMemo(() => {
+    if (!quizData || !auditLogs || auditLogs.length === 0) {
+      return auditLogs ?? [];
+    }
+    return auditLogs.map((row) => {
+      if (!row.changes) return row;
+      let rewritten = false;
+      const changes: AuditChanges = { ...row.changes };
+      for (const [key, change] of Object.entries(changes)) {
+        if (!key.endsWith("quizId")) continue;
+        const fromRef =
+          typeof change.from === "string"
+            ? quizRefById.get(change.from)
+            : undefined;
+        const toRef =
+          typeof change.to === "string"
+            ? quizRefById.get(change.to)
+            : undefined;
+        if (!fromRef || !toRef) continue;
+
+        delete changes[key];
+        rewritten = true;
+        if (
+          JSON.stringify(fromRef.questions) !== JSON.stringify(toRef.questions)
+        ) {
+          const nextKey = key.endsWith(" · quizId")
+            ? `${key.slice(0, -"quizId".length)}quizQuestions`
+            : "quizQuestions";
+          changes[nextKey] = { from: fromRef.questions, to: toRef.questions };
+        }
+      }
+      return rewritten ? { ...row, changes } : row;
+    });
+  }, [auditLogs, quizData, quizRefById]);
 
   // Any filter change invalidates the current page — page 7 of a narrower
   // result set may not exist. Reset during render rather than in an effect:
@@ -696,7 +870,7 @@ export function AuditClientTable({
                 }
               />
             </div>
-          ) : rows.length === 0 ? (
+          ) : resolvedRows.length === 0 ? (
             <div className="p-6">
               <EmptyState
                 compact
@@ -721,7 +895,7 @@ export function AuditClientTable({
             >
               {/* Mobile: stacked entries */}
               <div className="divide-y divide-[var(--color-line)] md:hidden">
-                {rows.map((row) => (
+                {resolvedRows.map((row) => (
                   <AuditEntry
                     key={row.id}
                     row={row}
@@ -752,7 +926,7 @@ export function AuditClientTable({
                     </tr>
                   </thead>
                   <tbody>
-                    {rows.map((row) => {
+                    {resolvedRows.map((row) => {
                       const expandable = hasFieldChanges(row.changes);
                       const open = expandable && expandedId === row.id;
                       return (
@@ -814,6 +988,7 @@ export function AuditClientTable({
                                   noneLabel={labels.changesNone}
                                   fieldLabel={fieldLabel}
                                   formatValue={formatValue}
+                                  labels={labels}
                                 />
                               </td>
                             </tr>
@@ -865,7 +1040,7 @@ function AuditEntry({
   expanded: boolean;
   onToggle: () => void;
   fieldLabel: (key: string) => string;
-  formatValue: (value: unknown) => string;
+  formatValue: (value: unknown, field?: string) => string;
 }): React.ReactElement {
   const expandable = hasFieldChanges(row.changes);
   return (
@@ -918,6 +1093,7 @@ function AuditEntry({
             noneLabel={labels.changesNone}
             fieldLabel={fieldLabel}
             formatValue={formatValue}
+            labels={labels}
           />
         </div>
       ) : null}
@@ -931,11 +1107,13 @@ function ChangeList({
   noneLabel,
   fieldLabel,
   formatValue,
+  labels,
 }: {
   changes: AuditChanges | null;
   noneLabel: string;
   fieldLabel: (key: string) => string;
-  formatValue: (value: unknown) => string;
+  formatValue: (value: unknown, field?: string) => string;
+  labels: AuditLabels;
 }): React.ReactElement {
   const entries = changes ? Object.entries(changes) : [];
 
@@ -955,6 +1133,11 @@ function ChangeList({
             change.from === null ||
             change.from === undefined ||
             change.from === "";
+          // Chapter-level keys look like `Chapter “Intro” · quizId`; the tail
+          // is the field, which lets formatValue pick an id-specific fallback.
+          const field = key.includes(" · ")
+            ? (key.split(" · ").pop() ?? key)
+            : key;
           return (
             <div
               key={key}
@@ -965,6 +1148,54 @@ function ChangeList({
               </dt>
               <dd className="flex-1 min-w-0 flex flex-wrap items-center gap-2 text-[var(--color-ink)]">
                 {(() => {
+                  const questionDiffs =
+                    field === "quizQuestions"
+                      ? getQuestionDiffs(change.from, change.to)
+                      : null;
+                  if (questionDiffs) {
+                    return (
+                      <div className="flex flex-col gap-2 w-full">
+                        {questionDiffs.map((d, idx) => {
+                          const status =
+                            d.kind === "added"
+                              ? labels.questionAdded
+                              : d.kind === "removed"
+                                ? labels.questionRemoved
+                                : labels.questionChanged;
+                          return (
+                            <div
+                              key={`${d.kind}-${d.index}-${idx}`}
+                              className="flex flex-col gap-1 rounded-md border border-[var(--color-line-2)] bg-[var(--color-surface)] p-2"
+                            >
+                              <span className="text-[11px] font-semibold text-[var(--color-ink-3)]">
+                                {labels.questionLabel} {d.index + 1} · {status}
+                              </span>
+                              <div className="flex flex-wrap items-center gap-2">
+                                {d.kind !== "added" ? (
+                                  <span className="rounded bg-[var(--color-panel-2)]/70 px-2 py-0.5 text-[var(--color-ink-3)] line-through">
+                                    {d.kind === "changed" ? d.fromText : d.text}
+                                  </span>
+                                ) : null}
+                                {d.kind === "changed" ? (
+                                  <span
+                                    className="text-[var(--color-ink-3)] font-bold"
+                                    aria-hidden="true"
+                                  >
+                                    →
+                                  </span>
+                                ) : null}
+                                {d.kind !== "removed" ? (
+                                  <span className="rounded bg-[var(--color-panel)] border border-[var(--color-line-2)] px-2 py-0.5 font-medium text-[var(--color-ink)] shadow-xs">
+                                    {d.kind === "changed" ? d.toText : d.text}
+                                  </span>
+                                ) : null}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  }
                   const blockDiffs = getChangedBlockDiffs(
                     change.from,
                     change.to,
@@ -1005,7 +1236,7 @@ function ChangeList({
                       {!isNewlySet ? (
                         <>
                           <span className="rounded bg-[var(--color-panel-2)]/70 px-2 py-0.5 text-[var(--color-ink-3)] line-through">
-                            {formatValue(change.from)}
+                            {formatValue(change.from, field)}
                           </span>
                           <span
                             className="text-[var(--color-ink-3)] font-bold"
@@ -1017,8 +1248,8 @@ function ChangeList({
                       ) : null}
                       <span className="rounded bg-[var(--color-panel)] border border-[var(--color-line-2)] px-2 py-0.5 font-medium text-[var(--color-ink)] shadow-xs">
                         {isNewlySet
-                          ? `${formatValue(change.to)}`
-                          : formatValue(change.to)}
+                          ? `${formatValue(change.to, field)}`
+                          : formatValue(change.to, field)}
                       </span>
                     </>
                   );

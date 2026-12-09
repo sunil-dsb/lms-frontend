@@ -320,14 +320,14 @@ export async function setProcedureState(
     mockProcedures = getProceduresStore().map((p) =>
       p.id === id
         ? {
-          ...p,
-          ...change,
-          updatedAt: now,
-          version:
-            change.status === "published" && p.status !== "published"
-              ? (p.version ?? 0) + 1
-              : p.version,
-        }
+            ...p,
+            ...change,
+            updatedAt: now,
+            version:
+              change.status === "published" && p.status !== "published"
+                ? (p.version ?? 0) + 1
+                : p.version,
+          }
         : p,
     );
     setStored("procedures_v2", mockProcedures);
@@ -407,16 +407,16 @@ function normalizeQuiz(raw: any): Quiz {
       choices: isSeq
         ? []
         : (q.choices ?? []).map((c: any) => ({
-          id: c.id,
-          label: c.label ?? { en: "", es: "" },
-        })),
-      correctChoiceId: isSeq ? "" : q.correctChoiceId ?? "",
+            id: c.id,
+            label: c.label ?? { en: "", es: "" },
+          })),
+      correctChoiceId: isSeq ? "" : (q.correctChoiceId ?? ""),
       sequenceItems: isSeq
         ? Array.isArray(q.sequenceItems)
           ? q.sequenceItems.map((s: any) => ({
-            id: s.id,
-            label: s.label ?? { en: "", es: "" },
-          }))
+              id: s.id,
+              label: s.label ?? { en: "", es: "" },
+            }))
           : undefined
         : undefined,
     };
@@ -459,6 +459,44 @@ export async function listQuizzes(): Promise<{ quizzes: Quiz[] }> {
     console.warn("listQuizzes API call failed, using store fallback:", err);
   }
   return { quizzes: [...getQuizzesStore()] };
+}
+
+export interface QuizRef {
+  id: string;
+  nameEn: string;
+  nameEs: string;
+  /** Short labels for each question (prompt + choices), used by audit diffs. */
+  questions: string[];
+}
+
+/** Lightweight id → name/question lookup for audit-log references (GET
+ *  /api/v1/quizzes/refs). Avoids downloading full quiz question bodies. */
+export async function listQuizRefs(): Promise<QuizRef[]> {
+  try {
+    const res = await http.get<any>("/api/v1/quizzes/refs");
+    const raw = res.data?.data ?? res.data;
+    const items = Array.isArray(raw) ? raw : (raw?.quizzes ?? []);
+    if (Array.isArray(items)) {
+      return items
+        .filter((q: any) => q?.id)
+        .map((q: any) => ({
+          id: q.id,
+          nameEn: q.nameEn || "",
+          nameEs: q.nameEs || "",
+          questions: Array.isArray(q.questions)
+            ? q.questions.map((question: unknown) => String(question))
+            : [],
+        }));
+    }
+  } catch (err) {
+    console.warn("listQuizRefs API call failed, using store fallback:", err);
+  }
+  return getQuizzesStore().map((q) => ({
+    id: q.id,
+    nameEn: q.nameEn || "",
+    nameEs: q.nameEs || "",
+    questions: [],
+  }));
 }
 
 const quizInFlight = new Map<string, Promise<Quiz | null>>();
