@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { setRequestLocale } from "next-intl/server";
 import { logout } from "@/lib/api";
+import { canAccessAdminPortal } from "@/lib/rbac";
 import { EmployeeTopBarClient } from "@/components/employee/employee-top-bar-client";
 
 export default async function EmployeeLayout({
@@ -33,10 +34,13 @@ export default async function EmployeeLayout({
     });
     if (meRes.ok) {
       const meJson = (await meRes.json()) as {
-        data?: { employee?: { profileCompleted?: boolean } };
+        data?: { employee?: { profileCompleted?: boolean; role?: string } };
       };
       if (meJson.data?.employee?.profileCompleted === false) {
         redirect(`/${locale}/complete-profile`);
+      }
+      if (canAccessAdminPortal(meJson.data?.employee?.role)) {
+        redirect(`/${locale}/admin`);
       }
     }
   } catch (err) {
