@@ -428,7 +428,7 @@ function normalizeQuiz(raw: any): Quiz {
     nameEs: raw.nameEs || "",
     quizType: raw.quizType || "procedure",
     questions,
-    attached: true,
+    attached: raw.attached ?? true,
     createdAt: raw.createdAt || new Date().toISOString(),
     updatedAt: raw.updatedAt || new Date().toISOString(),
   };
@@ -459,6 +459,44 @@ export async function listQuizzes(): Promise<{ quizzes: Quiz[] }> {
     console.warn("listQuizzes API call failed, using store fallback:", err);
   }
   return { quizzes: [...getQuizzesStore()] };
+}
+
+export interface QuizRef {
+  id: string;
+  nameEn: string;
+  nameEs: string;
+  /** Short labels for each question (prompt + choices), used by audit diffs. */
+  questions: string[];
+}
+
+/** Lightweight id → name/question lookup for audit-log references (GET
+ *  /api/v1/quizzes/refs). Avoids downloading full quiz question bodies. */
+export async function listQuizRefs(): Promise<QuizRef[]> {
+  try {
+    const res = await http.get<any>("/api/v1/quizzes/refs");
+    const raw = res.data?.data ?? res.data;
+    const items = Array.isArray(raw) ? raw : (raw?.quizzes ?? []);
+    if (Array.isArray(items)) {
+      return items
+        .filter((q: any) => q?.id)
+        .map((q: any) => ({
+          id: q.id,
+          nameEn: q.nameEn || "",
+          nameEs: q.nameEs || "",
+          questions: Array.isArray(q.questions)
+            ? q.questions.map((question: unknown) => String(question))
+            : [],
+        }));
+    }
+  } catch (err) {
+    console.warn("listQuizRefs API call failed, using store fallback:", err);
+  }
+  return getQuizzesStore().map((q) => ({
+    id: q.id,
+    nameEn: q.nameEn || "",
+    nameEs: q.nameEs || "",
+    questions: [],
+  }));
 }
 
 const quizInFlight = new Map<string, Promise<Quiz | null>>();
@@ -628,6 +666,7 @@ export async function createQuiz(input: {
   nameEs?: string;
   quizType?: string;
   questions: Quiz["questions"];
+  attached?: boolean;
 }): Promise<{ quiz: Quiz }> {
   const payload = {
     nameEn: input.nameEn || "Procedure Quiz",
@@ -642,7 +681,7 @@ export async function createQuiz(input: {
     if (raw && (raw.id || raw.questions)) {
       const created = normalizeQuiz({
         ...raw,
-        attached: true,
+        attached: input.attached ?? true,
       });
       const store = getQuizzesStore();
       store.unshift(created);
@@ -661,7 +700,7 @@ export async function createQuiz(input: {
     nameEs: payload.nameEs,
     quizType: payload.quizType,
     questions: input.questions,
-    attached: true,
+    attached: input.attached ?? true,
     createdAt: now,
     updatedAt: now,
   };
@@ -676,7 +715,7 @@ export async function createQuiz(input: {
  *  Falls back to the local store when the API is unreachable. */
 export async function updateQuiz(
   id: string,
-  patch: Partial<Pick<Quiz, "questions" | "nameEn" | "nameEs">> & {
+  patch: Partial<Pick<Quiz, "attached" | "questions" | "nameEn" | "nameEs">> & {
     quizType?: string;
     procedureId?: string;
   },
@@ -698,7 +737,7 @@ export async function updateQuiz(
     if (raw && (raw.id || raw.questions)) {
       const updated = normalizeQuiz({
         ...raw,
-        attached: true,
+        attached: patch.attached ?? true,
       });
       const store = getQuizzesStore();
       const idx = store.findIndex((s) => s.id === id);
@@ -720,7 +759,6 @@ export async function updateQuiz(
   const updated: Quiz = {
     ...store[idx],
     ...patch,
-    attached: true,
     updatedAt: new Date().toISOString(),
   };
   const next = [...store];

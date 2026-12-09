@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import type { Employee, SystemRole } from "@/lib/types";
 import { normalizeRole } from "@/lib/rbac";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { LocaleSwitch } from "@/components/ui/locale-switch";
 import { LuMenu } from "react-icons/lu";
 import {
@@ -237,6 +238,7 @@ export function AdminShell({
           {panelTitle}
         </span>
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          <NotificationBell locale={locale} />
           <ThemeToggle
             labels={{
               toDark: tApp("themeToDark"),
@@ -290,6 +292,7 @@ export function AdminShell({
             that row, and a phone has no space for a field this wide. */}
         <header className="sticky top-0 z-sticky hidden h-[75px] min-h-[75px] items-center border-b border-[var(--color-line-2)] bg-[var(--color-surface)] px-3 sm:px-6 lg:px-10 shadow-[var(--e-1)] backdrop-blur-xl backdrop-saturate-150 supports-[backdrop-filter]:bg-[color-mix(in_srgb,var(--color-surface)_80%,transparent)] lg:flex">
           <div className="mx-auto flex w-full max-w-page items-center justify-end gap-3">
+            <NotificationBell locale={locale} />
             <ThemeToggle
               labels={{
                 toDark: tApp("themeToDark"),

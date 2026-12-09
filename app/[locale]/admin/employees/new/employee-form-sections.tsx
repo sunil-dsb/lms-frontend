@@ -80,7 +80,12 @@ export function EmployeeDetailsSection({
             required
             maxLength={50}
             value={form.name}
-            onChange={(e) => onUpdate("name", e.target.value.slice(0, 50))}
+            onChange={(e) =>
+              onUpdate(
+                "name",
+                e.target.value.replace(/[^\p{L}\s.'-]/gu, "").slice(0, 50),
+              )
+            }
             disabled={isPending}
             aria-invalid={Boolean(fieldErrors.name)}
             aria-describedby={fieldErrors.name ? "name-error" : undefined}
@@ -154,6 +159,109 @@ export function EmployeeDetailsSection({
             </p>
           ) : null}
         </div>
+        <div className={field}>
+          <Label id="languagePref-label" htmlFor="languagePref">
+            {t("languageLabel")}
+          </Label>
+          <CustomSelect
+            id="languagePref"
+            ariaLabelledBy="languagePref-label"
+            value={form.languagePref}
+            onChange={(value) => onUpdate("languagePref", value as "en" | "es")}
+            disabled={isPending}
+            options={[
+              { value: "en", label: "English (EN)" },
+              { value: "es", label: "Español (ES)" },
+            ]}
+          />
+          {fieldErrors.languagePref ? (
+            <p
+              id="languagePref-error"
+              role="alert"
+              className="text-xs font-medium text-[var(--color-bad)]"
+            >
+              {fieldErrors.languagePref}
+            </p>
+          ) : null}
+        </div>
+        <div className={field}>
+          <Label htmlFor="employeeCode">{t("employeeCodeLabel")}</Label>
+          <Input
+            id="employeeCode"
+            maxLength={6}
+            placeholder={t("employeeCodePlaceholder")}
+            value={form.employeeCode}
+            onChange={(e) => onUpdate("employeeCode", e.target.value)}
+            disabled={isPending}
+            aria-invalid={
+              Boolean(fieldErrors.employeeCode) ||
+              (form.employeeCode.trim().length > 0 &&
+                form.employeeCode.trim().length !== 6)
+            }
+            aria-describedby={
+              fieldErrors.employeeCode
+                ? "employeeCode-error"
+                : "employeeCode-hint"
+            }
+            className={
+              fieldErrors.employeeCode
+                ? "border-[var(--color-bad)] focus-visible:ring-[var(--color-bad)]"
+                : ""
+            }
+          />
+          {fieldErrors.employeeCode ? (
+            <p
+              id="employeeCode-error"
+              role="alert"
+              className="text-xs font-medium text-[var(--color-bad)]"
+            >
+              {fieldErrors.employeeCode}
+            </p>
+          ) : (
+            <p
+              id="employeeCode-hint"
+              className={
+                form.employeeCode.trim().length > 0 &&
+                form.employeeCode.trim().length !== 6
+                  ? "text-xs font-semibold text-[var(--color-bad)]"
+                  : "text-xs text-[var(--color-ink-2)]"
+              }
+            >
+              {form.employeeCode.trim().length > 0 &&
+              form.employeeCode.trim().length !== 6
+                ? t("errorNeedCode")
+                : t("employeeCodeHint")}
+            </p>
+          )}
+        </div>
+        <div className={field}>
+          <Label htmlFor="startDate">{t("startDateLabel")}</Label>
+          <Input
+            id="startDate"
+            type="date"
+            value={form.startDate}
+            onChange={(e) => onUpdate("startDate", e.target.value)}
+            disabled={isPending}
+            aria-invalid={Boolean(fieldErrors.startDate)}
+            aria-describedby={
+              fieldErrors.startDate ? "startDate-error" : undefined
+            }
+            className={
+              fieldErrors.startDate
+                ? "border-[var(--color-bad)] focus-visible:ring-[var(--color-bad)]"
+                : ""
+            }
+          />
+          {fieldErrors.startDate ? (
+            <p
+              id="startDate-error"
+              role="alert"
+              className="text-xs font-medium text-[var(--color-bad)]"
+            >
+              {fieldErrors.startDate}
+            </p>
+          ) : null}
+        </div>
       </div>
     </FormSection>
   );
@@ -166,6 +274,7 @@ export function EmployeeAccessSection({
   stations,
   supervisors = [],
   managers = [],
+  excludeManagerId,
   currentUserRole,
   hideAccessLevel = false,
   isPending,
@@ -187,9 +296,21 @@ export function EmployeeAccessSection({
   fieldErrors: FieldErrors;
   roles: Role[];
   stations: Station[];
-  supervisors?: Array<{ id: string; name: string; email: string }>;
+  supervisors?: Array<{
+    id: string;
+    name: string;
+    email: string;
+    subordinateIds?: string[];
+  }>;
   managers?: Array<{ id: string; name: string; email: string }>;
-  kitchenStaff?: Array<{ id: string; name: string; email?: string | null }>;
+  excludeManagerId?: string;
+  kitchenStaff?: Array<{
+    id: string;
+    name: string;
+    email?: string | null;
+    supervisorIds?: string[];
+    supervisors?: Array<{ id: string }>;
+  }>;
   currentUserRole?: string | null;
   hideAccessLevel?: boolean;
   isPending: boolean;
@@ -208,6 +329,11 @@ export function EmployeeAccessSection({
 }) {
   const t = useTranslations("admin");
   const allowedRoles = getAllowedInviteRoles(currentUserRole);
+  const selectedSupervisorEmployeeCount = new Set(
+    (supervisors ?? [])
+      .filter((supervisor) => form.subordinateIds.includes(supervisor.id))
+      .flatMap((supervisor) => supervisor.subordinateIds ?? []),
+  ).size;
 
   const getRoleLabel = (level: AccessLevel): string => {
     if (level === "manager") return t("accessLevelManager") || "Manager";
@@ -323,10 +449,9 @@ export function EmployeeAccessSection({
                 hint="Assign the location manager(s) or general managers this supervisor reports to."
                 value={form.managerIds}
                 onChange={onManagersChange}
-                options={managers.map((m) => ({
-                  value: m.id,
-                  label: m.name,
-                }))}
+                options={managers
+                  .filter((m) => m.id !== excludeManagerId)
+                  .map((m) => ({ value: m.id, label: m.name }))}
                 disabled={
                   isPending || (managers.length === 0 && !isLoadingManagers)
                 }
@@ -364,19 +489,33 @@ export function EmployeeAccessSection({
 
         {/* For Manager: Optionally assign Supervisors Under this New Manager */}
         {form.accessLevel === "manager" ? (
-          <SearchableStaffPicker
-            id="assignedSupervisors"
-            label="Assign Shift Supervisors (Optional)"
-            hint="Select shift supervisors who will report to this manager. You can also assign or change this later from their profile."
-            selectedIds={form.subordinateIds}
-            items={supervisors}
-            isLoading={isLoadingSupervisors}
-            loadingText="Loading supervisors..."
-            emptyText="No supervisors registered in this location yet"
-            searchPlaceholder="Search supervisors by name or email..."
-            onChange={onSubordinatesChange ?? (() => {})}
-            disabled={isPending}
-          />
+          <div className="space-y-3">
+            {form.subordinateIds.length > 0 ? (
+              <div className="rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-panel)] px-4 py-3 text-xs text-[var(--color-ink-2)]">
+                <span className="font-semibold text-[var(--color-ink)]">
+                  Team preview:
+                </span>{" "}
+                {form.subordinateIds.length} shift supervisor
+                {form.subordinateIds.length === 1 ? "" : "s"} selected
+                {` · ${selectedSupervisorEmployeeCount} kitchen employee${selectedSupervisorEmployeeCount === 1 ? "" : "s"} under the selected supervisor${form.subordinateIds.length === 1 ? "" : "s"}`}{" "}
+                — their assigned kitchen employees will report under this
+                manager.
+              </div>
+            ) : null}
+            <SearchableStaffPicker
+              id="assignedSupervisors"
+              label="Assign Shift Supervisors (Optional)"
+              hint="Select shift supervisors who will report to this manager. You can also assign or change this later from their profile."
+              selectedIds={form.subordinateIds}
+              items={supervisors}
+              isLoading={isLoadingSupervisors}
+              loadingText="Loading supervisors..."
+              emptyText="No supervisors registered in this location yet"
+              searchPlaceholder="Search supervisors by name or email..."
+              onChange={onSubordinatesChange ?? (() => {})}
+              disabled={isPending}
+            />
+          </div>
         ) : null}
 
         {/* Kitchen Job Roles & Stations - Relevant ONLY for kitchen employees */}
@@ -439,515 +578,6 @@ export function EmployeeAccessSection({
             </div>
           </div>
         ) : null}
-      </div>
-    </FormSection>
-  );
-}
-
-export function EmployeeAdditionalSection({
-  form,
-  fieldErrors,
-  isPending,
-  onUpdate,
-}: {
-  form: FormState;
-  fieldErrors: FieldErrors;
-  isPending: boolean;
-  onUpdate: <K extends keyof FormState>(key: K, value: FormState[K]) => void;
-}) {
-  const t = useTranslations("admin");
-  return (
-    <FormSection
-      title={t("sectionAdditional")}
-      hint={t("sectionAdditionalHint")}
-    >
-      <div className="grid gap-5 sm:grid-cols-2 items-start">
-        <div className={field}>
-          <Label htmlFor="employeeCode">{t("employeeCodeLabel")}</Label>
-          <Input
-            id="employeeCode"
-            maxLength={6}
-            placeholder={t("employeeCodePlaceholder")}
-            value={form.employeeCode}
-            onChange={(e) => onUpdate("employeeCode", e.target.value)}
-            disabled={isPending}
-            aria-invalid={
-              Boolean(fieldErrors.employeeCode) ||
-              (form.employeeCode.trim().length > 0 &&
-                form.employeeCode.trim().length !== 6)
-            }
-            aria-describedby={
-              fieldErrors.employeeCode
-                ? "employeeCode-error"
-                : "employeeCode-hint"
-            }
-            className={
-              fieldErrors.employeeCode
-                ? "border-[var(--color-bad)] focus-visible:ring-[var(--color-bad)]"
-                : ""
-            }
-          />
-          {fieldErrors.employeeCode ? (
-            <p
-              id="employeeCode-error"
-              role="alert"
-              className="text-xs font-medium text-[var(--color-bad)]"
-            >
-              {fieldErrors.employeeCode}
-            </p>
-          ) : (
-            <p
-              id="employeeCode-hint"
-              className={
-                form.employeeCode.trim().length > 0 &&
-                form.employeeCode.trim().length !== 6
-                  ? "text-xs font-semibold text-[var(--color-bad)]"
-                  : "text-xs text-[var(--color-ink-2)]"
-              }
-            >
-              {form.employeeCode.trim().length > 0 &&
-              form.employeeCode.trim().length !== 6
-                ? t("errorNeedCode")
-                : t("employeeCodeHint")}
-            </p>
-          )}
-        </div>
-        <div className={field}>
-          <Label id="languagePref-label" htmlFor="languagePref">
-            {t("languageLabel")}
-          </Label>
-          <CustomSelect
-            id="languagePref"
-            ariaLabelledBy="languagePref-label"
-            value={form.languagePref}
-            onChange={(value) =>
-              onUpdate("languagePref", value as LanguagePref)
-            }
-            disabled={isPending}
-            options={[
-              { value: "en", label: "English (EN)" },
-              { value: "es", label: "Español (ES)" },
-            ]}
-          />
-        </div>
-      </div>
-    </FormSection>
-  );
-}
-
-export function EmployeePersonalSection({
-  form,
-  fieldErrors,
-  isPending,
-  onUpdate,
-}: {
-  form: FormState;
-  fieldErrors: FieldErrors;
-  isPending: boolean;
-  onUpdate: <K extends keyof FormState>(key: K, value: FormState[K]) => void;
-}) {
-  return (
-    <FormSection
-      title="Personal & Contact Details"
-      hint="Personal information, residential address, and contact number."
-    >
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 items-start">
-        <div className={field}>
-          <Label htmlFor="dateOfBirth">Date of Birth</Label>
-          <Input
-            id="dateOfBirth"
-            type="date"
-            max={new Date().toISOString().split("T")[0]}
-            value={form.dateOfBirth}
-            onChange={(e) => onUpdate("dateOfBirth", e.target.value)}
-            disabled={isPending}
-            aria-invalid={Boolean(fieldErrors.dateOfBirth)}
-            aria-describedby={
-              fieldErrors.dateOfBirth ? "dateOfBirth-error" : undefined
-            }
-            className={
-              fieldErrors.dateOfBirth
-                ? "border-[var(--color-bad)] focus-visible:ring-[var(--color-bad)]"
-                : ""
-            }
-          />
-          {fieldErrors.dateOfBirth ? (
-            <p
-              id="dateOfBirth-error"
-              role="alert"
-              className="text-xs font-medium text-[var(--color-bad)]"
-            >
-              {fieldErrors.dateOfBirth}
-            </p>
-          ) : null}
-        </div>
-
-        <div className={field}>
-          <Label htmlFor="fathersName">Father&apos;s Name</Label>
-          <Input
-            id="fathersName"
-            maxLength={100}
-            placeholder="Father's full name"
-            value={form.fathersName}
-            onChange={(e) => onUpdate("fathersName", e.target.value)}
-            disabled={isPending}
-            aria-invalid={Boolean(fieldErrors.fathersName)}
-            aria-describedby={
-              fieldErrors.fathersName ? "fathersName-error" : undefined
-            }
-            className={
-              fieldErrors.fathersName
-                ? "border-[var(--color-bad)] focus-visible:ring-[var(--color-bad)]"
-                : ""
-            }
-          />
-          {fieldErrors.fathersName ? (
-            <p
-              id="fathersName-error"
-              role="alert"
-              className="text-xs font-medium text-[var(--color-bad)]"
-            >
-              {fieldErrors.fathersName}
-            </p>
-          ) : null}
-        </div>
-
-        <div className={field}>
-          <Label id="gender-label" htmlFor="gender">
-            Gender
-          </Label>
-          <CustomSelect
-            id="gender"
-            ariaLabelledBy="gender-label"
-            value={form.gender}
-            onChange={(value) => onUpdate("gender", value as any)}
-            disabled={isPending}
-            placeholder="Select gender"
-            options={[
-              { value: "male", label: "Male" },
-              { value: "female", label: "Female" },
-              { value: "other", label: "Other" },
-              { value: "prefer_not_to_say", label: "Prefer not to say" },
-            ]}
-          />
-          {fieldErrors.gender ? (
-            <p
-              id="gender-error"
-              role="alert"
-              className="text-xs font-medium text-[var(--color-bad)]"
-            >
-              {fieldErrors.gender}
-            </p>
-          ) : null}
-        </div>
-
-        <div className="sm:col-span-2 flex flex-col gap-2">
-          <Label htmlFor="address">Residential Address</Label>
-          <Input
-            id="address"
-            maxLength={300}
-            placeholder="Street address, apartment/suite, city, province"
-            value={form.address}
-            onChange={(e) => onUpdate("address", e.target.value)}
-            disabled={isPending}
-            aria-invalid={Boolean(fieldErrors.address)}
-            aria-describedby={fieldErrors.address ? "address-error" : undefined}
-            className={
-              fieldErrors.address
-                ? "border-[var(--color-bad)] focus-visible:ring-[var(--color-bad)]"
-                : ""
-            }
-          />
-          {fieldErrors.address ? (
-            <p
-              id="address-error"
-              role="alert"
-              className="text-xs font-medium text-[var(--color-bad)]"
-            >
-              {fieldErrors.address}
-            </p>
-          ) : null}
-        </div>
-
-        <div className={field}>
-          <Label htmlFor="phoneNumber">Personal Phone Number</Label>
-          <Input
-            id="phoneNumber"
-            type="tel"
-            maxLength={20}
-            placeholder="e.g. 416-555-0199 or +1 416 555 0199"
-            value={form.phoneNumber}
-            onChange={(e) => onUpdate("phoneNumber", e.target.value)}
-            disabled={isPending}
-            aria-invalid={Boolean(fieldErrors.phoneNumber)}
-            aria-describedby={
-              fieldErrors.phoneNumber ? "phoneNumber-error" : undefined
-            }
-            className={
-              fieldErrors.phoneNumber
-                ? "border-[var(--color-bad)] focus-visible:ring-[var(--color-bad)]"
-                : ""
-            }
-          />
-          {fieldErrors.phoneNumber ? (
-            <p
-              id="phoneNumber-error"
-              role="alert"
-              className="text-xs font-medium text-[var(--color-bad)]"
-            >
-              {fieldErrors.phoneNumber}
-            </p>
-          ) : (
-            <p className="text-xs text-[var(--color-ink-3)]">
-              10-15 digits (e.g. 416-555-0199 or +1 416 555 0199)
-            </p>
-          )}
-        </div>
-      </div>
-    </FormSection>
-  );
-}
-
-export function EmployeeEmergencySection({
-  form,
-  fieldErrors,
-  isPending,
-  onUpdate,
-}: {
-  form: FormState;
-  fieldErrors: FieldErrors;
-  isPending: boolean;
-  onUpdate: <K extends keyof FormState>(key: K, value: FormState[K]) => void;
-}) {
-  return (
-    <FormSection
-      title="Emergency Contact"
-      hint="Primary emergency point of contact in case of workplace incidents."
-    >
-      <div className="grid gap-5 sm:grid-cols-3 items-start">
-        <div className={field}>
-          <Label htmlFor="emergencyContactName">Contact Full Name</Label>
-          <Input
-            id="emergencyContactName"
-            maxLength={100}
-            placeholder="Emergency contact name"
-            value={form.emergencyContactName}
-            onChange={(e) => onUpdate("emergencyContactName", e.target.value)}
-            disabled={isPending}
-            aria-invalid={Boolean(fieldErrors.emergencyContactName)}
-            aria-describedby={
-              fieldErrors.emergencyContactName
-                ? "emergencyContactName-error"
-                : undefined
-            }
-            className={
-              fieldErrors.emergencyContactName
-                ? "border-[var(--color-bad)] focus-visible:ring-[var(--color-bad)]"
-                : ""
-            }
-          />
-          {fieldErrors.emergencyContactName ? (
-            <p
-              id="emergencyContactName-error"
-              role="alert"
-              className="text-xs font-medium text-[var(--color-bad)]"
-            >
-              {fieldErrors.emergencyContactName}
-            </p>
-          ) : null}
-        </div>
-
-        <div className={field}>
-          <Label htmlFor="emergencyContactRelation">Relationship</Label>
-          <Input
-            id="emergencyContactRelation"
-            maxLength={50}
-            placeholder="e.g. Spouse, Parent, Sibling"
-            value={form.emergencyContactRelation}
-            onChange={(e) =>
-              onUpdate("emergencyContactRelation", e.target.value)
-            }
-            disabled={isPending}
-            aria-invalid={Boolean(fieldErrors.emergencyContactRelation)}
-            aria-describedby={
-              fieldErrors.emergencyContactRelation
-                ? "emergencyContactRelation-error"
-                : undefined
-            }
-            className={
-              fieldErrors.emergencyContactRelation
-                ? "border-[var(--color-bad)] focus-visible:ring-[var(--color-bad)]"
-                : ""
-            }
-          />
-          {fieldErrors.emergencyContactRelation ? (
-            <p
-              id="emergencyContactRelation-error"
-              role="alert"
-              className="text-xs font-medium text-[var(--color-bad)]"
-            >
-              {fieldErrors.emergencyContactRelation}
-            </p>
-          ) : null}
-        </div>
-
-        <div className={field}>
-          <Label htmlFor="emergencyContactPhone">Emergency Phone Number</Label>
-          <Input
-            id="emergencyContactPhone"
-            type="tel"
-            maxLength={20}
-            placeholder="e.g. 416-555-0188"
-            value={form.emergencyContactPhone}
-            onChange={(e) => onUpdate("emergencyContactPhone", e.target.value)}
-            disabled={isPending}
-            aria-invalid={Boolean(fieldErrors.emergencyContactPhone)}
-            aria-describedby={
-              fieldErrors.emergencyContactPhone
-                ? "emergencyContactPhone-error"
-                : undefined
-            }
-            className={
-              fieldErrors.emergencyContactPhone
-                ? "border-[var(--color-bad)] focus-visible:ring-[var(--color-bad)]"
-                : ""
-            }
-          />
-          {fieldErrors.emergencyContactPhone ? (
-            <p
-              id="emergencyContactPhone-error"
-              role="alert"
-              className="text-xs font-medium text-[var(--color-bad)]"
-            >
-              {fieldErrors.emergencyContactPhone}
-            </p>
-          ) : (
-            <p className="text-xs text-[var(--color-ink-3)]">
-              10-15 digits (e.g. 416-555-0188)
-            </p>
-          )}
-        </div>
-      </div>
-    </FormSection>
-  );
-}
-
-export function EmployeePayrollSection({
-  form,
-  fieldErrors,
-  isPending,
-  onUpdate,
-}: {
-  form: FormState;
-  fieldErrors: FieldErrors;
-  isPending: boolean;
-  onUpdate: <K extends keyof FormState>(key: K, value: FormState[K]) => void;
-}) {
-  return (
-    <FormSection
-      title="Employment & Compensation"
-      hint="Start date, Social Insurance Number, and base compensation rate."
-    >
-      <div className="grid gap-5 sm:grid-cols-3 items-start">
-        <div className={field}>
-          <Label htmlFor="startDate">Start / Joining Date</Label>
-          <Input
-            id="startDate"
-            type="date"
-            value={form.startDate}
-            onChange={(e) => onUpdate("startDate", e.target.value)}
-            disabled={isPending}
-            aria-invalid={Boolean(fieldErrors.startDate)}
-            aria-describedby={
-              fieldErrors.startDate ? "startDate-error" : undefined
-            }
-            className={
-              fieldErrors.startDate
-                ? "border-[var(--color-bad)] focus-visible:ring-[var(--color-bad)]"
-                : ""
-            }
-          />
-          {fieldErrors.startDate ? (
-            <p
-              id="startDate-error"
-              role="alert"
-              className="text-xs font-medium text-[var(--color-bad)]"
-            >
-              {fieldErrors.startDate}
-            </p>
-          ) : null}
-        </div>
-
-        <div className={field}>
-          <Label htmlFor="sinNumber">Social Insurance Number (SIN)</Label>
-          <Input
-            id="sinNumber"
-            maxLength={11}
-            placeholder="123-456-789"
-            value={form.sinNumber}
-            onChange={(e) => onUpdate("sinNumber", e.target.value)}
-            disabled={isPending}
-            aria-invalid={Boolean(fieldErrors.sinNumber)}
-            aria-describedby={
-              fieldErrors.sinNumber ? "sinNumber-error" : undefined
-            }
-            className={
-              fieldErrors.sinNumber
-                ? "border-[var(--color-bad)] focus-visible:ring-[var(--color-bad)]"
-                : ""
-            }
-          />
-          {fieldErrors.sinNumber ? (
-            <p
-              id="sinNumber-error"
-              role="alert"
-              className="text-xs font-medium text-[var(--color-bad)]"
-            >
-              {fieldErrors.sinNumber}
-            </p>
-          ) : (
-            <p className="text-xs text-[var(--color-ink-3)]">
-              Canadian 9-digit format (stored securely).
-            </p>
-          )}
-        </div>
-
-        <div className={field}>
-          <Label htmlFor="hourlyRate">Per Hour Rate ($)</Label>
-          <Input
-            id="hourlyRate"
-            type="number"
-            step="0.01"
-            min="0.01"
-            max="9999.99"
-            placeholder="21.50"
-            value={form.hourlyRate}
-            onChange={(e) => onUpdate("hourlyRate", e.target.value)}
-            disabled={isPending}
-            aria-invalid={Boolean(fieldErrors.hourlyRate)}
-            aria-describedby={
-              fieldErrors.hourlyRate ? "hourlyRate-error" : undefined
-            }
-            className={
-              fieldErrors.hourlyRate
-                ? "border-[var(--color-bad)] focus-visible:ring-[var(--color-bad)]"
-                : ""
-            }
-          />
-          {fieldErrors.hourlyRate ? (
-            <p
-              id="hourlyRate-error"
-              role="alert"
-              className="text-xs font-medium text-[var(--color-bad)]"
-            >
-              {fieldErrors.hourlyRate}
-            </p>
-          ) : (
-            <p className="text-xs text-[var(--color-ink-3)]">
-              Base rate (e.g. $21.50/hr, max $9,999.99)
-            </p>
-          )}
-        </div>
       </div>
     </FormSection>
   );

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { setRequestLocale } from "next-intl/server";
 import { logout } from "@/lib/api";
+import { canAccessAdminPortal } from "@/lib/rbac";
 import { EmployeeTopBarClient } from "@/components/employee/employee-top-bar-client";
 
 export default async function EmployeeLayout({
@@ -18,6 +19,40 @@ export default async function EmployeeLayout({
     cookieStore.get("lms_token") ??
     cookieStore.get("better-auth.session_token");
   if (!hasSession) redirect(`/${locale}/login`);
+
+  try {
+    const apiBase =
+      process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ||
+      "http://localhost:8000";
+    const token = cookieStore.get("lms_token")?.value;
+    const meRes = await fetch(`${apiBase}/api/v1/auth/me`, {
+      headers: {
+        cookie: cookieStore.toString(),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      cache: "no-store",
+    });
+    if (meRes.ok) {
+      const meJson = (await meRes.json()) as {
+        data?: { employee?: { profileCompleted?: boolean; role?: string } };
+      };
+      if (meJson.data?.employee?.profileCompleted === false) {
+        redirect(`/${locale}/complete-profile`);
+      }
+      if (canAccessAdminPortal(meJson.data?.employee?.role)) {
+        redirect(`/${locale}/admin`);
+      }
+    }
+  } catch (err) {
+    if (
+      err &&
+      typeof err === "object" &&
+      "digest" in err &&
+      String((err as { digest?: string }).digest).startsWith("NEXT_REDIRECT")
+    ) {
+      throw err;
+    }
+  }
 
   async function signOut(): Promise<void> {
     "use server";

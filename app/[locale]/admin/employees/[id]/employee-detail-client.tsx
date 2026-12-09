@@ -892,39 +892,6 @@ export function EmployeeDetailClient({
               {joinedLabel}
             </dd>
           </div>
-          <div>
-            <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-              {isEs ? "Contacto de emergencia" : "Emergency Contact"}
-            </dt>
-            <dd className="mt-1 text-sm font-semibold text-[var(--color-ink)]">
-              {employee?.emergencyContactName || "—"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-              {isEs ? "Parentesco / Relación" : "Relationship"}
-            </dt>
-            <dd className="mt-1 text-sm font-semibold text-[var(--color-ink)]">
-              {employee?.emergencyContactRelation || "—"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-              {isEs ? "Teléfono de emergencia" : "Emergency Phone"}
-            </dt>
-            <dd className="mt-1 text-sm font-semibold text-[var(--color-ink)]">
-              {employee?.emergencyContactPhone ? (
-                <a
-                  href={`tel:${employee.emergencyContactPhone}`}
-                  className="hover:underline text-[var(--color-ink)]"
-                >
-                  {employee.emergencyContactPhone}
-                </a>
-              ) : (
-                <span className="text-sm text-[var(--color-ink-3)]">—</span>
-              )}
-            </dd>
-          </div>
         </dl>
       </FormSection>
 
@@ -982,34 +949,16 @@ export function EmployeeDetailClient({
         </FormSection>
       )}
 
-      {/* 4. Compensation & Payroll (Visible to Super Admin & Manager only) */}
+      {/* 4. Employment Start Date (Visible to Super Admin & Manager only) */}
       {canViewConfidential && (
         <FormSection
           icon={LuDollarSign}
-          title={isEs ? "Compensación y Nómina" : "Compensation & Payroll"}
+          title={isEs ? "Empleo" : "Employment"}
           subtitle={
-            isEs
-              ? "Tarifa por hora, número de seguridad social y fecha de inicio."
-              : "Hourly pay rate, Social Insurance Number (SIN), and start date."
+            isEs ? "Fecha de inicio del empleado." : "Employee start date."
           }
         >
           <dl className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-3 pt-1">
-            <div>
-              <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-                {isEs ? "Tarifa por hora" : "Hourly Rate"}
-              </dt>
-              <dd className="mt-1 text-base font-bold text-[var(--color-ink)]">
-                {employee?.hourlyRate ? `$${employee.hourlyRate} / hr` : "—"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-                {isEs ? "Número de Seguro Social (SIN)" : "SIN Number"}
-              </dt>
-              <dd className="mt-1 text-sm font-semibold font-mono text-[var(--color-ink)]">
-                {employee?.sinNumber || "—"}
-              </dd>
-            </div>
             <div>
               <dt className="text-sm font-medium text-[var(--color-ink-3)]">
                 {isEs ? "Fecha de inicio" : "Start Date"}

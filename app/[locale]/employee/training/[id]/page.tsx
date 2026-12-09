@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect, notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import { ApiException, fetchMe } from "@/lib/api";
+import { canAccessAdminPortal } from "@/lib/rbac";
 import { fetchProcedureById } from "@/services/library/api";
 import {
   fetchEmployeeQuiz,
@@ -49,29 +50,44 @@ export default async function EmployeeTrainingCoursePage({
     .map((c) => `${c.name}=${c.value}`)
     .join("; ");
 
-  let employeeTraining: Awaited<ReturnType<typeof fetchMyTrainingCourse>>;
   let currentEmployee: Employee | undefined = undefined;
-  try {
-    const [trainingRes, meRes] = await Promise.all([
-      fetchMyTrainingCourse(id, cookieHeader),
-      fetchMe(cookieHeader).catch(() => null),
-    ]);
-    employeeTraining = trainingRes;
-    currentEmployee = meRes?.employee;
-  } catch (err) {
+
+  // Fetch both in parallel: the profile decides where a failed course lookup
+  // should send the user. Leaders (supervisor/manager/admin) who are not
+  // assigned to the course still get course notifications, but the employee
+  // route would 404 for them — send them to the admin course view instead.
+  const [trainingResult, meResult] = await Promise.allSettled([
+    fetchMyTrainingCourse(id, cookieHeader),
+    fetchMe(cookieHeader).catch(() => null),
+  ]);
+
+  currentEmployee =
+    meResult.status === "fulfilled" ? meResult.value?.employee : undefined;
+
+  if (trainingResult.status === "rejected") {
+    const err = trainingResult.reason;
     if (err instanceof ApiException && err.status === 401) {
       redirect(`/${locale}/login`);
     }
-    if (err instanceof ApiException && err.status === 403) {
+    if (
+      err instanceof ApiException &&
+      (err.status === 403 || err.status === 404) &&
+      currentEmployee &&
+      canAccessAdminPortal(currentEmployee.role)
+    ) {
       redirect(
         `/${locale}/admin/training/${id}${chapter ? `?chapter=${chapter}` : ""}${mode ? `&mode=${mode}` : ""}`,
       );
+    }
+    if (err instanceof ApiException && err.status === 403) {
+      redirect(`/${locale}/employee/home`);
     }
     if (err instanceof ApiException && err.status === 404) notFound();
     console.error("Could not fetch assigned course from backend:", err);
     throw err;
   }
 
+  const employeeTraining = trainingResult.value;
   const backendCourse = employeeTraining.course;
   if (!backendCourse || backendCourse.chapters.length === 0) notFound();
 

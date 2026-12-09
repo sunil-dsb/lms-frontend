@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar } from "@/components/ui/avatar";
 import { LuBriefcaseBusiness, LuContact, LuUserRound } from "react-icons/lu";
+import { NotificationPreferences } from "@/components/notifications/NotificationPreferences";
 
 function ProfileSection({
   title,
@@ -313,38 +314,10 @@ export function MyProfilePage({
                   ? "Inglés"
                   : "English",
           },
-          {
-            label: isEs ? "Tarifa por hora" : "Hourly rate",
-            value:
-              employee.hourlyRate != null && employee.hourlyRate !== ""
-                ? `$${employee.hourlyRate} / hr`
-                : undefined,
-          },
-          {
-            label: isEs ? "Número de Seguro Social (SIN)" : "SIN number",
-            value: employee.sinNumber,
-          },
         ]}
       />
 
-      <ProfileSection
-        title={isEs ? "Contacto de emergencia" : "Emergency Contact"}
-        icon={LuUserRound}
-        rows={[
-          {
-            label: isEs ? "Nombre" : "Name",
-            value: employee.emergencyContactName,
-          },
-          {
-            label: isEs ? "Relación" : "Relationship",
-            value: employee.emergencyContactRelation,
-          },
-          {
-            label: isEs ? "Teléfono" : "Phone number",
-            value: employee.emergencyContactPhone,
-          },
-        ]}
-      />
+      <NotificationPreferences />
     </main>
   );
 }

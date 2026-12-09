@@ -1,3 +1,5 @@
+import type { AccessLevel } from "@/lib/types";
+
 export interface FieldErrors {
   name?: string;
   email?: string;
@@ -6,16 +8,8 @@ export interface FieldErrors {
   roleIds?: string;
   stationIds?: string;
   employeeCode?: string;
-  dateOfBirth?: string;
-  fathersName?: string;
-  gender?: string;
-  address?: string;
-  phoneNumber?: string;
-  emergencyContactName?: string;
-  emergencyContactRelation?: string;
-  emergencyContactPhone?: string;
+  languagePref?: string;
   startDate?: string;
-  sinNumber?: string;
   hourlyRate?: string;
   supervisorIds?: string;
   managerIds?: string;
@@ -25,22 +19,12 @@ export interface FormState {
   name: string;
   email: string;
   locationId: string;
-  accessLevel: "manager" | "supervisor" | "employee" | "";
+  accessLevel: AccessLevel | undefined;
   roleIds: string[];
   stationIds: string[];
   employeeCode: string;
   languagePref: "en" | "es";
-  // Personal & Emergency & Payroll
-  dateOfBirth: string;
-  fathersName: string;
-  gender: "male" | "female" | "other" | "prefer_not_to_say" | "";
-  address: string;
-  phoneNumber: string;
-  emergencyContactName: string;
-  emergencyContactRelation: string;
-  emergencyContactPhone: string;
   startDate: string;
-  sinNumber: string;
   hourlyRate: string;
   // Dynamic Reporting
   supervisorIds: string[];
@@ -94,50 +78,6 @@ export function isValidDate(dateStr: string): boolean {
   );
 }
 
-/**
- * Validates date of birth: must be valid date, in the past, age between 14 and 100
- */
-export function isValidDateOfBirth(dateStr: string): {
-  valid: boolean;
-  message?: string;
-} {
-  if (!isValidDate(dateStr)) {
-    return {
-      valid: false,
-      message: "Date of birth must be a valid date in YYYY-MM-DD format",
-    };
-  }
-  const parts = dateStr.split("-");
-  const year = Number(parts[0]);
-  const month = Number(parts[1]);
-  const day = Number(parts[2]);
-  if (!year || !month || !day) {
-    return { valid: false, message: "Invalid date values" };
-  }
-  const dob = new Date(year, month - 1, day);
-  const today = new Date();
-
-  let age = today.getFullYear() - dob.getFullYear();
-  const m = today.getMonth() - dob.getMonth();
-  if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
-    age--;
-  }
-
-  if (dob > today) {
-    return { valid: false, message: "Date of birth cannot be in the future" };
-  }
-  if (age < 14) {
-    return {
-      valid: false,
-      message: "Employee must be at least 14 years of age",
-    };
-  }
-  if (age > 100) {
-    return { valid: false, message: "Please enter a valid date of birth" };
-  }
-  return { valid: true };
-}
-
 export function validateEmployeeForm(
   form: FormState,
   t: (key: string) => string,
@@ -166,6 +106,11 @@ export function validateEmployeeForm(
       "name",
       t("errorNameLength") ||
         `Employee name must be between ${MIN_NAME_LENGTH} and ${MAX_NAME_LENGTH} characters.`,
+    );
+  } else if (!/^[\p{L}\s.'-]+$/u.test(trimmedName)) {
+    setErr(
+      "name",
+      "Employee name can only contain letters, spaces, hyphens, apostrophes, and periods.",
     );
   }
 
@@ -222,80 +167,7 @@ export function validateEmployeeForm(
     );
   }
 
-  // 3. Personal & Contact Details (REQUIRED)
-  const trimmedDob = form.dateOfBirth.trim();
-  if (!trimmedDob) {
-    setErr("dateOfBirth", "Date of birth is required");
-  } else {
-    const dobCheck = isValidDateOfBirth(trimmedDob);
-    if (!dobCheck.valid) {
-      setErr("dateOfBirth", dobCheck.message || "Invalid date of birth");
-    }
-  }
-
-  const trimmedFather = form.fathersName.trim();
-  if (!trimmedFather) {
-    setErr("fathersName", "Father's name is required");
-  } else if (trimmedFather.length > 100) {
-    setErr("fathersName", "Father's name cannot exceed 100 characters");
-  }
-
-  if (!form.gender) {
-    setErr("gender", "Gender selection is required");
-  }
-
-  const trimmedAddress = form.address.trim();
-  if (!trimmedAddress) {
-    setErr("address", "Residential address is required");
-  } else if (trimmedAddress.length > 500) {
-    setErr("address", "Address cannot exceed 500 characters");
-  }
-
-  const trimmedPhone = form.phoneNumber.trim();
-  if (!trimmedPhone) {
-    setErr("phoneNumber", "Phone number is required");
-  } else if (!isValidPhoneNumber(trimmedPhone)) {
-    setErr(
-      "phoneNumber",
-      "Please enter a valid phone number (10 to 15 digits, e.g. 416-555-0199 or +1 416 555 0199)",
-    );
-  }
-
-  // 4. Emergency Contact Details (REQUIRED)
-  const trimmedEmName = form.emergencyContactName.trim();
-  if (!trimmedEmName) {
-    setErr("emergencyContactName", "Emergency contact name is required");
-  } else if (trimmedEmName.length > 100) {
-    setErr(
-      "emergencyContactName",
-      "Emergency contact name cannot exceed 100 characters",
-    );
-  }
-
-  const trimmedEmRel = form.emergencyContactRelation.trim();
-  if (!trimmedEmRel) {
-    setErr(
-      "emergencyContactRelation",
-      "Emergency contact relationship is required",
-    );
-  } else if (trimmedEmRel.length > 50) {
-    setErr(
-      "emergencyContactRelation",
-      "Relationship cannot exceed 50 characters",
-    );
-  }
-
-  const trimmedEmPhone = form.emergencyContactPhone.trim();
-  if (!trimmedEmPhone) {
-    setErr("emergencyContactPhone", "Emergency contact phone is required");
-  } else if (!isValidPhoneNumber(trimmedEmPhone)) {
-    setErr(
-      "emergencyContactPhone",
-      "Please enter a valid emergency phone number (10 to 15 digits, e.g. 416-555-0199)",
-    );
-  }
-
-  // 5. Employment & Compensation (REQUIRED)
+  // 3. Employment Details (Admin fields)
   const trimmedStartDate = form.startDate.trim();
   if (!trimmedStartDate) {
     setErr("startDate", "Start / joining date is required");
@@ -303,28 +175,7 @@ export function validateEmployeeForm(
     setErr("startDate", "Start date must be a valid date in YYYY-MM-DD format");
   }
 
-  const trimmedSin = form.sinNumber.trim();
-  if (!trimmedSin) {
-    setErr("sinNumber", "Social Insurance Number (SIN) is required");
-  } else if (!SIN_REGEX.test(trimmedSin) && !isMaskedSin(trimmedSin)) {
-    setErr("sinNumber", "SIN must be 9 digits (e.g. 123456789)");
-  }
-
-  const trimmedRate = form.hourlyRate.trim();
-  if (!trimmedRate) {
-    setErr("hourlyRate", "Hourly rate is required");
-  } else if (
-    !HOURLY_RATE_REGEX.test(trimmedRate) ||
-    Number(trimmedRate) <= 0 ||
-    Number(trimmedRate) > 9999.99
-  ) {
-    setErr(
-      "hourlyRate",
-      "Hourly rate must be a valid amount between $0.01 and $9999.99 (e.g. 21.50)",
-    );
-  }
-
-  // 6. Employee Code - ONLY OPTIONAL FIELD
+  // 4. Employee Code - OPTIONAL FIELD
   const trimmedCode = form.employeeCode.trim();
   if (trimmedCode && trimmedCode.length !== 6) {
     setErr(

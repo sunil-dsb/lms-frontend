@@ -1,0 +1,268 @@
+"use client";
+
+import { useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  fetchNotifications,
+  markNotificationRead,
+  markAllNotificationsRead,
+  resolveNotificationHref,
+  type NotificationItem,
+} from "@/lib/api/notifications";
+import { EmployeeTopBarClient } from "@/components/employee/employee-top-bar-client";
+import { logout } from "@/lib/api";
+
+function formatRelativeTime(iso: string): string {
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const mins = Math.max(1, Math.floor(diffMs / 60_000));
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "Yesterday";
+  return `${days} days ago`;
+}
+
+function isToday(iso: string): boolean {
+  const d = new Date(iso);
+  const now = new Date();
+  return (
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate()
+  );
+}
+
+type NotificationActionKey =
+  | "actionStartCourse"
+  | "actionViewCourse"
+  | "actionViewCourses"
+  | "actionReview"
+  | "actionViewPromo"
+  | "actionViewTeam"
+  | "actionViewEmployees";
+
+function getActionLabelKey(type: string): NotificationActionKey | null {
+  if (
+    type === "course_assigned" ||
+    type === "course_due_soon" ||
+    type === "course_overdue"
+  ) {
+    return "actionStartCourse";
+  }
+  if (
+    type === "course_created" ||
+    type === "course_updated" ||
+    type === "course_completed"
+  ) {
+    return "actionViewCourse";
+  }
+  if (type === "course_archived") return "actionViewCourses";
+  if (type.startsWith("procedure_")) return "actionReview";
+  if (type === "promo_announcement") return "actionViewPromo";
+  if (
+    type === "employee_joined" ||
+    type === "employee_updated" ||
+    type === "employee_role_changed"
+  ) {
+    return "actionViewTeam";
+  }
+  if (type === "invite_pending") return "actionViewEmployees";
+  return null;
+}
+
+function getTypeIcon(type: string): string {
+  if (type.startsWith("course_")) return "🎓";
+  if (type.startsWith("procedure_")) return "📋";
+  if (type === "promo_announcement") return "📣";
+  return "👥";
+}
+
+export default function NotificationsPage() {
+  const [tab, setTab] = useState<"all" | "unread">("all");
+  const router = useRouter();
+  const params = useParams<{ locale?: string }>();
+  const locale = params?.locale || "en";
+  const queryClient = useQueryClient();
+  const tNotifications = useTranslations("employee.notifications");
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["notifications", { limit: 100 }],
+    queryFn: () => fetchNotifications({ limit: 100 }),
+  });
+
+  const markReadMutation = useMutation({
+    mutationFn: markNotificationRead,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    },
+  });
+
+  const markAllMutation = useMutation({
+    mutationFn: markAllNotificationsRead,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    },
+  });
+
+  const allItems = data?.items ?? [];
+  const unreadCount = data?.unreadCount ?? 0;
+  const filtered =
+    tab === "unread" ? allItems.filter((i) => !i.isRead) : allItems;
+  const todayItems = filtered.filter((i) => isToday(i.createdAt));
+  const earlierItems = filtered.filter((i) => !isToday(i.createdAt));
+
+  function handleItemClick(item: NotificationItem) {
+    if (!item.isRead) {
+      markReadMutation.mutate(item.id);
+    }
+    const target = resolveNotificationHref(item.actionUrl, locale);
+    if (target) router.push(target);
+  }
+
+  function renderRow(item: NotificationItem) {
+    const actionKey = getActionLabelKey(item.type);
+    const actionLabel = actionKey ? tNotifications(actionKey) : null;
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => handleItemClick(item)}
+        className={`flex w-full items-start gap-3 px-4 py-4 text-left transition hover:bg-[var(--color-panel)] ${
+          !item.isRead ? "bg-[var(--color-panel)]" : ""
+        }`}
+      >
+        <span className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--color-line)] bg-[var(--color-bg)] text-base">
+          {getTypeIcon(item.type)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-sm font-semibold text-[var(--color-ink)]">
+              {item.title}
+            </span>
+            {!item.isRead && (
+              <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#d4472a]" />
+            )}
+          </div>
+          <p className="mt-1 text-sm text-[var(--color-ink-2)]">
+            {item.message}
+          </p>
+          <div className="mt-2 flex items-center gap-3 text-xs">
+            <span className="text-[var(--color-ink-2)]">
+              {formatRelativeTime(item.createdAt)}
+            </span>
+            {actionLabel && (
+              <span className="font-medium text-[#d4472a]">{actionLabel}</span>
+            )}
+          </div>
+        </div>
+      </button>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col bg-[var(--color-bg)] text-[var(--color-ink)]">
+      <EmployeeTopBarClient
+        locale={locale}
+        signOutAction={async () => {
+          await logout();
+          router.push(`/${locale}/login`);
+        }}
+        loginHref={`/${locale}/login`}
+      />
+      <div className="flex-1 px-4 py-6">
+        <div className="mx-auto w-full max-w-[720px]">
+          <div className="overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)]">
+            <div className="flex items-center justify-between px-4 pt-5">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => router.back()}
+                  aria-label="Back"
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--color-ink)] hover:bg-[var(--color-panel)]"
+                >
+                  ‹
+                </button>
+                <h1 className="text-lg font-semibold text-[var(--color-ink)]">
+                  Notifications
+                </h1>
+              </div>
+              {unreadCount > 0 && (
+                <button
+                  type="button"
+                  disabled={markAllMutation.isPending}
+                  onClick={() => markAllMutation.mutate()}
+                  className="text-xs font-medium text-[#d4472a] hover:underline disabled:opacity-50"
+                >
+                  {markAllMutation.isPending ? "Marking..." : "Mark all read"}
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 border-b border-[var(--color-line)] px-4 py-4">
+              <button
+                type="button"
+                onClick={() => setTab("all")}
+                className={`rounded-full px-4 py-1 text-xs font-medium transition ${
+                  tab === "all"
+                    ? "bg-[var(--color-ink)] text-[var(--color-bg)]"
+                    : "border border-[var(--color-line)] text-[var(--color-ink-2)]"
+                }`}
+              >
+                All
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab("unread")}
+                className={`rounded-full px-4 py-1 text-xs font-medium transition ${
+                  tab === "unread"
+                    ? "bg-[var(--color-ink)] text-[var(--color-bg)]"
+                    : "border border-[var(--color-line)] text-[var(--color-ink-2)]"
+                }`}
+              >
+                Unread · {unreadCount}
+              </button>
+            </div>
+
+            <div className="divide-y divide-[var(--color-line)]">
+              {isLoading ? (
+                <div className="px-4 py-10 text-center text-sm text-[var(--color-ink-2)]">
+                  Loading notifications...
+                </div>
+              ) : filtered.length === 0 ? (
+                <div className="px-4 py-10 text-center text-sm text-[var(--color-ink-2)]">
+                  No notifications yet.
+                </div>
+              ) : (
+                <>
+                  {todayItems.length > 0 && (
+                    <div>
+                      <div className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--color-ink-2)]">
+                        Today
+                      </div>
+                      <div className="divide-y divide-[var(--color-line)]">
+                        {todayItems.map(renderRow)}
+                      </div>
+                    </div>
+                  )}
+                  {earlierItems.length > 0 && (
+                    <div>
+                      <div className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--color-ink-2)]">
+                        Earlier
+                      </div>
+                      <div className="divide-y divide-[var(--color-line)]">
+                        {earlierItems.map(renderRow)}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

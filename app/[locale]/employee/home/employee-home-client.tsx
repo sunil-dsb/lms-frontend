@@ -8,6 +8,7 @@ import { useAssignedProcedures } from "@/services/library/hooks";
 import type { Procedure, ProcedureBlock } from "@/lib/types";
 import type { EmployeeTrainingAssignment } from "@/services/courses/types";
 import { useMyTraining } from "@/services/courses/hooks";
+import { canAccessAdminPortal } from "@/lib/rbac";
 import { parseAsParam, withAs } from "@/lib/view-as";
 import { TabBar } from "@/components/employee/tab-bar";
 import {
@@ -101,6 +102,12 @@ export function EmployeeHomeClient({
     if (!meLoading && (meError || !employee))
       router.replace(`/${locale}/login`);
   }, [meLoading, meError, employee, router, locale]);
+
+  React.useEffect(() => {
+    if (!meLoading && employee && canAccessAdminPortal(employee.role)) {
+      router.replace(`/${locale}/admin`);
+    }
+  }, [meLoading, employee, router, locale]);
 
   const viewAs = parseAsParam(searchParams.get("as"));
   const isEs = locale === "es";
