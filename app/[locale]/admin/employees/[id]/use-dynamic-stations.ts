@@ -113,46 +113,10 @@ export function useDynamicStations({
 
   const availableStations = useMemo<Station[]>(() => {
     if (roleIds.length === 0) return [];
+    if (dynamicStations !== null) return dynamicStations;
 
-    const baseList: Station[] =
-      dynamicStations !== null
-        ? dynamicStations
-        : stations.filter((s) => stationsCoveredByRoles.has(s.id));
-
-    // Also include any catalog stations matching the roles or existing selections
-    // to ensure no station is missing from options or chip labels
-    const seen = new Set(baseList.map((s) => s.id));
-    const merged = [...baseList];
-
-    for (const initStation of initialStations) {
-      if (initStation.id && !seen.has(initStation.id)) {
-        seen.add(initStation.id);
-        merged.push({
-          id: initStation.id,
-          name: initStation.name,
-          locationId,
-          sortOrder: merged.length + 1,
-          isArchived: false,
-        });
-      }
-    }
-
-    for (const s of stations) {
-      if (!seen.has(s.id) && stationsCoveredByRoles.has(s.id)) {
-        seen.add(s.id);
-        merged.push(s);
-      }
-    }
-
-    return merged;
-  }, [
-    roleIds.length,
-    dynamicStations,
-    stations,
-    stationsCoveredByRoles,
-    initialStations,
-    locationId,
-  ]);
+    return stations.filter((s) => stationsCoveredByRoles.has(s.id));
+  }, [roleIds.length, dynamicStations, stations, stationsCoveredByRoles]);
 
   const stationsBlockedReason = useMemo<string | undefined>(() => {
     if (roleIds.length === 0) return needRoleMessage;
