@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import { useTranslations } from "next-intl";
+import { useMe } from "@/services/auth/hooks";
+import { isEmployee } from "@/lib/rbac";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/components/ui/toast";
 import {
@@ -56,8 +58,13 @@ function Switch({
 export function NotificationPreferences() {
   const t = useTranslations("employee");
   const queryClient = useQueryClient();
+  const { employee: me } = useMe();
 
-  const { data: prefs, isLoading, isError } = useQuery({
+  const {
+    data: prefs,
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ["notification-preferences"],
     queryFn: fetchNotificationPreferences,
   });
@@ -112,13 +119,26 @@ export function NotificationPreferences() {
     { key: "channelEmail", label: t("notifications.prefs.email") },
   ];
 
+  const employeeOnly = isEmployee(me?.role);
   const categories: Array<{ key: ToggleKey; label: string }> = [
-    { key: "courseNotifications", label: t("notifications.prefs.courses") },
+    {
+      key: "courseNotifications",
+      label: employeeOnly
+        ? t("notifications.prefs.coursesEmployee")
+        : t("notifications.prefs.courses"),
+    },
     {
       key: "procedureNotifications",
       label: t("notifications.prefs.procedures"),
     },
-    { key: "teamNotifications", label: t("notifications.prefs.team") },
+    ...(employeeOnly
+      ? []
+      : [
+          {
+            key: "teamNotifications" as const,
+            label: t("notifications.prefs.team"),
+          },
+        ]),
     { key: "promoNotifications", label: t("notifications.prefs.promos") },
   ];
 
@@ -128,10 +148,7 @@ export function NotificationPreferences() {
         key={row.key}
         className="flex cursor-pointer items-center justify-between gap-4"
       >
-        <span
-          className="text-sm"
-          style={{ color: "var(--color-ink-2)" }}
-        >
+        <span className="text-sm" style={{ color: "var(--color-ink-2)" }}>
           {row.label}
         </span>
         <Switch

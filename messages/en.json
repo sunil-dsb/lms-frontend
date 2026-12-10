@@ -145,6 +145,7 @@
         "email": "Email notifications",
         "categories": "Categories",
         "courses": "Courses (created, assigned, updated, due soon, overdue)",
+        "coursesEmployee": "Courses (assigned, updated, due soon, overdue)",
         "procedures": "Procedures (published & updated)",
         "team": "Team updates",
         "promos": "Announcements & promotions"

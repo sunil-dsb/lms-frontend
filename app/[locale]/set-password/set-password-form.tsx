@@ -102,8 +102,7 @@ export function SetPasswordForm({
           ? `&email=${encodeURIComponent(employeeEmail)}`
           : "";
         const defaultDest = `/${locale}/login?status=password_set${fallbackEmail}`;
-        const destination = res.redirectTo || defaultDest;
-        router.replace(destination);
+        router.replace(defaultDest);
         router.refresh();
       } catch (err: unknown) {
         if (err instanceof ApiException) {
