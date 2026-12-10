@@ -158,6 +158,15 @@ export function NotificationBell({
         ? `/${locale}/admin/my-training/`
         : `/${locale}/admin/training/`;
       target = target.replace(`/${locale}/employee/training/`, adminBase);
+    } else if (
+      target &&
+      pathname.includes("/admin") &&
+      target.startsWith(`/${locale}/procedures/`)
+    ) {
+      target = target.replace(
+        `/${locale}/procedures/`,
+        `/${locale}/admin/library/`,
+      );
     }
     if (target) router.push(target);
   }
