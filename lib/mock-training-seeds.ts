@@ -19,7 +19,7 @@ export interface MockEmployee {
   station: string;
   stations?: string[];
   status?: "active" | "pending" | "deactivated";
-  role?: "manager" | "employee";
+  role?: "manager" | "supervisor" | "employee";
   avatar?: string;
   locationId?: string;
   jobIds?: string[];

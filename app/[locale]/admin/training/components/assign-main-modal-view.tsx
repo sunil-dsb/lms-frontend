@@ -50,6 +50,9 @@ interface AssignMainModalViewProps {
   stationEmployeeCounts?: Record<string, number>;
   stationEmployees?: Record<string, MockEmployee[]>;
   allEmployees?: MockEmployee[];
+  assignedEmployeeIds?: Set<string>;
+  everyoneRoleFilter: "all" | "supervisors";
+  setEveryoneRoleFilter: (filter: "all" | "supervisors") => void;
   onSelectAllStations?: () => void;
   onDeselectAllStations?: () => void;
   onEditMissingChapter?: (chapterNumber: number) => void;
@@ -92,6 +95,9 @@ export function AssignMainModalView({
   stationEmployeeCounts,
   stationEmployees,
   allEmployees,
+  assignedEmployeeIds = new Set(),
+  everyoneRoleFilter,
+  setEveryoneRoleFilter,
   onSelectAllStations,
   onDeselectAllStations,
   onEditMissingChapter,
@@ -638,58 +644,120 @@ export function AssignMainModalView({
               </div>
             </div>
           ) : scope === "everyone" ? (
-            <div className="mt-2 rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-wash)]/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in duration-150">
-              <div className="space-y-1">
-                <p className="text-sm font-semibold text-[var(--color-ink)]">
-                  {isEs
-                    ? "Asignar a todos los empleados"
-                    : "Assign to all employees"}
-                </p>
-                <p className="text-xs text-[var(--color-ink-2)]">
-                  {isLoadingData
-                    ? isEs
-                      ? "Cargando empleados disponibles..."
-                      : "Loading available employees..."
-                    : isEs
-                      ? `Todos los empleados activos y pendientes recibirán este curso (${
-                          allEmployees?.filter((e) => e.status === "active")
-                            .length || 0
-                        } activos, ${
-                          allEmployees?.filter((e) => e.status === "pending")
-                            .length || 0
-                        } pendientes).`
-                      : `Only employees without an existing assignment will be added (${
-                          allEmployees?.filter((e) => e.status === "active")
-                            .length || 0
-                        } active, ${
-                          allEmployees?.filter((e) => e.status === "pending")
-                            .length || 0
-                        } pending).`}
-                </p>
-                {onOpenPeopleView && targetEmployeeCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={onOpenPeopleView}
-                    className="text-xs font-semibold text-[var(--color-brand-600)] hover:underline cursor-pointer inline-flex items-center gap-1 pt-1"
-                  >
-                    <span>
-                      {isEs
-                        ? `Ver todos los empleados seleccionados (${targetEmployeeCount}) →`
-                        : `View all selected employees (${targetEmployeeCount}) →`}
-                    </span>
-                  </button>
-                )}
+            <div className="mt-2 space-y-3 animate-in fade-in duration-150">
+              <div className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-wash)]/40 p-4 flex items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold text-[var(--color-ink)]">
+                    {isEs
+                      ? "Asignar a todos los empleados"
+                      : "Assign to all employees"}
+                  </p>
+                  <p className="text-xs text-[var(--color-ink-2)]">
+                    {isLoadingData
+                      ? isEs
+                        ? "Cargando empleados disponibles..."
+                        : "Loading available employees..."
+                      : isEs
+                        ? `Todos los empleados activos y pendientes recibir�n este curso.`
+                        : `Everyone without an existing assignment will be added.`}
+                  </p>
+                </div>
+                <span
+                  style={{ padding: "6px 14px" }}
+                  className="text-sm font-bold text-[var(--color-brand-700)] bg-[var(--color-brand-tint)] rounded-full border border-[var(--color-brand-600)]/20 shrink-0"
+                >
+                  {isLoadingData ? (
+                    <LuLoader className="animate-spin text-sm" />
+                  ) : (
+                    `${targetEmployeeCount} ${isEs ? "por asignar" : "to add"}`
+                  )}
+                </span>
               </div>
-              <span
-                style={{ padding: "6px 14px" }}
-                className="text-sm font-bold text-[var(--color-brand-700)] bg-[var(--color-brand-tint)] rounded-full border border-[var(--color-brand-600)]/20 shrink-0 inline-flex items-center gap-2"
-              >
-                {isLoadingData ? (
-                  <LuLoader className="animate-spin text-sm" />
-                ) : (
-                  `${targetEmployeeCount} ${isEs ? "por asignar" : "to add"}`
-                )}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {(["all", "supervisors"] as const).map((filter) => (
+                  <button
+                    key={filter}
+                    type="button"
+                    onClick={() => setEveryoneRoleFilter(filter)}
+                    className={cn(
+                      "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                      everyoneRoleFilter === filter
+                        ? "border-[var(--color-brand-600)] bg-[var(--color-brand-600)] text-white font-semibold"
+                        : "border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-ink-2)] hover:bg-[var(--color-wash)]",
+                    )}
+                  >
+                    {filter === "all"
+                      ? isEs
+                        ? "Todos"
+                        : "Everyone"
+                      : isEs
+                        ? "Supervisores"
+                        : "Supervisors"}
+                  </button>
+                ))}
+              </div>
+              <div className="max-h-[185px] overflow-y-auto rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] divide-y divide-[var(--color-line)]">
+                {(allEmployees ?? [])
+                  .filter(
+                    (employee) =>
+                      employee.role !== "manager" &&
+                      (everyoneRoleFilter === "all" ||
+                        employee.role === "supervisor"),
+                  )
+                  .map((employee) => {
+                    const assigned = assignedEmployeeIds.has(employee.id);
+                    return (
+                      <div
+                        key={employee.id}
+                        className={cn(
+                          "flex items-center gap-3 px-4 py-2.5",
+                          assigned && "bg-[var(--color-wash)]/50",
+                        )}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="inline-flex size-5 shrink-0 items-center justify-center rounded-md border border-[var(--color-brand-600)] bg-[var(--color-brand-600)] text-[var(--color-white)] transition-all duration-150"
+                        >
+                          <LuCheck
+                            style={{ strokeWidth: 3 }}
+                            className="text-xs opacity-100"
+                          />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-[var(--color-ink)]">
+                            {employee.name}
+                          </p>
+                          <p className="truncate text-xs text-[var(--color-ink-2)]">
+                            {employee.station ||
+                              (isEs ? "Sin estaci�n" : "Unassigned")}
+                          </p>
+                        </div>
+                        <span
+                          className={cn(
+                            "shrink-0 rounded-full border px-2 py-1 text-xs font-semibold",
+                            assigned
+                              ? "border-[var(--color-line)] text-[var(--color-ink-3)]"
+                              : employee.status === "pending"
+                                ? "border-[var(--color-warn)]/30 bg-[var(--color-warn-tint)] text-[var(--color-warn-ink)]"
+                                : "border-[var(--color-ok)]/30 bg-[var(--color-ok-tint)] text-[var(--color-ok)]",
+                          )}
+                        >
+                          {assigned
+                            ? isEs
+                              ? "Asignado"
+                              : "Assigned"
+                            : employee.status === "pending"
+                              ? isEs
+                                ? "Pendiente"
+                                : "Pending"
+                              : isEs
+                                ? "Activo"
+                                : "Active"}
+                        </span>
+                      </div>
+                    );
+                  })}
+              </div>
             </div>
           ) : scope === "people" ? (
             <div className="mt-2 rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-wash)]/40 p-4 flex items-center justify-between gap-4 animate-in fade-in duration-150">

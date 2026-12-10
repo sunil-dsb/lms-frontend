@@ -209,7 +209,7 @@ export function EmployeeProgressDetail({
             </p>
           </div>
 
-          <div className="shrink-0 flex items-center gap-2">
+          {/* <div className="shrink-0 flex items-center gap-2">
             {!activeOverride && (
               <Button
                 type="button"
@@ -224,7 +224,7 @@ export function EmployeeProgressDetail({
                 <span>{tOverride("grantButton")}</span>
               </Button>
             )}
-          </div>
+          </div> */}
         </CardContent>
       </Card>
 

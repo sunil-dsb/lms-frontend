@@ -492,7 +492,7 @@ export function EmployeeDetailClient({
               <span>{isEs ? "Asignar curso" : "Assign Course"}</span>
             </Button>
           )}
-          {trainingSummary.total > 0 &&
+          {/* {trainingSummary.total > 0 &&
             (activeOverride ? (
               <Button
                 type="button"
@@ -513,7 +513,7 @@ export function EmployeeDetailClient({
               >
                 {tOverride("grantButton")}
               </Button>
-            ))}
+            ))} */}
           {canEditThisEmployee ? (
             <Button
               type="button"
@@ -1212,7 +1212,7 @@ export function EmployeeDetailClient({
       </FormSection>
 
       {/* Grant Temporary Override modal */}
-      {employee && overrideModalOpen && (
+      {/* {employee && overrideModalOpen && (
         <GrantOverrideModal
           open={overrideModalOpen}
           onClose={() => setOverrideModalOpen(false)}
@@ -1225,7 +1225,7 @@ export function EmployeeDetailClient({
             });
           }}
         />
-      )}
+      )} */}
 
       {/* Revoke Override confirm */}
       {employee && (

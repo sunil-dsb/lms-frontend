@@ -40,10 +40,46 @@ export type NavGroup = {
     | "groupWorkspace"
     | "groupLibrary"
     | "groupTraining"
+    | "groupTeam"
     | "groupPeople"
     | "groupSettings";
   items: NavItem[];
 };
+
+export const SUPERVISOR_NAV_GROUPS: NavGroup[] = [
+  {
+    headingKey: "groupWorkspace",
+    items: [{ href: "", icon: LuHouse, labelKey: "navHome" }],
+  },
+  {
+    headingKey: "groupLibrary",
+    items: [
+      { href: "/library", icon: LuClipboardList, labelKey: "navProcedures" },
+      { href: "/training", icon: LuGraduationCap, labelKey: "navCourses" },
+    ],
+  },
+  {
+    headingKey: "groupTraining",
+    items: [
+      {
+        href: "/my-training",
+        icon: LuGraduationCap,
+        labelKey: "navMyTraining",
+      },
+    ],
+  },
+  {
+    headingKey: "groupTeam",
+    items: [
+      { href: "/employees", icon: LuUsers, labelKey: "navEmployees" },
+      {
+        href: "/training/progress",
+        icon: LuChartColumn,
+        labelKey: "navTeamProgress",
+      },
+    ],
+  },
+];
 
 export const NAV_GROUPS: NavGroup[] = [
   {

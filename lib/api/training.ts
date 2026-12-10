@@ -123,7 +123,12 @@ export async function fetchAssignableEmployees(): Promise<TrainingEmployeesRespo
       return {
         id: emp.id,
         name: emp.name,
-        role: emp.role === "manager" ? "manager" : "employee",
+        role:
+          emp.role === "supervisor"
+            ? "supervisor"
+            : emp.role === "manager" || emp.role === "super_admin"
+              ? "manager"
+              : "employee",
         status: (emp.status === "pending" ? "pending" : "active") as
           "active" | "pending",
         station: displayStation,

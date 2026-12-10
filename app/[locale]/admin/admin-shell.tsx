@@ -13,6 +13,7 @@ import { LuMenu } from "react-icons/lu";
 import {
   Sidebar,
   NAV_GROUPS,
+  SUPERVISOR_NAV_GROUPS,
   type NavGroup,
   type NavItem,
 } from "./components/admin-sidebar";
@@ -85,12 +86,16 @@ export function AdminShell({
   // API answers 403 for anyone else, so don't show a door that isn't theirs.
   const visibleGroups = React.useMemo(() => {
     const role = normalizeRole(employee.role);
-    return NAV_GROUPS.map((group) => ({
-      ...group,
-      items: group.items.filter(
-        (item) => item.roles === undefined || item.roles.includes(role),
-      ),
-    })).filter((group) => group.items.length > 0);
+    const sourceGroups =
+      role === "supervisor" ? SUPERVISOR_NAV_GROUPS : NAV_GROUPS;
+    return sourceGroups
+      .map((group) => ({
+        ...group,
+        items: group.items.filter(
+          (item) => item.roles === undefined || item.roles.includes(role),
+        ),
+      }))
+      .filter((group) => group.items.length > 0);
   }, [employee.role]);
 
   const activeHref = React.useMemo(() => {

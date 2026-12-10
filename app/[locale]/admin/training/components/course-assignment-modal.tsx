@@ -82,6 +82,9 @@ export function CourseAssignmentModal({
 
   // Main modal state
   const [scope, setScope] = React.useState<AssignScope>("everyone");
+  const [everyoneRoleFilter, setEveryoneRoleFilter] = React.useState<
+    "all" | "supervisors"
+  >("all");
   const [selectedStations, setSelectedStations] = React.useState<Set<string>>(
     new Set(),
   );
@@ -212,6 +215,7 @@ export function CourseAssignmentModal({
     // Reset interaction state
     setView("main");
     setScope("everyone");
+    setEveryoneRoleFilter("all");
     setSelectedPeopleIds(new Set());
     setSelectedLocations(new Set());
     setSelectedJobs(new Set());
@@ -264,7 +268,13 @@ export function CourseAssignmentModal({
   // Calculate target employees based on scope in Main Modal
   const mainScopeEmployeeIds = React.useMemo(() => {
     if (scope === "everyone") {
-      return unassignedEmployees.map((e) => e.id);
+      return unassignedEmployees
+        .filter(
+          (e) =>
+            e.role !== "manager" &&
+            (everyoneRoleFilter === "all" || e.role === "supervisor"),
+        )
+        .map((e) => e.id);
     }
     if (scope === "station") {
       const stationEmpIds = unassignedEmployees
@@ -304,6 +314,7 @@ export function CourseAssignmentModal({
     return Array.from(selectedPeopleIds);
   }, [
     scope,
+    everyoneRoleFilter,
     unassignedEmployees,
     selectedStations,
     selectedLocations,
@@ -724,6 +735,9 @@ export function CourseAssignmentModal({
               stationEmployeeCounts={stationEmployeeCounts}
               stationEmployees={stationEmployees}
               allEmployees={employees}
+              assignedEmployeeIds={assignedEmployeeIds}
+              everyoneRoleFilter={everyoneRoleFilter}
+              setEveryoneRoleFilter={setEveryoneRoleFilter}
               locationsList={locationsList}
               selectedLocations={selectedLocations}
               toggleLocation={toggleLocation}

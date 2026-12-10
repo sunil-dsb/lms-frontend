@@ -1,0 +1,72 @@
+import * as React from "react";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { setRequestLocale } from "next-intl/server";
+import { ApiException } from "@/lib/api";
+import { fetchMyTraining } from "@/services/courses/api";
+import type { EmployeeTrainingResponse } from "@/services/courses/types";
+import { mapEmployeeTrainingAssignments } from "../../employee/training/lib/map-training-rows";
+import { EmployeeTrainingView } from "../../employee/training/components/employee-training-view";
+import { EmployeeTrainingLoading } from "../../employee/training/(list)/training-loading";
+
+interface PageProps {
+  params: Promise<{ locale: string }>;
+}
+
+export const dynamic = "force-dynamic";
+
+export default async function SupervisorMyTrainingPage({
+  params,
+}: PageProps): Promise<React.ReactElement> {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  const cookieStore = await cookies();
+  const cookieHeader = cookieStore
+    .getAll()
+    .map((c) => `${c.name}=${c.value}`)
+    .join("; ");
+
+  return (
+    <React.Suspense fallback={<EmployeeTrainingLoading />}>
+      <SupervisorMyTrainingContent
+        locale={locale}
+        cookieHeader={cookieHeader}
+      />
+    </React.Suspense>
+  );
+}
+
+async function SupervisorMyTrainingContent({
+  locale,
+  cookieHeader,
+}: {
+  locale: string;
+  cookieHeader: string;
+}): Promise<React.ReactElement> {
+  let training: EmployeeTrainingResponse | null = null;
+  try {
+    training = await fetchMyTraining(cookieHeader);
+  } catch (err) {
+    if (
+      err instanceof ApiException &&
+      (err.status === 401 || err.code === "SESSION_INVALID")
+    ) {
+      redirect(`/${locale}/login`);
+    }
+    console.error("Could not load supervisor training assignments:", err);
+  }
+
+  const { pending, completed } = mapEmployeeTrainingAssignments(
+    training?.assignments ?? [],
+    locale,
+  );
+
+  return (
+    <EmployeeTrainingView
+      pendingItems={pending}
+      completedItems={completed}
+      locale={locale}
+      basePath={`/${locale}/admin/my-training`}
+    />
+  );
+}
