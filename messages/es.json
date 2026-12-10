@@ -145,6 +145,7 @@
         "email": "Notificaciones por correo",
         "categories": "Categorías",
         "courses": "Cursos (creados, asignados, actualizados, por vencer, vencidos)",
+        "coursesEmployee": "Cursos (asignados, actualizados, por vencer, vencidos)",
         "procedures": "Procedimientos (publicados y actualizados)",
         "team": "Actualizaciones del equipo",
         "promos": "Anuncios y promociones"

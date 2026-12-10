@@ -4,6 +4,8 @@ import { useState, useRef, useEffect } from "react";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMe } from "@/services/auth/hooks";
+import { isSupervisor } from "@/lib/rbac";
 import {
   fetchNotifications,
   markNotificationRead,
@@ -86,6 +88,7 @@ export function NotificationBell({
   const dropdownRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const pathname = usePathname();
+  const { employee: me } = useMe();
   const isCompleteProfile = Boolean(pathname?.includes("/complete-profile"));
   const params = useParams<{ locale?: string }>();
   const locale = localeProp || params?.locale || "en";
@@ -145,7 +148,17 @@ export function NotificationBell({
       markReadMutation.mutate(item.id);
     }
     setOpen(false);
-    const target = resolveNotificationHref(item.actionUrl, locale);
+    let target = resolveNotificationHref(item.actionUrl, locale);
+    if (
+      target &&
+      pathname.includes("/admin") &&
+      target.startsWith(`/${locale}/employee/training/`)
+    ) {
+      const adminBase = isSupervisor(me?.role)
+        ? `/${locale}/admin/my-training/`
+        : `/${locale}/admin/training/`;
+      target = target.replace(`/${locale}/employee/training/`, adminBase);
+    }
     if (target) router.push(target);
   }
 

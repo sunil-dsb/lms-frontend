@@ -11,7 +11,7 @@ import {
   CourseEditor,
   type EditorChapter,
 } from "../../components/course-editor";
-import { EditProcedureSkeleton } from "@/components/admin/edit-procedure-skeleton";
+import EditCourseLoading from "./loading";
 import type { Procedure } from "@/lib/types";
 
 export function EditCourseLoader({
@@ -93,7 +93,7 @@ export function EditCourseLoader({
   }, [course, locale]);
 
   if (isLoading) {
-    return <EditProcedureSkeleton />;
+    return <EditCourseLoading />;
   }
 
   if (isError || !procedure) {
