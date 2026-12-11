@@ -97,6 +97,7 @@ export function ProcedureEditorView({
     setBatch,
     iconImageUrl,
     setIconImageUrl,
+    isGeneralCategory,
     savedQuiz,
     quiz,
     setQuiz,
@@ -500,34 +501,42 @@ export function ProcedureEditorView({
                         })}
                   </StatusPill>
                 </div>
-                <p className="mt-2 text-xs leading-meta text-[var(--color-ink-3)]">
-                  {t("stationsHintStationSpecific")}
-                </p>
-                {stationsError ? (
-                  <p
-                    role="alert"
-                    className="mt-3 rounded-[var(--radius-md)] bg-[var(--color-bad-tint)] px-3 py-2 text-xs font-semibold text-[var(--color-bad)]"
-                  >
-                    {t("stationsRequired")}
+                {isGeneralCategory ? (
+                  <p className="mt-2 text-xs leading-meta text-[var(--color-ink-3)]">
+                    {t("stationsHintGeneral")}
                   </p>
-                ) : null}
-                <div className="mt-3">
-                  <MultiSelectChips
-                    id="who-stations"
-                    label={t("stationsAddTitle")}
-                    value={audience.stationIds}
-                    onChange={(v) => {
-                      if (v.length > 0) setStationsError(false);
-                      edit(setAudience)({ ...audience, stationIds: v });
-                    }}
-                    options={stations.map((s) => ({
-                      value: s.id,
-                      label: s.name,
-                    }))}
-                    addLabel={t("whoAdd")}
-                    emptyText={t("stationsEmpty")}
-                  />
-                </div>
+                ) : (
+                  <>
+                    <p className="mt-2 text-xs leading-meta text-[var(--color-ink-3)]">
+                      {t("stationsHintStationSpecific")}
+                    </p>
+                    {stationsError ? (
+                      <p
+                        role="alert"
+                        className="mt-3 rounded-[var(--radius-md)] bg-[var(--color-bad-tint)] px-3 py-2 text-xs font-semibold text-[var(--color-bad)]"
+                      >
+                        {t("stationsRequired")}
+                      </p>
+                    ) : null}
+                    <div className="mt-3">
+                      <MultiSelectChips
+                        id="who-stations"
+                        label={t("stationsAddTitle")}
+                        value={audience.stationIds}
+                        onChange={(v) => {
+                          if (v.length > 0) setStationsError(false);
+                          edit(setAudience)({ ...audience, stationIds: v });
+                        }}
+                        options={stations.map((s) => ({
+                          value: s.id,
+                          label: s.name,
+                        }))}
+                        addLabel={t("whoAdd")}
+                        emptyText={t("stationsEmpty")}
+                      />
+                    </div>
+                  </>
+                )}
 
                 <div className="mt-5 border-t border-[var(--color-line)] pt-4">
                   <label className="flex items-start gap-3 cursor-pointer">
