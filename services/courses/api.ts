@@ -253,6 +253,8 @@ export async function assignCourseApi(
   locationIds?: string[],
   jobIds?: string[],
   dueDays?: number,
+  alsoAssignFutureHires = false,
+  futureScope?: "everyone" | "supervisors_only" | "role_station",
 ): Promise<{ courseId: string; assignedCount: number; assignUsers: string[] }> {
   const payload: {
     employeeIds: string[];
@@ -263,10 +265,13 @@ export async function assignCourseApi(
     stationIds?: string[];
     locationIds?: string[];
     jobIds?: string[];
+    alsoAssignFutureHires: boolean;
+    futureScope?: "everyone" | "supervisors_only" | "role_station";
   } = {
     employeeIds,
     mode,
     isRequired,
+    alsoAssignFutureHires,
   };
   if (dueDate) {
     payload.dueDate = dueDate;
@@ -281,6 +286,7 @@ export async function assignCourseApi(
   if (jobIds) {
     payload.jobIds = jobIds;
   }
+  if (futureScope) payload.futureScope = futureScope;
 
   const { data } = await http.post<{
     success: boolean;
