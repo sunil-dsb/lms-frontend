@@ -13,13 +13,18 @@ export function ProcedureExplorerFilters({
   selectedSubcategoryId,
   onSubcategoryChange,
   subcategoryOptions,
+  showSubcategoryFilter = true,
   stationOptions,
   stationFilter,
   onStationChange,
+  showStationFilter = true,
   statusFilter,
   onStatusChange,
   statusOptions,
   showStatusFilter = true,
+  showEmployeeFilters = false,
+  employeeScope = "all",
+  onEmployeeScopeChange,
   searchQuery,
   onSearchChange,
   hasActiveFilters,
@@ -35,13 +40,18 @@ export function ProcedureExplorerFilters({
   selectedSubcategoryId: string;
   onSubcategoryChange: (value: string) => void;
   subcategoryOptions: Array<{ value: string; label: string }>;
+  showSubcategoryFilter?: boolean;
   stationOptions: Array<{ value: string; label: string }>;
   stationFilter: string;
   onStationChange: (value: string) => void;
+  showStationFilter?: boolean;
   statusFilter: string;
   onStatusChange: (value: string) => void;
   statusOptions: Array<{ value: string; label: string }>;
   showStatusFilter?: boolean;
+  showEmployeeFilters?: boolean;
+  employeeScope?: "all" | "assigned" | "promos";
+  onEmployeeScopeChange?: (value: "all" | "assigned" | "promos") => void;
   searchQuery: string;
   onSearchChange: (value: string) => void;
   hasActiveFilters: boolean;
@@ -51,6 +61,28 @@ export function ProcedureExplorerFilters({
 }) {
   return (
     <>
+      {showEmployeeFilters ? (
+        <div className="mb-3">
+          <FilterChips
+            label={isEs ? "Vista" : "View"}
+            value={employeeScope}
+            onChange={(value) =>
+              onEmployeeScopeChange?.(value as "all" | "assigned" | "promos")
+            }
+            chips={[
+              { value: "all", label: isEs ? "Todos" : "All" },
+              {
+                value: "assigned",
+                label: isEs ? "Asignados a mí" : "Assigned to me",
+              },
+              {
+                value: "promos",
+                label: isEs ? "Platillos promocionales" : "Promo dishes",
+              },
+            ]}
+          />
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-center gap-3">
         <FilterChips
           label={isEs ? "Categoría" : "Category"}
@@ -74,16 +106,18 @@ export function ProcedureExplorerFilters({
             className="h-tap-admin text-sm"
           />
         </div>
-        <div className="w-full sm:w-field-md sm:shrink-0">
-          <CustomSelect
-            value={selectedSubcategoryId}
-            onChange={onSubcategoryChange}
-            options={subcategoryOptions}
-            size="sm"
-            className="h-tap-admin text-sm"
-          />
-        </div>
-        {stationOptions.length > 1 ? (
+        {showSubcategoryFilter ? (
+          <div className="w-full sm:w-field-md sm:shrink-0">
+            <CustomSelect
+              value={selectedSubcategoryId}
+              onChange={onSubcategoryChange}
+              options={subcategoryOptions}
+              size="sm"
+              className="h-tap-admin text-sm"
+            />
+          </div>
+        ) : null}
+        {showStationFilter && stationOptions.length > 1 ? (
           <div className="w-full sm:w-field-sm sm:shrink-0">
             <CustomSelect
               value={stationFilter}

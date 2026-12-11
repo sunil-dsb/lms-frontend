@@ -159,7 +159,9 @@ export function AdminCourseView({
 
         if (procId) {
           import("@/services/library/api")
-            .then(({ fetchProcedureById }) => fetchProcedureById(procId, true))
+            .then(({ fetchProcedureById }) =>
+              fetchProcedureById(procId, true, undefined, courseId),
+            )
             .then(async (proc) => {
               if (proc?.quizId) {
                 const { fetchQuizById } = await import("@/lib/api/library");
@@ -207,7 +209,9 @@ export function AdminCourseView({
         (fetchedProcedure.id !== procId && fetchedProcedure.slug !== procId))
     ) {
       import("@/services/library/api")
-        .then(({ fetchProcedureById }) => fetchProcedureById(procId, true))
+        .then(({ fetchProcedureById }) =>
+          fetchProcedureById(procId, true, undefined, courseId),
+        )
         .then((proc) => {
           if (proc) setFetchedProcedure(proc);
         })
