@@ -1,4 +1,5 @@
 import * as React from "react";
+import Link from "next/link";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import {
   ApiException,
@@ -49,11 +50,14 @@ import {
 import {
   LuBookOpen,
   // LuClock,
+  LuClipboardList,
   LuFileText,
   LuGraduationCap,
   LuPlus,
   LuUsers,
 } from "react-icons/lu";
+import { buttonClassName } from "@/components/ui/button";
+import { isSupervisorPortalLocked } from "@/lib/supervisor-portal";
 
 interface PageProps {
   params: Promise<{ locale: string }>;
@@ -75,6 +79,11 @@ export default async function AdminHomePage({
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("admin.home");
+  const dateLabel = new Intl.DateTimeFormat(locale, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(new Date());
 
   // Server components call the API client directly, so the browser's auth
   // cookie has to be forwarded explicitly (lib/http.ts's interceptor only
@@ -83,6 +92,7 @@ export default async function AdminHomePage({
 
   let meId: string | null = null;
   let meRole: string | null = null;
+  let lockedSupervisorName: string | null = null;
   let employees: AdminEmployee[] = [];
   let procedures: Procedure[] = [];
   let roles: Role[] = [];
@@ -100,38 +110,56 @@ export default async function AdminHomePage({
     ]);
     meId = me.employee.id;
     meRole = me.employee.role;
-    const location =
-      locations.find((l) => l.id === me.employee.locationId) ?? locations[0];
-    const locationId = location?.id ?? me.employee.locationId;
-    [
-      { employees },
-      { procedures },
-      { roles },
-      { stations },
-      trainingProgress,
-      recentCourses,
-    ] = await Promise.all([
-      fetchAllVisibleEmployees(cookieHeader)
-        .then((visibleEmployees) => ({
-          employees: visibleEmployees,
-        }))
-        .catch(() => ({ employees: [] })),
-      listProcedures({}, cookieHeader).catch(() => ({ procedures: [] })),
-      listRoles(cookieHeader).catch(() => ({ roles: [] })),
-      listStations(locationId, cookieHeader).catch(() => ({ stations: [] })),
-      // The training card + stat share the admin/progress payload (with a
-      // local catch so a backend blip empties the card instead of 500ing).
-      fetchTrainingProgress(cookieHeader, { includeAssignments: true })
-        .then((r) => r.data)
-        .catch(() => null),
-      // Recently updated courses: only the first page matters here.
-      fetchCourses({ limit: 8, status: "published" }, cookieHeader).catch(
-        () => null,
-      ),
-    ]);
+
+    // Locked supervisors get a personal-training home. Skip the
+    // team/progress/procedure calls below so the page does not leak team data
+    // or issue gated API requests.
+    if (isSupervisorPortalLocked(me.employee)) {
+      lockedSupervisorName = me.employee.name;
+    } else {
+      const location =
+        locations.find((l) => l.id === me.employee.locationId) ?? locations[0];
+      const locationId = location?.id ?? me.employee.locationId;
+      [
+        { employees },
+        { procedures },
+        { roles },
+        { stations },
+        trainingProgress,
+        recentCourses,
+      ] = await Promise.all([
+        fetchAllVisibleEmployees(cookieHeader)
+          .then((visibleEmployees) => ({
+            employees: visibleEmployees,
+          }))
+          .catch(() => ({ employees: [] })),
+        listProcedures({}, cookieHeader).catch(() => ({ procedures: [] })),
+        listRoles(cookieHeader).catch(() => ({ roles: [] })),
+        listStations(locationId, cookieHeader).catch(() => ({ stations: [] })),
+        // The training card + stat share the admin/progress payload (with a
+        // local catch so a backend blip empties the card instead of 500ing).
+        fetchTrainingProgress(cookieHeader, { includeAssignments: true })
+          .then((r) => r.data)
+          .catch(() => null),
+        // Recently updated courses: only the first page matters here.
+        fetchCourses({ limit: 8, status: "published" }, cookieHeader).catch(
+          () => null,
+        ),
+      ]);
+    }
   } catch (err) {
     if (err instanceof ApiException) return <HomeError message={err.message} />;
     throw err;
+  }
+
+  if (lockedSupervisorName !== null) {
+    return (
+      <SupervisorLockedHome
+        locale={locale}
+        dateLabel={dateLabel}
+        name={lockedSupervisorName}
+      />
+    );
   }
 
   const now = Date.now();
@@ -257,11 +285,6 @@ export default async function AdminHomePage({
   const attentionTotal = cappedGroups.reduce((n, g) => n + g.items.length, 0);
 
   const total = training.overdueCount + attentionTotal;
-  const dateLabel = new Intl.DateTimeFormat(locale, {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  }).format(now);
 
   const groupCopy: Record<AttentionGroup["kind"], GroupCopy> = {
     invite: {
@@ -472,6 +495,79 @@ export default async function AdminHomePage({
         seeAllHref={`/${locale}/admin/library`}
         cards={recentCards}
       />
+    </div>
+  );
+}
+
+function SupervisorLockedHome({
+  locale,
+  dateLabel,
+  name,
+}: {
+  locale: string;
+  dateLabel: string;
+  name: string;
+}): React.ReactElement {
+  const isEs = locale === "es";
+  const firstName = name.split(" ").filter(Boolean)[0] ?? name;
+
+  return (
+    <div className="mx-auto max-w-page space-y-8 pb-12">
+      <HomeHeader
+        place={dateLabel}
+        headline={
+          isEs
+            ? `${firstName}, completa tu formación para desbloquear tu equipo.`
+            : `${firstName}, finish your training to unlock your team.`
+        }
+        actions={[
+          {
+            href: `/${locale}/admin/my-training`,
+            label: isEs ? "Ir a Mi formación" : "Go to My Training",
+            icon: LuGraduationCap,
+            primary: true,
+          },
+          {
+            href: `/${locale}/admin/library`,
+            label: isEs ? "Ver procedimientos" : "View procedures",
+            icon: LuClipboardList,
+          },
+        ]}
+      />
+
+      <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
+        <div className="flex items-start gap-4">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-tint text-brand-700">
+            <LuGraduationCap aria-hidden="true" className="text-xl" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-ink">
+              {isEs
+                ? "Tu portal de supervisor está bloqueado"
+                : "Your supervisor portal is locked"}
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm text-ink-2">
+              {isEs
+                ? "Completa todos los cursos asignados en Mi formación. Cuando termines el último, se desbloquearán Cursos, Mi equipo y Progreso del equipo."
+                : "Complete every course assigned to you in My Training. When the last one is finished, Courses, My Team and Team Progress unlock automatically."}
+            </p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Link
+                href={`/${locale}/admin/my-training`}
+                className={buttonClassName({ variant: "primary" })}
+              >
+                {isEs ? "Abrir Mi formación" : "Open My Training"}
+              </Link>
+              <Link
+                href={`/${locale}/admin/library`}
+                className={buttonClassName({ variant: "secondary" })}
+              >
+                {isEs ? "Ver procedimientos" : "View procedures"}
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

@@ -33,6 +33,11 @@ export type NavItem = {
    * the API's `requireRoles(['super_admin'])`.
    */
   roles?: readonly SystemRole[];
+  /**
+   * For supervisors only: hidden until `supervisorPortalUnlocked` is true.
+   * Courses, My Team and Team Progress live behind this gate.
+   */
+  requiresUnlock?: boolean;
 };
 
 export type NavGroup = {
@@ -55,7 +60,12 @@ export const SUPERVISOR_NAV_GROUPS: NavGroup[] = [
     headingKey: "groupLibrary",
     items: [
       { href: "/library", icon: LuClipboardList, labelKey: "navProcedures" },
-      { href: "/training", icon: LuGraduationCap, labelKey: "navCourses" },
+      {
+        href: "/training",
+        icon: LuGraduationCap,
+        labelKey: "navCourses",
+        requiresUnlock: true,
+      },
     ],
   },
   {
@@ -71,11 +81,17 @@ export const SUPERVISOR_NAV_GROUPS: NavGroup[] = [
   {
     headingKey: "groupTeam",
     items: [
-      { href: "/employees", icon: LuUsers, labelKey: "navEmployees" },
+      {
+        href: "/employees",
+        icon: LuUsers,
+        labelKey: "navEmployees",
+        requiresUnlock: true,
+      },
       {
         href: "/training/progress",
         icon: LuChartColumn,
         labelKey: "navTeamProgress",
+        requiresUnlock: true,
       },
     ],
   },

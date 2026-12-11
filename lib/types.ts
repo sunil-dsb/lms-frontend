@@ -54,6 +54,12 @@ export interface Employee {
   /** Denormalised names from GET /api/auth/me — prefer these over extra lookups. */
   stations?: Array<{ id: string; name: string }>;
   jobs?: Array<{ id: string; name: string }>;
+  /**
+   * Supervisors start locked and unlock team/course-assignment access after
+   * completing their assigned training. Managers/admins are always treated
+   * as unlocked. Omitted in older payloads → treated as locked.
+   */
+  supervisorPortalUnlocked?: boolean;
 }
 export interface Role {
   id: string;

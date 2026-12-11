@@ -1,5 +1,8 @@
 import * as React from "react";
+import { redirect } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
+import { fetchMe } from "@/lib/api";
+import { isSupervisor } from "@/lib/rbac";
 import { fetchTrainingProgress } from "@/lib/api/training-progress";
 import { serverCookieHeader } from "@/lib/server-cookies";
 import { ProgressOverview } from "./components/progress-overview";
@@ -32,7 +35,24 @@ export default async function AdminTrainingProgressPage({
   // Backend-backed: `fetchTrainingProgress` answers the shape of
   // GET /courses/admin/progress. The cookie header forwards the browser session
   // so the server-side call is authenticated.
-  const { data } = await fetchTrainingProgress(await serverCookieHeader(), {
+  const cookieHeader = await serverCookieHeader();
+  try {
+    const { employee: me } = await fetchMe(cookieHeader);
+    if (isSupervisor(me.role) && !me.supervisorPortalUnlocked) {
+      redirect(`/${locale}/admin/my-training`);
+    }
+  } catch (err) {
+    if (
+      err &&
+      typeof err === "object" &&
+      "digest" in err &&
+      String((err as { digest?: string }).digest).startsWith("NEXT_REDIRECT")
+    ) {
+      throw err;
+    }
+  }
+
+  const { data } = await fetchTrainingProgress(cookieHeader, {
     groupBy,
     status: status === "all" ? undefined : (status as any),
     page: 1,

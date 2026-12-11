@@ -88,7 +88,12 @@ export default async function AdminLayout({
   return (
     <AdminShell
       locale={locale}
-      employee={{ id: employee.id, name: employee.name, role: employee.role }}
+      employee={{
+        id: employee.id,
+        name: employee.name,
+        role: employee.role,
+        supervisorPortalUnlocked: employee.supervisorPortalUnlocked,
+      }}
       workspace={workspace}
       signOutAction={signOut}
     >
