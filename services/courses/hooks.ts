@@ -31,29 +31,30 @@ export function useMyTraining(employeeId?: string | null) {
   });
 }
 
-export function useCourses(options: CoursesFilterOptions = {}) {
+export function useCourses(options: CoursesFilterOptions = {}, enabled = true) {
   return useQuery({
     queryKey: [...COURSES_QUERY_KEY, options],
     queryFn: () => fetchCourses(options),
+    enabled,
   });
 }
 
-export function useCourse(id: string) {
+export function useCourse(id: string, enabled = true) {
   return useQuery({
     queryKey: [...COURSES_QUERY_KEY, id],
     queryFn: () => fetchCourseById(id),
-    enabled: Boolean(id),
+    enabled: Boolean(id) && enabled,
   });
 }
 
 export const COURSE_VERSIONS_QUERY_KEY = ["course_versions"] as const;
 
-export function useCourseVersions(courseId?: string) {
+export function useCourseVersions(courseId?: string, enabled = true) {
   return useQuery({
     queryKey: [...COURSE_VERSIONS_QUERY_KEY, courseId],
     queryFn: () =>
       courseId ? fetchCourseVersions(courseId) : Promise.resolve([]),
-    enabled: Boolean(courseId),
+    enabled: Boolean(courseId) && enabled,
     staleTime: 60 * 1000,
   });
 }

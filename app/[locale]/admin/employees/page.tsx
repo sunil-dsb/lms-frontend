@@ -1,10 +1,11 @@
 import * as React from "react";
 import Link from "next/link";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Button } from "@/components/ui/button";
 import { fetchMe } from "@/lib/api";
-import { canInviteEmployees } from "@/lib/rbac";
+import { canInviteEmployees, isSupervisor } from "@/lib/rbac";
 import { EmployeesClientTable } from "./employees-client-table";
 import type { EmployeeStatus } from "@/lib/types";
 import { PageHeader } from "@/components/admin/page-header";
@@ -91,8 +92,12 @@ export default async function AdminEmployeesPage({
     .join("; ");
 
   let canInvite = false;
+  let isLocked = false;
   try {
     const { employee: me } = await fetchMe(cookieHeader);
+    if (isSupervisor(me.role) && !me.supervisorPortalUnlocked) {
+      isLocked = true;
+    }
     canInvite = canInviteEmployees(me.role);
   } catch {
     // fallback
@@ -124,6 +129,7 @@ export default async function AdminEmployeesPage({
         initialOverdueTraining={overdueTraining}
         locale={locale}
         labels={labels}
+        isLocked={isLocked}
       />
     </div>
   );

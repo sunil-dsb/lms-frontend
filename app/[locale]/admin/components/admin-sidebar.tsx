@@ -33,6 +33,11 @@ export type NavItem = {
    * the API's `requireRoles(['super_admin'])`.
    */
   roles?: readonly SystemRole[];
+  /**
+   * For supervisors only: hidden until `supervisorPortalUnlocked` is true.
+   * Courses, My Team and Team Progress live behind this gate.
+   */
+  requiresUnlock?: boolean;
 };
 
 export type NavGroup = {
@@ -40,10 +45,57 @@ export type NavGroup = {
     | "groupWorkspace"
     | "groupLibrary"
     | "groupTraining"
+    | "groupTeam"
     | "groupPeople"
     | "groupSettings";
   items: NavItem[];
 };
+
+export const SUPERVISOR_NAV_GROUPS: NavGroup[] = [
+  {
+    headingKey: "groupWorkspace",
+    items: [{ href: "", icon: LuHouse, labelKey: "navHome" }],
+  },
+  {
+    headingKey: "groupLibrary",
+    items: [
+      { href: "/library", icon: LuClipboardList, labelKey: "navProcedures" },
+      {
+        href: "/training",
+        icon: LuGraduationCap,
+        labelKey: "navCourses",
+        requiresUnlock: true,
+      },
+    ],
+  },
+  {
+    headingKey: "groupTraining",
+    items: [
+      {
+        href: "/my-training",
+        icon: LuGraduationCap,
+        labelKey: "navMyTraining",
+      },
+    ],
+  },
+  {
+    headingKey: "groupTeam",
+    items: [
+      {
+        href: "/employees",
+        icon: LuUsers,
+        labelKey: "navEmployees",
+        requiresUnlock: true,
+      },
+      {
+        href: "/training/progress",
+        icon: LuChartColumn,
+        labelKey: "navTeamProgress",
+        requiresUnlock: true,
+      },
+    ],
+  },
+];
 
 export const NAV_GROUPS: NavGroup[] = [
   {
@@ -112,7 +164,7 @@ export const NAV_GROUPS: NavGroup[] = [
 
 export interface SidebarProps {
   locale: string;
-  employee: Pick<Employee, "id" | "name" | "role">;
+  employee: Pick<Employee, "id" | "name" | "role" | "supervisorPortalUnlocked">;
   workspace: string;
   groups: NavGroup[];
   labelFor: (key: string) => string;
@@ -149,6 +201,8 @@ export function Sidebar({
 }: SidebarProps): React.ReactElement {
   const isEs = locale === "es";
   const systemRole = normalizeRole(employee.role);
+  const supervisorLocked =
+    systemRole === "supervisor" && employee.supervisorPortalUnlocked !== true;
 
   const roleName = React.useMemo(() => {
     return formatSystemRole(employee.role, isEs);
@@ -233,18 +287,23 @@ export function Sidebar({
                 </p>
               )}
               <ul className="space-y-0.5">
-                {visibleItems.map((item) => (
-                  <li key={item.href || "home"}>
-                    <NavLink
-                      href={`/${locale}/admin${item.href}`}
-                      icon={item.icon}
-                      label={labelFor(item.labelKey)}
-                      active={isActive(item.href)}
-                      onClick={onNavigate}
-                      soon={item.soon ? soonLabel : undefined}
-                    />
-                  </li>
-                ))}
+                {visibleItems.map((item) => {
+                  const isLocked = supervisorLocked && item.requiresUnlock;
+                  return (
+                    <li key={item.href || "home"}>
+                      <NavLink
+                        href={`/${locale}/admin${item.href}`}
+                        icon={item.icon}
+                        label={labelFor(item.labelKey)}
+                        active={isActive(item.href)}
+                        onClick={onNavigate}
+                        soon={item.soon ? soonLabel : undefined}
+                        locked={isLocked}
+                        locale={locale}
+                      />
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           );
@@ -309,6 +368,8 @@ function NavLink({
   active,
   onClick,
   soon,
+  locked = false,
+  locale,
 }: {
   href: string;
   icon: IconType;
@@ -316,11 +377,25 @@ function NavLink({
   active: boolean;
   onClick: () => void;
   soon?: string;
+  locked?: boolean;
+  locale: string;
 }): React.ReactElement {
   return (
     <Link
       href={href}
       onClick={onClick}
+      title={
+        locked
+          ? locale === "es"
+            ? "Completa tu formación para desbloquear"
+            : "Complete your training to unlock"
+          : undefined
+      }
+      aria-label={
+        locked
+          ? `${label} — ${locale === "es" ? "bloqueado hasta completar la formación" : "locked until training is complete"}`
+          : label
+      }
       aria-current={active ? "page" : undefined}
       className={cn(
         "group flex min-h-10 items-center gap-3 rounded-md px-3 py-2",
@@ -337,7 +412,9 @@ function NavLink({
         icon={icon}
         className={cn("text-md", active ? "text-white" : "text-sidebar-ink")}
       />
-      <span className="flex-1 truncate">{label}</span>
+      <span className={cn("flex-1 truncate", locked && "opacity-70")}>
+        {label}
+      </span>
       {soon ? (
         <span className="rounded-sm bg-white/10 px-2 py-0.5 text-xs font-semibold text-sidebar-ink">
           {soon}

@@ -1,4 +1,5 @@
 import * as React from "react";
+import Link from "next/link";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import {
   ApiException,
@@ -49,11 +50,45 @@ import {
 import {
   LuBookOpen,
   // LuClock,
+  LuClipboardList,
   LuFileText,
   LuGraduationCap,
   LuPlus,
   LuUsers,
 } from "react-icons/lu";
+import { buttonClassName } from "@/components/ui/button";
+import { isSupervisorPortalLocked } from "@/lib/supervisor-portal";
+
+function Stat({
+  label,
+  value,
+  icon,
+  note,
+  href,
+}: {
+  label: string;
+  value: string;
+  icon: React.ReactNode;
+  note: string;
+  href: string;
+  tone?: string;
+}): React.ReactElement {
+  return (
+    <Link
+      href={href}
+      className="rounded-[var(--radius-lg)] border border-[var(--color-line-2)] bg-[var(--color-surface)] p-5 shadow-e1 block"
+    >
+      <div className="flex items-center justify-between text-[var(--color-ink-2)] text-sm">
+        <span>{label}</span>
+        {icon}
+      </div>
+      <div className="mt-2 text-2xl font-bold text-[var(--color-ink)]">
+        {value}
+      </div>
+      <div className="mt-1 text-xs text-[var(--color-ink-3)]">{note}</div>
+    </Link>
+  );
+}
 
 interface PageProps {
   params: Promise<{ locale: string }>;
@@ -75,6 +110,11 @@ export default async function AdminHomePage({
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("admin.home");
+  const dateLabel = new Intl.DateTimeFormat(locale, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(new Date());
 
   // Server components call the API client directly, so the browser's auth
   // cookie has to be forwarded explicitly (lib/http.ts's interceptor only
@@ -83,6 +123,7 @@ export default async function AdminHomePage({
 
   let meId: string | null = null;
   let meRole: string | null = null;
+  let lockedSupervisorName: string | null = null;
   let employees: AdminEmployee[] = [];
   let procedures: Procedure[] = [];
   let roles: Role[] = [];
@@ -91,51 +132,64 @@ export default async function AdminHomePage({
   let recentCourses: Awaited<ReturnType<typeof fetchCourses>> | null = null;
 
   try {
-    // Auth + workspace resolve together: listLocations does not depend on
-    // the /auth/me result (the match is local below), so running them in
-    // parallel saves one full backend round-trip before first paint.
-    const [me, { locations }] = await Promise.all([
-      fetchMe(cookieHeader),
-      listLocations(cookieHeader),
-    ]);
+    const me = await fetchMe(cookieHeader);
     meId = me.employee.id;
     meRole = me.employee.role;
-    const location =
-      locations.find((l) => l.id === me.employee.locationId) ?? locations[0];
-    const locationId = location?.id ?? me.employee.locationId;
-    [
-      { employees },
-      { procedures },
-      { roles },
-      { stations },
-      trainingProgress,
-      recentCourses,
-    ] = await Promise.all([
-      fetchAllVisibleEmployees(cookieHeader)
-        .then((visibleEmployees) => ({
-          employees: visibleEmployees,
-        }))
-        .catch(() => ({ employees: [] })),
-      listProcedures({}, cookieHeader).catch(() => ({ procedures: [] })),
-      listRoles(cookieHeader).catch(() => ({ roles: [] })),
-      listStations(locationId, cookieHeader).catch(() => ({ stations: [] })),
-      // The training card + stat share the admin/progress payload (with a
-      // local catch so a backend blip empties the card instead of 500ing).
-      fetchTrainingProgress(cookieHeader, { includeAssignments: true })
-        .then((r) => r.data)
-        .catch(() => null),
-      // Recently updated courses: only the first page matters here.
-      fetchCourses({ limit: 8, status: "published" }, cookieHeader).catch(
-        () => null,
-      ),
-    ]);
+
+    // Locked supervisors get a personal-training home. Skip the
+    // team/progress/procedure calls below so the page does not leak team data
+    // or issue gated API requests.
+    if (isSupervisorPortalLocked(me.employee)) {
+      lockedSupervisorName = me.employee.name;
+    } else {
+      const { locations } = await listLocations(cookieHeader);
+      const location =
+        locations.find((l) => l.id === me.employee.locationId) ?? locations[0];
+      const locationId = location?.id ?? me.employee.locationId;
+      [
+        { employees },
+        { procedures },
+        { roles },
+        { stations },
+        trainingProgress,
+        recentCourses,
+      ] = await Promise.all([
+        fetchAllVisibleEmployees(cookieHeader)
+          .then((visibleEmployees) => ({
+            employees: visibleEmployees,
+          }))
+          .catch(() => ({ employees: [] })),
+        listProcedures({}, cookieHeader).catch(() => ({ procedures: [] })),
+        listRoles(cookieHeader).catch(() => ({ roles: [] })),
+        listStations(locationId, cookieHeader).catch(() => ({ stations: [] })),
+        // The training card + stat share the admin/progress payload (with a
+        // local catch so a backend blip empties the card instead of 500ing).
+        fetchTrainingProgress(cookieHeader, { includeAssignments: true })
+          .then((r) => r.data)
+          .catch(() => null),
+        // Recently updated courses: only the first page matters here.
+        fetchCourses({ limit: 8, status: "published" }, cookieHeader).catch(
+          () => null,
+        ),
+      ]);
+    }
   } catch (err) {
     if (err instanceof ApiException) return <HomeError message={err.message} />;
     throw err;
   }
 
+  if (lockedSupervisorName !== null) {
+    return (
+      <SupervisorLockedHome
+        locale={locale}
+        dateLabel={dateLabel}
+        name={lockedSupervisorName}
+      />
+    );
+  }
+
   const now = Date.now();
-  const resume = resumeDraft(procedures, meId);
+  const resume = resumeDraft(procedures, meId ?? null);
 
   const groups = buildAttention({
     locale,
@@ -257,11 +311,6 @@ export default async function AdminHomePage({
   const attentionTotal = cappedGroups.reduce((n, g) => n + g.items.length, 0);
 
   const total = training.overdueCount + attentionTotal;
-  const dateLabel = new Intl.DateTimeFormat(locale, {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  }).format(now);
 
   const groupCopy: Record<AttentionGroup["kind"], GroupCopy> = {
     invite: {
@@ -476,6 +525,149 @@ export default async function AdminHomePage({
   );
 }
 
+function SupervisorLockedHome({
+  locale,
+  dateLabel,
+  name,
+}: {
+  locale: string;
+  dateLabel: string;
+  name: string;
+}): React.ReactElement {
+  const isEs = locale === "es";
+  const firstName = name.split(" ").filter(Boolean)[0] ?? name;
+  const trainingCopy = {
+    complete: isEs ? "Completado" : "Complete",
+    legendComplete: isEs ? "Completados" : "Complete",
+    legendOpen: isEs ? "En progreso" : "In progress",
+    legendOverdue: isEs ? "Atrasados" : "Overdue",
+    aria: isEs
+      ? "Formaci\u00f3n de demostraci\u00f3n"
+      : "Demo team training completion",
+  };
+  const teamCopy = {
+    summary: isEs ? "5 personas" : "5 people",
+    invited: isEs ? "1 invitado" : "1 invited",
+    allJoined: isEs ? "Todos unidos" : "All joined",
+    barAria: isEs ? "El equipo se ha unido" : "Team joined",
+  };
+  const libraryCopy = {
+    summary: isEs ? "Estado de la biblioteca" : "Library health",
+    legendBilingual: isEs ? "En ambos idiomas" : "In both languages",
+    legendMissing: isEs ? "Falta espa\u00f1ol" : "Missing Spanish",
+    legendDraft: isEs ? "Borrador" : "Draft",
+    barAria: isEs ? "Estado de demostraci\u00f3n" : "Demo library health",
+  };
+
+  return (
+    <div className="mx-auto max-w-page space-y-8 pb-12">
+      <HomeHeader
+        place={dateLabel}
+        headline={
+          isEs
+            ? `${firstName}, completa tu formaci\u00f3n para desbloquear tu equipo.`
+            : `${firstName}, finish your training to unlock your team.`
+        }
+        actions={[
+          {
+            href: `/${locale}/admin/my-training`,
+            label: isEs ? "Ir a Mi formaci\u00f3n" : "Go to My Training",
+            icon: LuGraduationCap,
+            primary: true,
+          },
+          {
+            href: `/${locale}/admin/library`,
+            label: isEs ? "Ver procedimientos" : "View procedures",
+            icon: LuClipboardList,
+          },
+        ]}
+      />
+
+      <div
+        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        style={{
+          filter: "blur(4px)",
+          pointerEvents: "none",
+          userSelect: "none",
+        }}
+      >
+        <TrainingCompletionCard
+          href={`/${locale}/admin/training/progress`}
+          icon={LuGraduationCap}
+          label={isEs ? "Formaci\u00f3n del equipo" : "Team training"}
+          done={6}
+          open={3}
+          overdue={2}
+          copy={trainingCopy}
+        />
+        <TeamCard
+          href={`/${locale}/admin/employees`}
+          icon={LuUsers}
+          label={isEs ? "Equipo" : "Team"}
+          total={5}
+          joined={4}
+          invited={1}
+          people={[
+            { key: "demo-1", name: "Jordan Lee", avatar: avatarFor("demo-1") },
+            { key: "demo-2", name: "Maya Patel", avatar: avatarFor("demo-2") },
+            { key: "demo-3", name: "Alex Rivera", avatar: avatarFor("demo-3") },
+            { key: "demo-4", name: "Sam Chen", avatar: avatarFor("demo-4") },
+          ]}
+          copy={teamCopy}
+        />
+        <LibraryHealthCard
+          href={`/${locale}/admin/library`}
+          icon={LuBookOpen}
+          label={isEs ? "Estado de la biblioteca" : "Library health"}
+          bilingual={8}
+          missingSpanish={2}
+          drafts={1}
+          copy={libraryCopy}
+        />
+      </div>
+      <TeamTraining
+        summary={{
+          total: 1,
+          complete: 0,
+          overdueCount: 0,
+          overdue: [],
+          dueThisWeek: [
+            {
+              key: "demo-1",
+              name: "Jordan Lee",
+              initials: "JL",
+              courses: [
+                isEs ? "Curso de seguridad alimentaria" : "Food safety course",
+              ],
+              dueAt: new Date(Date.now() + 3 * 86_400_000).toISOString(),
+              trainings: [],
+            },
+          ],
+        }}
+        heading={isEs ? "Capacitación del equipo" : "Team training"}
+        progress={
+          isEs ? "0 de 1 capacitaciones completadas" : "0 of 1 trainings done"
+        }
+        seeAll={{
+          href: `/${locale}/admin/training/progress`,
+          label: isEs ? "Toda la capacitación" : "All training",
+        }}
+        locale={locale}
+        groups={{
+          overdue: isEs ? "Atrasado" : "Overdue",
+          dueThisWeek: isEs ? "Vence esta semana" : "Due this week",
+        }}
+        empty={{
+          title: "",
+          body: "",
+        }}
+        dueLabel={() => (isEs ? "Vence en 3 días" : "Due in 3 days")}
+        more={(n) => (isEs ? `${n} más` : `${n} more`)}
+        isBlurred={true}
+      />
+    </div>
+  );
+}
 /** One of the nine illustrated faces from the design canvas, picked from the
  *  employee's id so a person always gets the same one. */
 function avatarFor(id: string): string {

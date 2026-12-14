@@ -16,13 +16,16 @@ interface EmployeeTrainingViewProps {
   pendingItems: EmployeeTrainingItem[];
   completedItems: EmployeeTrainingItem[];
   locale: string;
+  basePath?: string;
 }
 
 export function EmployeeTrainingView({
   pendingItems,
   completedItems,
   locale,
+  basePath,
 }: EmployeeTrainingViewProps): React.ReactElement {
+  const resolvedBasePath = basePath ?? `/${locale}/employee/training`;
   const t = useTranslations("employee.training");
 
   // Gather required items across both pending and completed (or pending required)
@@ -131,7 +134,7 @@ export function EmployeeTrainingView({
                     {item.changeSummary || t("updateNoticeFallback")}
                   </p>
                   <Link
-                    href={`/${locale}/employee/training/${item.courseId}`}
+                    href={`${resolvedBasePath}/${item.courseId}`}
                     className="mt-3 inline-flex items-center gap-1 rounded-lg bg-[var(--color-brand-600)]/10 px-3 py-1 text-xs font-semibold text-[var(--color-brand-700)] transition-colors hover:bg-[var(--color-brand-600)]/20"
                   >
                     <LuEye className="size-3" aria-hidden="true" />
@@ -151,6 +154,7 @@ export function EmployeeTrainingView({
             {visibleItems.map((item) => (
               <TrainingCard
                 key={item.id}
+                basePath={resolvedBasePath}
                 item={{
                   ...item,
                   isUpdated: updatedCourseIds.has(item.courseId),

@@ -8,6 +8,7 @@ import {
 } from "@/services/courses/api";
 import { COURSES_ENDPOINTS } from "@/services/courses/endpoints";
 import { fetchEmployees } from "@/services/employees/api";
+import type { EmployeeFilterOptions } from "@/services/employees/types";
 import http from "../http";
 
 export const TRAINING_ENDPOINTS = {
@@ -28,6 +29,8 @@ export interface AssignCoursePayload {
   dueDays?: number;
   scope?: "everyone" | "station" | "people";
   isRequired?: boolean;
+  alsoAssignFutureHires?: boolean;
+  futureScope?: "everyone" | "supervisors_only" | "role_station";
   mode?: "add" | "replace";
 }
 
@@ -98,16 +101,39 @@ interface AssignableEmployeeItem extends AdminEmployee {
 /**
  * Fetch assignable employees for training from live database.
  */
-export async function fetchAssignableEmployees(): Promise<TrainingEmployeesResponse> {
+export async function fetchAssignableEmployees(
+  filters: EmployeeFilterOptions = {},
+): Promise<TrainingEmployeesResponse> {
   try {
-    const res = await fetchEmployees();
+    const pageSize = 100;
+    const firstPage = await fetchEmployees({
+      ...filters,
+      page: 1,
+      limit: pageSize,
+    });
+    const remainingPages = await Promise.all(
+      Array.from(
+        { length: Math.max(0, firstPage.meta.totalPages - 1) },
+        (_, index) =>
+          fetchEmployees({ ...filters, page: index + 2, limit: pageSize }),
+      ),
+    );
     // The backend accepts both `active` and `pending` employees in one
     // assign batch (only `deactivated` is rejected), so new hires who have
     // not activated their account yet get pre-assigned training and see it
     // the moment they log in.
-    const assignable = (res?.employees || []).filter(
-      (emp) => emp.status !== "deactivated",
-    );
+    //
+    // Managers are excluded on purpose: there is no training-assignment flow
+    // for them yet, so they must not show up in the Everyone / station /
+    // People pickers either.
+    const assignable = [firstPage, ...remainingPages]
+      .flatMap((res) => res?.employees || [])
+      .filter(
+        (emp) =>
+          emp.status !== "deactivated" &&
+          emp.role !== "manager" &&
+          emp.role !== "super_admin",
+      );
 
     const liveEmployees: MockEmployee[] = assignable.map((emp) => {
       const stationList: Array<{ id: string; name: string }> =
@@ -123,7 +149,12 @@ export async function fetchAssignableEmployees(): Promise<TrainingEmployeesRespo
       return {
         id: emp.id,
         name: emp.name,
-        role: emp.role === "manager" ? "manager" : "employee",
+        role:
+          emp.role === "supervisor"
+            ? "supervisor"
+            : emp.role === "manager" || emp.role === "super_admin"
+              ? "manager"
+              : "employee",
         status: (emp.status === "pending" ? "pending" : "active") as
           "active" | "pending",
         station: displayStation,
@@ -166,6 +197,8 @@ export async function assignCourse(
     payload.locationIds,
     payload.jobIds,
     payload.dueDays,
+    payload.alsoAssignFutureHires,
+    payload.futureScope,
   );
 
   return {

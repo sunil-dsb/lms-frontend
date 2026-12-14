@@ -78,6 +78,14 @@ interface LibraryProcedureExplorerProps {
   locale: string;
   isLoading?: boolean;
   canManage?: boolean;
+  /** Supervisor-facing filters: All / Assigned to me / Promo dishes. */
+  showEmployeeFilters?: boolean;
+  /** Employee-like category + search, plus the manager-only subcategory and
+   *  station filters (supervisors get these after their portal unlocks). */
+  showAdminFilters?: boolean;
+  /** Draft / archived statuses are manager-only; supervisors only ever see
+   *  published procedures. */
+  showStatusFilter?: boolean;
   /** Procedures query still resolving — the filter bar renders immediately
    *  with whatever catalog arrived, and only the list area shows a skeleton.
    *  The page no longer waits for every query before painting anything. */
@@ -105,6 +113,9 @@ export function LibraryProcedureExplorer({
   isLoading = false,
   proceduresLoading = false,
   canManage = true,
+  showEmployeeFilters = false,
+  showAdminFilters = canManage,
+  showStatusFilter = canManage,
 }: LibraryProcedureExplorerProps): React.ReactElement {
   if (isLoading) {
     return <LibraryExplorerSkeleton />;
@@ -208,6 +219,11 @@ export function LibraryProcedureExplorer({
   const [statusFilter, setStatusFilter] = React.useState<
     "all" | ProcedureStatus | "archived" | "promos"
   >(canManage ? "all" : "published");
+  // Employee-style view filter. Supervisors keep these chips while locked and
+  // keep them (plus the extra station/subcategory filters) after unlocking.
+  const [employeeScope, setEmployeeScope] = React.useState<
+    "all" | "assigned" | "promos"
+  >("all");
   // Station filter: narrows the list to procedures whose stationScope covers
   // the chosen station. `mode: 'all'` procedures are always kept because they
   // apply to every station; `mode: 'specific'` matches when stationIds contains
@@ -605,6 +621,12 @@ export function LibraryProcedureExplorer({
             return false;
         }
 
+        // Employee-style view scope (All / Assigned to me / Promo dishes).
+        if (employeeScope === "assigned" && p.isDirectlyAssigned !== true) {
+          return false;
+        }
+        if (employeeScope === "promos" && !p.isPromo) return false;
+
         // Promo selection returns every promo dish, regardless of procedure status.
         const isRowArchived = Boolean(
           p.isArchived || p.status === "archived" || isPromoExpired(p),
@@ -710,6 +732,7 @@ export function LibraryProcedureExplorer({
     allProcedures,
     selectedCategorySlug,
     selectedSubcategoryId,
+    employeeScope,
     statusFilter,
     stationFilter,
     searchQuery,
@@ -721,7 +744,8 @@ export function LibraryProcedureExplorer({
   const hasActiveFilters =
     selectedCategorySlug !== "all" ||
     selectedSubcategoryId !== "all" ||
-    (canManage && statusFilter !== "all") ||
+    (showStatusFilter && statusFilter !== "all") ||
+    (showEmployeeFilters && employeeScope !== "all") ||
     stationFilter !== "all" ||
     searchQuery.trim().length > 0;
 
@@ -729,6 +753,7 @@ export function LibraryProcedureExplorer({
     setSelectedCategorySlug("all");
     setSelectedSubcategoryId("all");
     setStatusFilter(canManage ? "all" : "published");
+    setEmployeeScope("all");
     setStationFilter("all");
     setSearchQuery("");
     setCurrentPage(1);
@@ -778,6 +803,7 @@ export function LibraryProcedureExplorer({
         selectedCategorySlug={selectedCategorySlug}
         onCategoryChange={(value) => {
           setSelectedCategorySlug(value);
+          setEmployeeScope("all");
           setCurrentPage(1);
         }}
         categoryCounts={categoryCounts}
@@ -788,12 +814,14 @@ export function LibraryProcedureExplorer({
           setCurrentPage(1);
         }}
         subcategoryOptions={subcategoryOptions}
+        showSubcategoryFilter={showAdminFilters}
         stationOptions={stationOptions}
         stationFilter={stationFilter}
         onStationChange={(value) => {
           setStationFilter(value);
           setCurrentPage(1);
         }}
+        showStationFilter={showAdminFilters}
         statusFilter={statusFilter}
         onStatusChange={(value) => {
           setStatusFilter(
@@ -802,7 +830,18 @@ export function LibraryProcedureExplorer({
           setCurrentPage(1);
         }}
         statusOptions={statusOptions}
-        showStatusFilter={canManage}
+        showStatusFilter={showStatusFilter}
+        showEmployeeFilters={showEmployeeFilters}
+        employeeScope={employeeScope}
+        onEmployeeScopeChange={(value) => {
+          setEmployeeScope(value);
+          if (value !== "all") {
+            setSelectedCategorySlug("all");
+            setSelectedSubcategoryId("all");
+            setStationFilter("all");
+          }
+          setCurrentPage(1);
+        }}
         searchQuery={searchQuery}
         onSearchChange={(value) => {
           setSearchQuery(value);

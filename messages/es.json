@@ -1973,6 +1973,12 @@
       }
     }
   },
+  "supervisorLock": {
+    "title": "Portal de supervisor bloqueado",
+    "description": "Completa todos los cursos asignados en Mi formación. Cuando termines el último, se desbloquearán Cursos, Mi equipo y Progreso del equipo.",
+    "ctaMyTraining": "Ir a Mi formación",
+    "ctaLibrary": "Ver procedimientos"
+  },
   "activate": {
     "title": "Establecer contraseña",
     "intro": "Bienvenido/a, {name}. Establece tu contraseña para configurar tu cuenta.",

@@ -285,20 +285,21 @@ export function ResetPasswordForm({
                   value={code[i] ?? ""}
                   onChange={(e) => onCodeBoxChange(i, e.target.value)}
                   onKeyDown={(e) => onCodeBoxKeyDown(i, e)}
-                  onPaste={
-                    i === 0
-                      ? (e) => {
-                          const pasted = e.clipboardData.getData("text");
-                          if (/\d{6}/.test(pasted)) {
-                            e.preventDefault();
-                            onCodeChange(pasted);
-                          }
-                        }
-                      : undefined
-                  }
+                  onPaste={(e) => {
+                    // Accept codes copied with tabs/spaces (e.g. from an email
+                    // table): strip everything non-numeric before checking.
+                    const pasted = e.clipboardData
+                      .getData("text")
+                      .replace(/\D/g, "")
+                      .slice(0, 6);
+                    if (pasted.length === 6) {
+                      e.preventDefault();
+                      onCodeChange(pasted);
+                    }
+                  }}
                   disabled={isPending}
                   aria-label={t("codeLabel")}
-                  className="h-12 w-full rounded-xl sm:rounded-2xl border-[var(--color-line-2)] bg-[var(--color-field)] text-center text-xl sm:text-2xl font-semibold tabular-nums focus:border-[var(--color-brand-600)] focus:ring-2 focus:ring-[var(--color-brand-600)]/30 transition-all p-0"
+                  className="h-12 w-full rounded-xl sm:rounded-2xl border-[var(--color-line-2)] bg-[var(--color-field)] text-center text-xl sm:text-2xl font-normal tabular-nums focus:border-[var(--color-brand-600)] focus:ring-2 focus:ring-[var(--color-brand-600)]/30 transition-all p-0"
                 />
               ))}
             </div>

@@ -41,7 +41,7 @@ export function CapsuleTabs({
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex select-none items-center self-start rounded-full border border-[var(--color-line-2)] bg-[var(--color-panel)]",
+        "inline-flex max-w-full overflow-x-auto no-scrollbar select-none items-center self-start rounded-full border border-[var(--color-line-2)] bg-[var(--color-panel)]",
         className,
       )}
       style={{ padding: "4px", gap: "4px" }}

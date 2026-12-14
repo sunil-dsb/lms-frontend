@@ -28,9 +28,13 @@ export default async function AdminLibraryPage({
     .join("; ");
 
   let canCreate = false;
+  let isSupervisor = false;
+  let supervisorPortalUnlocked = false;
   try {
     const { employee } = await fetchMe(cookieHeader);
     canCreate = canManageProcedures(employee.role);
+    isSupervisor = employee.role?.toLowerCase() === "supervisor";
+    supervisorPortalUnlocked = employee.supervisorPortalUnlocked === true;
   } catch {
     // fallback
   }
@@ -51,7 +55,12 @@ export default async function AdminLibraryPage({
           ) : null
         }
       />
-      <LibraryExplorerClient locale={locale} canManage={canCreate} />
+      <LibraryExplorerClient
+        locale={locale}
+        canManage={canCreate}
+        isSupervisor={isSupervisor}
+        supervisorPortalUnlocked={supervisorPortalUnlocked}
+      />
     </div>
   );
 }

@@ -8,7 +8,7 @@ import {
   useAllSubcategories,
 } from "@/services/categories/hooks";
 import { useStations } from "@/services/stations/hooks";
-import { useProcedures } from "@/services/library/hooks";
+import { useAssignedProcedures, useProcedures } from "@/services/library/hooks";
 import { LibraryProcedureExplorer } from "@/components/admin/library-procedure-explorer";
 import { backendSlug } from "@/services/categories/api";
 
@@ -27,9 +27,13 @@ const EMPTY_STATIONS: any[] = [];
 export function LibraryExplorerClient({
   locale,
   canManage = true,
+  isSupervisor = false,
+  supervisorPortalUnlocked = false,
 }: {
   locale: string;
   canManage?: boolean;
+  isSupervisor?: boolean;
+  supervisorPortalUnlocked?: boolean;
 }): React.ReactElement {
   const locationsQuery = useLocations();
   const locationId = locationsQuery.data?.locations?.[0]?.id;
@@ -42,12 +46,25 @@ export function LibraryExplorerClient({
     locationId,
     enabled: !locationsQuery.isLoading,
   });
-  // The admin library includes drafts and archived procedures too; the
-  // employee browse query applies visibility filtering and can hide them.
+  // Supervisors have no stations: use the employee visibility endpoint so
+  // they get general/kitchen-wide rows, promos, explicitly assigned rows and
+  // procedures linked to courses they have completed. Managers/admins keep
+  // the full admin library.
+  const assignedProceduresQuery = useAssignedProcedures(
+    { scope: "all", limit: 200 },
+    isSupervisor,
+  );
   const proceduresQuery = useProcedures(
     canManage ? {} : { status: "published" },
     true,
+    !isSupervisor,
   );
+  const procedures = isSupervisor
+    ? (assignedProceduresQuery.data?.procedures ?? EMPTY_PROCEDURES)
+    : (proceduresQuery.data?.procedures ?? EMPTY_PROCEDURES);
+  const proceduresLoading = isSupervisor
+    ? assignedProceduresQuery.isLoading
+    : proceduresQuery.isLoading;
 
   // Backend rows only — no mock fallback.
   const categories = React.useMemo(() => {
@@ -72,12 +89,15 @@ export function LibraryExplorerClient({
 
   return (
     <LibraryProcedureExplorer
-      procedures={proceduresQuery.data?.procedures ?? EMPTY_PROCEDURES}
+      procedures={procedures}
       categories={categories}
       stations={stationsQuery.data ?? EMPTY_STATIONS}
       locale={locale}
       canManage={canManage}
-      proceduresLoading={proceduresQuery.isLoading}
+      proceduresLoading={proceduresLoading}
+      showEmployeeFilters={isSupervisor}
+      showAdminFilters={canManage || (isSupervisor && supervisorPortalUnlocked)}
+      showStatusFilter={canManage}
     />
   );
 }

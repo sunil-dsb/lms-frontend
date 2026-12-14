@@ -2,6 +2,7 @@ import * as React from "react";
 import { cookies } from "next/headers";
 import { setRequestLocale } from "next-intl/server";
 import { fetchMe } from "@/lib/api";
+import { isSupervisorPortalLocked } from "@/lib/supervisor-portal";
 import { AdminCourseView } from "./admin-course-view";
 
 interface PageProps {
@@ -26,9 +27,11 @@ export default async function AdminTrainingCoursePage({
     .join("; ");
 
   let initialRole: string | undefined = undefined;
+  let isLocked = false;
   try {
     const { employee } = await fetchMe(cookieHeader);
     initialRole = employee.role;
+    isLocked = isSupervisorPortalLocked(employee);
   } catch {
     // fallback
   }
@@ -42,6 +45,7 @@ export default async function AdminTrainingCoursePage({
       chapterNumber={chapterNumber}
       mode={mode}
       initialRole={initialRole}
+      isLocked={isLocked}
     />
   );
 }

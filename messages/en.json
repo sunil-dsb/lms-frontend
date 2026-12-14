@@ -1973,6 +1973,12 @@
       }
     }
   },
+  "supervisorLock": {
+    "title": "Supervisor portal locked",
+    "description": "Complete every course assigned to you in My Training. When the last one is finished, Courses, My Team and Team Progress unlock automatically.",
+    "ctaMyTraining": "Go to My Training",
+    "ctaLibrary": "View procedures"
+  },
   "activate": {
     "title": "Set Password",
     "intro": "Welcome, {name}. Set your password to finish setting up your account.",

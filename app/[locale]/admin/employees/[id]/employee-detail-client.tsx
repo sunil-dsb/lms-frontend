@@ -177,6 +177,16 @@ export function EmployeeDetailClient({
   const canAssignToThisEmployee = useMemo(() => {
     if (!employee || !me) return false;
     if (!canAssignCourses(me.role)) return false;
+    // Temporary: there is no training-assignment flow for managers yet, so
+    // never offer Assign Course / due-date / unassign controls on a manager.
+    // (Kept as a guard instead of deleting the buttons so this is easy to
+    // re-enable once the manager flow exists.)
+    if (
+      targetRole === "manager" ||
+      targetRole === "super_admin" ||
+      targetRole === "admin"
+    )
+      return false;
     if (isSuper) return true;
     if (isMgr) {
       if (employee.id === me.id) return false;
@@ -492,7 +502,7 @@ export function EmployeeDetailClient({
               <span>{isEs ? "Asignar curso" : "Assign Course"}</span>
             </Button>
           )}
-          {trainingSummary.total > 0 &&
+          {/* {trainingSummary.total > 0 &&
             (activeOverride ? (
               <Button
                 type="button"
@@ -513,7 +523,7 @@ export function EmployeeDetailClient({
               >
                 {tOverride("grantButton")}
               </Button>
-            ))}
+            ))} */}
           {canEditThisEmployee ? (
             <Button
               type="button"
@@ -1212,7 +1222,7 @@ export function EmployeeDetailClient({
       </FormSection>
 
       {/* Grant Temporary Override modal */}
-      {employee && overrideModalOpen && (
+      {/* {employee && overrideModalOpen && (
         <GrantOverrideModal
           open={overrideModalOpen}
           onClose={() => setOverrideModalOpen(false)}
@@ -1225,7 +1235,7 @@ export function EmployeeDetailClient({
             });
           }}
         />
-      )}
+      )} */}
 
       {/* Revoke Override confirm */}
       {employee && (
@@ -1259,6 +1269,7 @@ export function EmployeeDetailClient({
             void queryClient.invalidateQueries({
               queryKey: ["admin-training-progress"],
             });
+            router.refresh();
           }}
         />
       )}

@@ -12,6 +12,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 interface TrainingCardProps {
   item: EmployeeTrainingItem;
   locale: string;
+  basePath?: string;
 }
 
 /**
@@ -25,7 +26,9 @@ interface TrainingCardProps {
 export function TrainingCard({
   item,
   locale,
+  basePath,
 }: TrainingCardProps): React.ReactElement {
+  const resolvedBasePath = basePath ?? `/${locale}/employee/training`;
   const t = useTranslations("employee.training");
   const isEs = locale === "es";
 
@@ -42,7 +45,7 @@ export function TrainingCard({
   return (
     <li className="list-none">
       <Link
-        href={`/${locale}/employee/training/${item.courseId}`}
+        href={`${resolvedBasePath}/${item.courseId}`}
         className="group block rounded-[24px] border border-[var(--color-line-2)] bg-[var(--color-surface)] p-4 sm:p-6 transition-all duration-[var(--dur)] ease-[var(--ease)] hover:border-[var(--color-brand-tint)] hover:shadow-sm focus-visible:outline-3 focus-visible:outline-[var(--color-brand-600)] focus-visible:outline-offset-2"
       >
         {/* Station tag if any */}

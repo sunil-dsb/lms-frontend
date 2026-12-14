@@ -165,6 +165,7 @@ export const ASSIGNED_PROCEDURES_QUERY_KEY = [
 /** Employee-facing assigned procedures (GET /api/v1/procedures/assigned). */
 export function useAssignedProcedures(
   options: AssignedProceduresFilterOptions = {},
+  enabled = true,
 ) {
   const queryClient = useQueryClient();
   return useQuery({
@@ -176,5 +177,6 @@ export function useAssignedProcedures(
         sharedCategoriesPromise(queryClient),
       ),
     staleTime: 60 * 1000,
+    enabled,
   });
 }

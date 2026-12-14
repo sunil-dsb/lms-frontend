@@ -24,12 +24,12 @@ import {
   type AssignmentWarning,
 } from "@/lib/api/training";
 import { useMe } from "@/services/auth/hooks";
-import { canManageCourses } from "@/lib/rbac";
+import { canManageCourses, isSuperAdmin } from "@/lib/rbac";
 import {
   AssignMainModalView,
   type AssignScope,
 } from "./assign-main-modal-view";
-import { AssignPeopleModalView } from "./assign-people-modal-view";
+import { AssignPeopleTabContent } from "./assign-people-tab-content";
 
 interface CourseAssignmentModalProps {
   open: boolean;
@@ -39,8 +39,6 @@ interface CourseAssignmentModalProps {
   onAssigned?: (countAssigned: number) => void;
   onEditMissingChapter?: (chapterNumber: number) => void;
 }
-
-type ModalView = "main" | "people";
 
 function defaultDueDate(): string {
   return "7";
@@ -54,13 +52,16 @@ export function CourseAssignmentModal({
   onAssigned,
   onEditMissingChapter,
 }: CourseAssignmentModalProps): React.ReactElement | null {
-  // Modal Views: "main" (Image 1) or "people" (Image 2)
-  const [view, setView] = React.useState<ModalView>("main");
   const { employee: me } = useMe();
   const canManage = canManageCourses(me?.role);
+  const showLocationFilter = isSuperAdmin(me?.role);
 
   // API Data States
   const [employees, setEmployees] = React.useState<MockEmployee[]>([]);
+  const [scopeEmployees, setScopeEmployees] = React.useState<MockEmployee[]>(
+    [],
+  );
+  const [isFilteringPeople, setIsFilteringPeople] = React.useState(false);
   const [stationList, setStationList] = React.useState<
     Array<{ id: string; name: string }>
   >([]);
@@ -78,10 +79,16 @@ export function CourseAssignmentModal({
     null,
   );
   const [isLoadingData, setIsLoadingData] = React.useState(false);
+  const [hasLoadedAssignmentData, setHasLoadedAssignmentData] =
+    React.useState(false);
   const [isPageRedirecting, setIsPageRedirecting] = React.useState(false);
+  const skipInitialScopeRequest = React.useRef(true);
 
   // Main modal state
   const [scope, setScope] = React.useState<AssignScope>("everyone");
+  const [everyoneRoleFilter, setEveryoneRoleFilter] = React.useState<
+    "all" | "supervisors"
+  >("all");
   const [selectedStations, setSelectedStations] = React.useState<Set<string>>(
     new Set(),
   );
@@ -102,6 +109,8 @@ export function CourseAssignmentModal({
   // Due date & submission
   const [dueAt, setDueAt] = React.useState<string>(defaultDueDate());
   const [isRequired, setIsRequired] = React.useState(false);
+  const [alsoAssignFutureHires, setAlsoAssignFutureHires] =
+    React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [unassigningEmployeeId, setUnassigningEmployeeId] = React.useState<
     string | null
@@ -137,6 +146,8 @@ export function CourseAssignmentModal({
 
     let isMounted = true;
     setIsLoadingData(true);
+    setHasLoadedAssignmentData(false);
+    skipInitialScopeRequest.current = true;
 
     Promise.all([
       fetchAssignableEmployees(),
@@ -206,12 +217,15 @@ export function CourseAssignmentModal({
         setSelectedStations(initialStations);
       })
       .finally(() => {
-        if (isMounted) setIsLoadingData(false);
+        if (isMounted) {
+          setIsLoadingData(false);
+          setHasLoadedAssignmentData(true);
+        }
       });
 
     // Reset interaction state
-    setView("main");
     setScope("everyone");
+    setEveryoneRoleFilter("all");
     setSelectedPeopleIds(new Set());
     setSelectedLocations(new Set());
     setSelectedJobs(new Set());
@@ -219,6 +233,7 @@ export function CourseAssignmentModal({
     setStationFilter("all");
     setDueAt(defaultDueDate());
     setIsRequired(false);
+    setAlsoAssignFutureHires(false);
     setCourseDetail(null);
     setDbStations([]);
     setIsSubmitting(false);
@@ -232,87 +247,37 @@ export function CourseAssignmentModal({
   const assignedEmployeeIds = React.useMemo(() => {
     return new Set(existingAssignments.map((a) => a.employeeId));
   }, [existingAssignments]);
-  const requiredEmployeeIds = React.useMemo(
-    () =>
-      new Set(
-        existingAssignments
-          .filter((assignment) => assignment.isRequired)
-          .map((assignment) => assignment.employeeId),
-      ),
-    [existingAssignments],
-  );
-
   // Unassigned employees available for assignment
   const unassignedEmployees = React.useMemo(() => {
     return employees.filter((e) => !assignedEmployeeIds.has(e.id));
   }, [employees, assignedEmployeeIds]);
 
   // Filtered employees for People modal: Show ALL employees matching station and search
-  const filteredPeople = React.useMemo(() => {
-    return employees.filter((e) => {
-      const matchesStation =
-        stationFilter === "all" ||
-        e.station === stationFilter ||
-        Boolean(e.stations?.includes(stationFilter));
-      const q = peopleSearch.trim().toLowerCase();
-      const matchesQuery =
-        !q || (e.name + " " + e.station).toLowerCase().includes(q);
-      return matchesStation && matchesQuery;
-    });
-  }, [employees, stationFilter, peopleSearch]);
+  const filteredPeople = scopeEmployees;
 
   // Calculate target employees based on scope in Main Modal
   const mainScopeEmployeeIds = React.useMemo(() => {
     if (scope === "everyone") {
-      return unassignedEmployees.map((e) => e.id);
+      return scopeEmployees
+        .filter((employee) => !assignedEmployeeIds.has(employee.id))
+        .map((employee) => employee.id);
     }
     if (scope === "station") {
-      const stationEmpIds = unassignedEmployees
-        .filter((e) => {
-          // 1. Location filter (active when multiple locations exist)
-          if (
-            locationsList.length > 1 &&
-            selectedLocations.size > 0 &&
-            (!e.locationId || !selectedLocations.has(e.locationId))
-          ) {
-            return false;
-          }
-
-          const hasJobFilter = selectedJobs.size > 0;
-          const hasStationFilter = selectedStations.size > 0;
-
-          // If no job or station filter is specified, match all employees in the location
-          if (!hasJobFilter && !hasStationFilter) {
-            return true;
-          }
-
-          const matchesJob =
-            hasJobFilter && e.jobIds?.some((j) => selectedJobs.has(j));
-          const matchesStation =
-            hasStationFilter &&
-            (selectedStations.has(e.station) ||
-              e.stations?.some((s) => selectedStations.has(s)));
-
-          return Boolean(matchesJob || matchesStation);
-        })
-        .map((e) => e.id);
-      // Combine station employees with any individually selected employees
-      return Array.from(
-        new Set([...stationEmpIds, ...Array.from(selectedPeopleIds)]),
-      );
+      return scopeEmployees
+        .filter((employee) => !assignedEmployeeIds.has(employee.id))
+        .map((employee) => employee.id);
     }
     return Array.from(selectedPeopleIds);
   }, [
     scope,
-    unassignedEmployees,
-    selectedStations,
-    selectedLocations,
-    selectedJobs,
+    everyoneRoleFilter,
+    scopeEmployees,
+    assignedEmployeeIds,
     selectedPeopleIds,
-    locationsList,
   ]);
 
   function toggleLocation(id: string): void {
+    skipInitialScopeRequest.current = false;
     setSelectedLocations((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -322,6 +287,7 @@ export function CourseAssignmentModal({
   }
 
   function toggleJob(id: string): void {
+    skipInitialScopeRequest.current = false;
     setSelectedJobs((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -355,6 +321,136 @@ export function CourseAssignmentModal({
     }
     return counts;
   }, [availableStations, unassignedEmployees]);
+
+  // Keep the visible people list backed by live employee API queries. For
+  // role/station targeting, request each selected branch and merge by ID so
+  // employees matching either a job or a station are included.
+  React.useEffect(() => {
+    if (!open || !course || !hasLoadedAssignmentData) return;
+
+    if (skipInitialScopeRequest.current) {
+      skipInitialScopeRequest.current = false;
+      const selectedLocationIds = selectedLocations;
+      const search = peopleSearch.trim().toLowerCase();
+      setScopeEmployees(
+        employees.filter((employee) => {
+          if (scope === "everyone") {
+            return (
+              employee.role !== "manager" &&
+              (everyoneRoleFilter === "all" ||
+                employee.role === "supervisor") &&
+              (selectedLocationIds.size === 0 ||
+                selectedLocationIds.has(employee.locationId || ""))
+            );
+          }
+          if (scope === "people") {
+            return (
+              (stationFilter === "all" ||
+                employee.stations?.includes(stationFilter) ||
+                employee.station === stationFilter) &&
+              (!search ||
+                `${employee.name} ${employee.station}`
+                  .toLowerCase()
+                  .includes(search))
+            );
+          }
+          const inLocation =
+            selectedLocationIds.size === 0 ||
+            selectedLocationIds.has(employee.locationId || "");
+          const hasJobFilter = selectedJobs.size > 0;
+          const hasStationFilter = selectedStations.size > 0;
+          if (!hasJobFilter && !hasStationFilter) return inLocation;
+          const matchesJob =
+            hasJobFilter && employee.jobIds?.some((id) => selectedJobs.has(id));
+          const matchesStation =
+            hasStationFilter &&
+            (selectedStations.has(employee.station) ||
+              employee.stations?.some((station) =>
+                selectedStations.has(station),
+              ));
+          return inLocation && Boolean(matchesJob || matchesStation);
+        }),
+      );
+      return;
+    }
+
+    let cancelled = false;
+    setIsFilteringPeople(true);
+    void (async () => {
+      try {
+        // Fetch once per filter change, then apply OR-based filters to that fresh result.
+        const response = await fetchAssignableEmployees();
+        if (cancelled) return;
+        const filterLocations =
+          (scope === "everyone" || scope === "station") &&
+          locationsList.length > 1;
+        const search = peopleSearch.trim().toLowerCase();
+        const filtered = response.data.filter((employee) => {
+          const inLocation =
+            !filterLocations ||
+            selectedLocations.size === 0 ||
+            selectedLocations.has(employee.locationId || "");
+
+          if (scope === "everyone") {
+            return (
+              employee.role !== "manager" &&
+              (everyoneRoleFilter === "all" ||
+                employee.role === "supervisor") &&
+              inLocation
+            );
+          }
+          if (scope === "people") {
+            return (
+              (stationFilter === "all" ||
+                employee.stations?.includes(stationFilter) ||
+                employee.station === stationFilter) &&
+              (!search ||
+                `${employee.name} ${employee.station}`
+                  .toLowerCase()
+                  .includes(search))
+            );
+          }
+
+          if (!inLocation) return false;
+          const hasJobFilter = selectedJobs.size > 0;
+          const hasStationFilter = selectedStations.size > 0;
+          if (!hasJobFilter && !hasStationFilter) return true;
+          const matchesJob =
+            hasJobFilter && employee.jobIds?.some((id) => selectedJobs.has(id));
+          const matchesStation =
+            hasStationFilter &&
+            (selectedStations.has(employee.station) ||
+              employee.stations?.some((station) =>
+                selectedStations.has(station),
+              ));
+          return Boolean(matchesJob || matchesStation);
+        });
+        setScopeEmployees(filtered);
+      } catch (error) {
+        console.error("Failed to refresh course assignment people:", error);
+        if (!cancelled) setScopeEmployees([]);
+      } finally {
+        if (!cancelled) setIsFilteringPeople(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    open,
+    course?.id,
+    hasLoadedAssignmentData,
+    employees,
+    scope,
+    everyoneRoleFilter,
+    selectedLocations,
+    selectedJobs,
+    selectedStations,
+    stationFilter,
+    peopleSearch,
+    locationsList.length,
+  ]);
 
   const registeredChapters = React.useMemo(
     () => (course ? getChapterDefinitions(course.id) : []),
@@ -508,6 +604,7 @@ export function CourseAssignmentModal({
   if (!open || !course) return null;
 
   function toggleStation(st: string): void {
+    skipInitialScopeRequest.current = false;
     setSelectedStations((prev) => {
       const next = new Set(prev);
       if (next.has(st)) next.delete(st);
@@ -517,6 +614,7 @@ export function CourseAssignmentModal({
   }
 
   function handleSelectAllStations(): void {
+    skipInitialScopeRequest.current = false;
     const assignable = availableStations.filter(
       (st) => (stationEmployeeCounts[st] ?? 0) > 0,
     );
@@ -524,6 +622,7 @@ export function CourseAssignmentModal({
   }
 
   function handleDeselectAllStations(): void {
+    skipInitialScopeRequest.current = false;
     setSelectedStations(new Set());
   }
 
@@ -535,6 +634,26 @@ export function CourseAssignmentModal({
       else next.add(id);
       return next;
     });
+  }
+
+  function handleScopeChange(nextScope: AssignScope): void {
+    skipInitialScopeRequest.current = false;
+    setScope(nextScope);
+  }
+
+  function handleEveryoneRoleFilterChange(filter: "all" | "supervisors"): void {
+    skipInitialScopeRequest.current = false;
+    setEveryoneRoleFilter(filter);
+  }
+
+  function handlePeopleSearchChange(search: string): void {
+    skipInitialScopeRequest.current = false;
+    setPeopleSearch(search);
+  }
+
+  function handleStationFilterChange(station: string): void {
+    skipInitialScopeRequest.current = false;
+    setStationFilter(station);
   }
 
   // Visible unassigned employee IDs for the select-all action
@@ -574,9 +693,10 @@ export function CourseAssignmentModal({
         : undefined;
 
     const selectedLocationIds =
-      scope === "station" &&
       selectedLocations.size > 0 &&
-      (selectedStations.size > 0 || selectedJobs.size > 0)
+      ((scope === "station" &&
+        (selectedStations.size > 0 || selectedJobs.size > 0)) ||
+        (scope === "everyone" && showLocationFilter))
         ? Array.from(selectedLocations)
         : undefined;
 
@@ -590,7 +710,8 @@ export function CourseAssignmentModal({
       (!selectedStationIds || selectedStationIds.length === 0) &&
       (!selectedLocationIds || selectedLocationIds.length === 0) &&
       (!selectedJobIds || selectedJobIds.length === 0) &&
-      !(scope === "station" && assignedEmployeeIds.size > 0)
+      !(scope === "station" && assignedEmployeeIds.size > 0) &&
+      !alsoAssignFutureHires
     ) {
       return;
     }
@@ -623,6 +744,15 @@ export function CourseAssignmentModal({
         dueDays: Number(dueAt),
         scope,
         isRequired,
+        alsoAssignFutureHires: scope !== "people" && alsoAssignFutureHires,
+        futureScope:
+          scope === "everyone"
+            ? everyoneRoleFilter === "supervisors"
+              ? "supervisors_only"
+              : "everyone"
+            : scope === "station"
+              ? "role_station"
+              : undefined,
         mode:
           scope === "station" && assignedEmployeeIds.size > 0
             ? "replace"
@@ -681,107 +811,121 @@ export function CourseAssignmentModal({
         open={open && !isPageRedirecting}
         onClose={onClose}
         size="xl"
-        className="p-0 overflow-hidden w-full max-w-[720px] h-[92vh] sm:h-[640px] max-h-[94vh] rounded-[var(--radius-xl)] shadow-xl flex flex-col border border-[var(--color-line)] bg-[var(--color-surface)]"
+        className="p-0 overflow-hidden w-full max-w-[900px] h-[94vh] sm:h-[900px] max-h-[96vh] rounded-[var(--radius-xl)] shadow-xl flex flex-col border border-[var(--color-line)] bg-[var(--color-surface)]"
       >
         <div className="flex flex-col h-full overflow-hidden">
-          {view === "main" ? (
-            <AssignMainModalView
-              course={course}
-              locale={locale}
-              scope={scope}
-              setScope={setScope}
-              selectedStations={selectedStations}
-              toggleStation={toggleStation}
-              availableStations={availableStations}
-              dueAt={dueAt}
-              setDueAt={setDueAt}
-              isRequired={isRequired}
-              setIsRequired={setIsRequired}
-              targetEmployeeCount={mainScopeEmployeeIds.length}
-              existingAssignedCount={existingAssignments.length}
-              selectedPeopleCount={selectedPeopleIds.size}
-              chapterCount={chapterCount}
-              linkedSopsCount={linkedSopsCount}
-              hasQuiz={hasQuiz}
-              hasMissingQuizQuestions={hasMissingQuizQuestions}
-              missingChapterNumbers={chaptersWithoutQuestions.map(
-                (c) => c.number,
-              )}
-              isLoadingData={isLoadingData}
-              canManageCourses={canManage}
-              canAssign={
-                (mainScopeEmployeeIds.length > 0 ||
-                  (scope === "station" &&
-                    (selectedStations.size > 0 ||
-                      assignedEmployeeIds.size > 0))) &&
-                Number.isInteger(Number(dueAt)) &&
-                Number(dueAt) >= 1 &&
-                !hasMissingQuizQuestions &&
-                !isSubmitting &&
-                !isLoadingData
-              }
-              isSubmitting={isSubmitting}
-              stationEmployeeCounts={stationEmployeeCounts}
-              stationEmployees={stationEmployees}
-              allEmployees={employees}
-              locationsList={locationsList}
-              selectedLocations={selectedLocations}
-              toggleLocation={toggleLocation}
-              jobsList={jobsList}
-              selectedJobs={selectedJobs}
-              toggleJob={toggleJob}
-              onSelectAllStations={handleSelectAllStations}
-              onDeselectAllStations={handleDeselectAllStations}
-              onStartRedirect={() => setIsPageRedirecting(true)}
-              onEditMissingChapter={
-                onEditMissingChapter
-                  ? (chNum) => {
-                      setIsPageRedirecting(true);
-                      onEditMissingChapter(chNum);
-                    }
-                  : undefined
-              }
-              onOpenPeopleView={() => {
-                setScope("people");
-                setView("people");
-              }}
-              onClose={onClose}
-              onExecuteAssign={() => executeAssignment(mainScopeEmployeeIds)}
-            />
-          ) : (
-            <AssignPeopleModalView
-              course={course}
-              locale={locale}
-              filteredPeople={filteredPeople}
-              assignedEmployeeIds={assignedEmployeeIds}
-              requiredEmployeeIds={requiredEmployeeIds}
-              selectedPeopleIds={selectedPeopleIds}
-              togglePerson={togglePerson}
-              onSelectAllVisible={handleSelectAllVisiblePeople}
-              onClearSelected={() => setSelectedPeopleIds(new Set())}
-              peopleSearch={peopleSearch}
-              setPeopleSearch={setPeopleSearch}
-              stationFilter={stationFilter}
-              setStationFilter={setStationFilter}
-              availableStations={availableStations}
-              dueAt={dueAt}
-              setDueAt={setDueAt}
-              isRequired={isRequired}
-              setIsRequired={setIsRequired}
-              chapterCount={chapterCount}
-              hasQuiz={hasQuiz}
-              isSubmitting={isSubmitting}
-              onBack={() => setView("main")}
-              onClose={onClose}
-              onExecuteAssign={() =>
-                executeAssignment(Array.from(selectedPeopleIds))
-              }
-              onUnassignPerson={(employeeId, name) => {
-                setConfirmUnassignPerson({ employeeId, name: name || "" });
-              }}
-              unassigningEmployeeId={unassigningEmployeeId}
-            />
-          )}
+          <AssignMainModalView
+            course={course}
+            locale={locale}
+            isOpen={open}
+            canContinue={
+              !isLoadingData &&
+              !isFilteringPeople &&
+              !hasMissingQuizQuestions &&
+              (scope === "people"
+                ? Array.from(selectedPeopleIds).some(
+                    (id) => !assignedEmployeeIds.has(id),
+                  )
+                : scope === "station"
+                  ? selectedJobs.size > 0 || selectedStations.size > 0
+                  : mainScopeEmployeeIds.length > 0 || alsoAssignFutureHires)
+            }
+            scope={scope}
+            setScope={handleScopeChange}
+            selectedStations={selectedStations}
+            toggleStation={toggleStation}
+            availableStations={availableStations}
+            dueAt={dueAt}
+            setDueAt={setDueAt}
+            isRequired={isRequired}
+            setIsRequired={setIsRequired}
+            alsoAssignFutureHires={alsoAssignFutureHires}
+            setAlsoAssignFutureHires={setAlsoAssignFutureHires}
+            targetEmployeeCount={mainScopeEmployeeIds.length}
+            matchedAssignedCount={
+              scopeEmployees.filter((person) =>
+                assignedEmployeeIds.has(person.id),
+              ).length
+            }
+            selectedPeopleCount={selectedPeopleIds.size}
+            peopleContent={
+              <AssignPeopleTabContent
+                people={filteredPeople}
+                assignedEmployeeIds={assignedEmployeeIds}
+                selectedPeopleIds={selectedPeopleIds}
+                togglePerson={togglePerson}
+                onSelectAllVisible={handleSelectAllVisiblePeople}
+                peopleSearch={peopleSearch}
+                setPeopleSearch={handlePeopleSearchChange}
+                stationFilter={stationFilter}
+                setStationFilter={handleStationFilterChange}
+                availableStations={availableStations}
+                isLoading={isFilteringPeople}
+                locale={locale}
+                onUnassignPerson={(employeeId, name) =>
+                  setConfirmUnassignPerson({ employeeId, name: name || "" })
+                }
+                unassigningEmployeeId={unassigningEmployeeId}
+              />
+            }
+            isFilteringPeople={isFilteringPeople}
+            chapterCount={chapterCount}
+            linkedSopsCount={linkedSopsCount}
+            hasQuiz={hasQuiz}
+            hasMissingQuizQuestions={hasMissingQuizQuestions}
+            missingChapterNumbers={chaptersWithoutQuestions.map(
+              (c) => c.number,
+            )}
+            isLoadingData={isLoadingData}
+            canManageCourses={canManage}
+            canAssign={
+              ((scope === "people"
+                ? selectedPeopleIds.size > 0
+                : mainScopeEmployeeIds.length > 0) ||
+                (scope === "station" &&
+                  (selectedStations.size > 0 ||
+                    assignedEmployeeIds.size > 0)) ||
+                (scope !== "people" && alsoAssignFutureHires)) &&
+              Number.isInteger(Number(dueAt)) &&
+              Number(dueAt) >= 1 &&
+              !hasMissingQuizQuestions &&
+              !isSubmitting &&
+              !isLoadingData &&
+              !isFilteringPeople
+            }
+            isSubmitting={isSubmitting}
+            stationEmployeeCounts={stationEmployeeCounts}
+            stationEmployees={stationEmployees}
+            allEmployees={scopeEmployees}
+            assignedEmployeeIds={assignedEmployeeIds}
+            everyoneRoleFilter={everyoneRoleFilter}
+            setEveryoneRoleFilter={handleEveryoneRoleFilterChange}
+            locationsList={locationsList}
+            selectedLocations={selectedLocations}
+            toggleLocation={toggleLocation}
+            jobsList={jobsList}
+            selectedJobs={selectedJobs}
+            toggleJob={toggleJob}
+            onSelectAllStations={handleSelectAllStations}
+            onDeselectAllStations={handleDeselectAllStations}
+            onStartRedirect={() => setIsPageRedirecting(true)}
+            onEditMissingChapter={
+              onEditMissingChapter
+                ? (chNum) => {
+                    setIsPageRedirecting(true);
+                    onEditMissingChapter(chNum);
+                  }
+                : undefined
+            }
+            onClose={onClose}
+            onExecuteAssign={() =>
+              executeAssignment(
+                scope === "people"
+                  ? Array.from(selectedPeopleIds)
+                  : mainScopeEmployeeIds,
+              )
+            }
+          />
         </div>
       </Modal>
 

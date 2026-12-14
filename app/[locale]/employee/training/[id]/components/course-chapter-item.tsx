@@ -157,7 +157,12 @@ export function CourseChapterItem({
                 (proc.bodyEs?.blocks?.length ?? 0) === 0);
 
             if (needsFetch) {
-              proc = await fetchProcedureById(procId, true);
+              proc = await fetchProcedureById(
+                procId,
+                true,
+                undefined,
+                courseId,
+              );
             }
             if (!proc) continue;
 

@@ -35,11 +35,26 @@ function isUuid(val: string | null | undefined): boolean {
   );
 }
 
-export default async function EmployeeTrainingCoursePage({
+interface CoursePageOptions {
+  params: Promise<{ locale: string; id: string }>;
+  searchParams: Promise<{ chapter?: string; mode?: string }>;
+  routeBase?: "employee" | "admin";
+}
+
+export async function renderTrainingCoursePage({
   params,
   searchParams,
-}: PageProps): Promise<React.ReactElement> {
+  routeBase = "employee",
+}: CoursePageOptions): Promise<React.ReactElement> {
   const { locale, id } = await params;
+  const resolvedBasePath =
+    routeBase === "admin"
+      ? `/${locale}/admin/my-training/${id}`
+      : `/${locale}/employee/training/${id}`;
+  const resolvedBackHref =
+    routeBase === "admin"
+      ? `/${locale}/admin/my-training`
+      : `/${locale}/employee/training`;
   const { chapter, mode } = await searchParams;
   setRequestLocale(locale);
   if (!isUuid(id)) notFound();
@@ -75,6 +90,12 @@ export default async function EmployeeTrainingCoursePage({
       currentEmployee &&
       canAccessAdminPortal(currentEmployee.role)
     ) {
+      if (
+        currentEmployee.role === "supervisor" &&
+        !currentEmployee.supervisorPortalUnlocked
+      ) {
+        redirect(`/${locale}/admin/my-training`);
+      }
       redirect(
         `/${locale}/admin/training/${id}${chapter ? `?chapter=${chapter}` : ""}${mode ? `&mode=${mode}` : ""}`,
       );
@@ -236,11 +257,9 @@ export default async function EmployeeTrainingCoursePage({
     if (questions.length === 0) {
       // If chapter has no quiz questions, advance directly to next chapter or course overview
       if (chapterNumber < chapterDetail.totalChapters) {
-        redirect(
-          `/${locale}/employee/training/${id}?chapter=${chapterNumber + 1}`,
-        );
+        redirect(`${resolvedBasePath}?chapter=${chapterNumber + 1}`);
       } else {
-        redirect(`/${locale}/employee/training/${id}`);
+        redirect(resolvedBasePath);
       }
     }
 
@@ -260,6 +279,8 @@ export default async function EmployeeTrainingCoursePage({
 
     return (
       <ChapterQuizView
+        basePath={resolvedBasePath}
+        sidebarOffsetPx={routeBase === "admin" ? 280 : 0}
         courseId={id}
         chapterId={currentChapterObj?.id}
         quizId={
@@ -324,6 +345,8 @@ export default async function EmployeeTrainingCoursePage({
 
     return (
       <ChapterLearnView
+        basePath={resolvedBasePath}
+        sidebarOffsetPx={routeBase === "admin" ? 280 : 0}
         courseId={id}
         trainingCourseId={id}
         chapterId={currentChapterObj?.id}
@@ -357,6 +380,15 @@ export default async function EmployeeTrainingCoursePage({
       initialData={chaptersViewData}
       locale={locale}
       employee={currentEmployee}
+      basePath={resolvedBasePath}
+      backHref={resolvedBackHref}
+      sidebarOffsetPx={routeBase === "admin" ? 280 : 0}
     />
   );
+}
+
+export default async function EmployeeTrainingCoursePage(
+  props: PageProps,
+): Promise<React.ReactElement> {
+  return renderTrainingCoursePage({ ...props, routeBase: "employee" });
 }

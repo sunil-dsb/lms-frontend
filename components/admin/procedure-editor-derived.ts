@@ -54,6 +54,11 @@ export function useProcedureEditorDerivedData(
         `${category.slug ?? ""} ${category.nameEn ?? ""} ${category.nameEs ?? ""}`,
       )),
   );
+
+  // Category kind: "general" | "station-tied"
+  // "general" → kitchen-wide procedures (no station selection)
+  // "station-tied" → station-specific procedures
+  const isGeneralCategory = category?.kind === "general";
   const nameOf = (item: { nameEn: string; nameEs?: string }): string =>
     isEs ? item.nameEs || item.nameEn : item.nameEn;
   const titleValue = lang === "en" ? title.en : title.es;
@@ -144,6 +149,7 @@ export function useProcedureEditorDerivedData(
     category,
     subcategory,
     isRecipe,
+    isGeneralCategory,
     nameOf,
     titleValue,
     purposeValue,
