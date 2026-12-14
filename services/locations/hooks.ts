@@ -14,10 +14,11 @@ import { fetchLocations } from "./api";
 
 export const LOCATIONS_QUERY_KEY = ["locations"] as const;
 
-export function useLocations() {
+export function useLocations(enabled = true) {
   return useQuery({
     queryKey: LOCATIONS_QUERY_KEY,
     queryFn: () => fetchLocations(),
     staleTime: 5 * 60 * 1000,
+    enabled,
   });
 }

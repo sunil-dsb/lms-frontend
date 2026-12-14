@@ -31,10 +31,11 @@ export function useJobs() {
   };
 }
 
-export function useRoles() {
+export function useRoles(enabled = true) {
   const query = useQuery({
     queryKey: ROLES_QUERY_KEY,
     queryFn: () => fetchRoles().then((r) => r.roles),
+    enabled,
   });
 
   return {

@@ -12,7 +12,10 @@ export const EMPLOYEES_QUERY_KEY = ["employees"] as const;
  * useState+useEffect loader with no dedup, so concurrent mounts each paid a
  * backend round-trip.
  */
-export function useEmployees(options: EmployeeFilterOptions = {}) {
+export function useEmployees(
+  options: EmployeeFilterOptions = {},
+  enabled = true,
+) {
   const page = options.page ?? 1;
   const limit = options.limit ?? 10;
   const status = options.status ?? "all";
@@ -37,6 +40,7 @@ export function useEmployees(options: EmployeeFilterOptions = {}) {
         q,
         overdueTraining,
       }),
+    enabled,
     // The key swaps on every debounced keystroke / filter / page change — keep
     // the previous rows on screen instead of flashing the loading state (v5 API).
     placeholderData: keepPreviousData,

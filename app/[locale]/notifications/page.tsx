@@ -70,6 +70,7 @@ function getActionLabelKey(type: string): NotificationActionKey | null {
     return "actionViewTeam";
   }
   if (type === "invite_pending") return "actionViewEmployees";
+  if (type === "supervisor_unlocked") return "actionViewTeam";
   return null;
 }
 
@@ -77,6 +78,7 @@ function getTypeIcon(type: string): string {
   if (type.startsWith("course_")) return "🎓";
   if (type.startsWith("procedure_")) return "📋";
   if (type === "promo_announcement") return "📣";
+  if (type === "supervisor_unlocked") return "🔓";
   return "👥";
 }
 

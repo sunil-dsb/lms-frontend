@@ -20,11 +20,11 @@ export function useChapters(courseId?: string) {
   });
 }
 
-export function useChapter(id: string, courseId?: string) {
+export function useChapter(id: string, courseId?: string, enabled = true) {
   return useQuery({
     queryKey: [...CHAPTERS_QUERY_KEY, { id, courseId }],
     queryFn: () => fetchChapterById(id, courseId),
-    enabled: Boolean(id),
+    enabled: Boolean(id) && enabled,
   });
 }
 

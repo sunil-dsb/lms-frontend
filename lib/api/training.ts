@@ -122,9 +122,18 @@ export async function fetchAssignableEmployees(
     // assign batch (only `deactivated` is rejected), so new hires who have
     // not activated their account yet get pre-assigned training and see it
     // the moment they log in.
+    //
+    // Managers are excluded on purpose: there is no training-assignment flow
+    // for them yet, so they must not show up in the Everyone / station /
+    // People pickers either.
     const assignable = [firstPage, ...remainingPages]
       .flatMap((res) => res?.employees || [])
-      .filter((emp) => emp.status !== "deactivated");
+      .filter(
+        (emp) =>
+          emp.status !== "deactivated" &&
+          emp.role !== "manager" &&
+          emp.role !== "super_admin",
+      );
 
     const liveEmployees: MockEmployee[] = assignable.map((emp) => {
       const stationList: Array<{ id: string; name: string }> =
