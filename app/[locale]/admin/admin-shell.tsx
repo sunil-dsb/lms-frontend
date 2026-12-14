@@ -86,21 +86,17 @@ export function AdminShell({
   // API answers 403 for anyone else, so don't show a door that isn't theirs.
   const visibleGroups = React.useMemo(() => {
     const role = normalizeRole(employee.role);
-    const supervisorLocked =
-      role === "supervisor" && employee.supervisorPortalUnlocked !== true;
     const sourceGroups =
       role === "supervisor" ? SUPERVISOR_NAV_GROUPS : NAV_GROUPS;
     return sourceGroups
       .map((group) => ({
         ...group,
         items: group.items.filter(
-          (item) =>
-            (item.roles === undefined || item.roles.includes(role)) &&
-            (!supervisorLocked || !item.requiresUnlock),
+          (item) => item.roles === undefined || item.roles.includes(role),
         ),
       }))
       .filter((group) => group.items.length > 0);
-  }, [employee.role, employee.supervisorPortalUnlocked]);
+  }, [employee.role]);
 
   const activeHref = React.useMemo(() => {
     // Longest matching href wins — the most specific item is "the"

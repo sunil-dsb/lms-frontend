@@ -23,6 +23,52 @@ import { Button, buttonClassName } from "@/components/ui/button";
 import { PersonTrainingRow } from "./PersonTrainingRow";
 import type { IconType } from "react-icons";
 
+/**
+ * Simple stat card for locked supervisor dashboard
+ */
+export function StatCard({
+  label,
+  value,
+  icon,
+  note,
+  href,
+  tone = "info",
+}: {
+  label: string;
+  value: string;
+  icon: React.ReactNode;
+  note: string;
+  href: string;
+  tone?: "info" | "ok" | "warn" | "bad" | "caution";
+}): React.ReactElement {
+  const toneColors = {
+    info: "border-brand-300 bg-brand-50 text-brand-700",
+    ok: "border-ok-tint-2 bg-ok-tint text-ok",
+    warn: "border-warn-tint-2 bg-warn-tint text-warn",
+    bad: "border-bad-tint bg-bad-tint text-bad",
+    caution: "border-warn-tint-2 bg-warn-tint text-warn",
+  };
+  return (
+    <Link
+      href={href}
+      className={`rounded-[var(--radius-lg)] border ${toneColors[tone]} p-5 sm:p-6 shadow-e1`}
+    >
+      <div className="flex items-center gap-3">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-tint text-brand-700">
+          {icon}
+        </span>
+        <div>
+          <p className="text-sm font-semibold text-ink-2">{label}</p>
+          <p className="font-[family-name:var(--font-display)] text-2xl font-bold leading-display tracking-tight text-ink">
+            {value}
+          </p>
+        </div>
+      </div>
+      <p className="mt-3 text-sm text-ink-2">{note}</p>
+    </Link>
+  );
+}
+
 /*
  * One column. White surfaces sit on the admin ground where there is something
  * to read or act on; nothing is boxed twice, and nothing moves on hover except
@@ -231,6 +277,7 @@ export function TrainingCompletionCard({
   open,
   overdue,
   copy,
+  isBlurred = false,
 }: {
   href: string;
   icon: IconType;
@@ -245,6 +292,7 @@ export function TrainingCompletionCard({
     legendOverdue: string;
     aria: string;
   };
+  isBlurred?: boolean;
 }): React.ReactElement {
   const total = done + open + overdue;
   const pct = total ? Math.round((done / total) * 100) : 0;
@@ -264,7 +312,7 @@ export function TrainingCompletionCard({
     return arc;
   });
 
-  return (
+  const content = (
     <Link href={href} className={OVERVIEW_CARD}>
       <CardLabel icon={icon}>{label}</CardLabel>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
@@ -320,6 +368,22 @@ export function TrainingCompletionCard({
       </div>
     </Link>
   );
+
+  if (isBlurred) {
+    return (
+      <div
+        className="relative"
+        style={{
+          filter: "blur(4px)",
+          pointerEvents: "none",
+          userSelect: "none",
+        }}
+      >
+        {content}
+      </div>
+    );
+  }
+  return content;
 }
 
 export function TeamCard({
@@ -331,6 +395,7 @@ export function TeamCard({
   invited,
   people,
   copy,
+  isBlurred = false,
 }: {
   href: string;
   icon: IconType;
@@ -346,12 +411,13 @@ export function TeamCard({
     allJoined: string;
     barAria: string;
   };
+  isBlurred?: boolean;
 }): React.ReactElement {
   const SHOWN = 5;
   const pct = total ? Math.round((joined / total) * 100) : 0;
   const rest = Math.max(0, total - SHOWN);
 
-  return (
+  const content = (
     <Link href={href} className={OVERVIEW_CARD}>
       <CardLabel icon={icon}>{label}</CardLabel>
       <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -395,6 +461,22 @@ export function TeamCard({
       </span>
     </Link>
   );
+
+  if (isBlurred) {
+    return (
+      <div
+        className="relative"
+        style={{
+          filter: "blur(4px)",
+          pointerEvents: "none",
+          userSelect: "none",
+        }}
+      >
+        {content}
+      </div>
+    );
+  }
+  return content;
 }
 
 export function LibraryHealthCard({
@@ -405,6 +487,7 @@ export function LibraryHealthCard({
   missingSpanish,
   drafts,
   copy,
+  isBlurred = false,
 }: {
   href: string;
   icon: IconType;
@@ -421,6 +504,7 @@ export function LibraryHealthCard({
     legendDraft: string;
     barAria: string;
   };
+  isBlurred?: boolean;
 }): React.ReactElement {
   const total = bilingual + missingSpanish + drafts;
   const pct = total ? Math.round((bilingual / total) * 100) : 0;
@@ -430,7 +514,7 @@ export function LibraryHealthCard({
     { key: "draft", value: drafts, fill: "bg-line-hover" },
   ].filter((s) => s.value > 0);
 
-  return (
+  const content = (
     <Link href={href} className={OVERVIEW_CARD}>
       <CardLabel icon={icon}>{label}</CardLabel>
       <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -467,6 +551,22 @@ export function LibraryHealthCard({
       </ul>
     </Link>
   );
+
+  if (isBlurred) {
+    return (
+      <div
+        className="relative"
+        style={{
+          filter: "blur(4px)",
+          pointerEvents: "none",
+          userSelect: "none",
+        }}
+      >
+        {content}
+      </div>
+    );
+  }
+  return content;
 }
 
 /* -------------------------------------------------------------- training -- */
@@ -492,6 +592,7 @@ export function TeamTraining({
   more,
   empty,
   locale,
+  isBlurred = false,
 }: {
   summary: TrainingSummary;
   heading: string;
@@ -502,6 +603,7 @@ export function TeamTraining({
   more: (count: number) => string;
   empty: { title: string; body: string };
   locale: string;
+  isBlurred?: boolean;
 }): React.ReactElement {
   const sections = [
     {
@@ -521,7 +623,7 @@ export function TeamTraining({
   // are one link away. Every name made the card the length of the page.
   const SHOWN = 2;
 
-  return (
+  const content = (
     <section
       aria-labelledby="training-h"
       className="rounded-[var(--radius-lg)] border border-[var(--color-line-2)] bg-[var(--color-surface)] px-4 py-5 shadow-e1 sm:px-6 sm:py-6"
@@ -621,6 +723,22 @@ export function TeamTraining({
       )}
     </section>
   );
+
+  if (isBlurred) {
+    return (
+      <div
+        className="relative"
+        style={{
+          filter: "blur(4px)",
+          pointerEvents: "none",
+          userSelect: "none",
+        }}
+      >
+        {content}
+      </div>
+    );
+  }
+  return content;
 }
 
 function Thumb({
@@ -725,14 +843,16 @@ export function AttentionList({
   groups,
   copy,
   empty,
+  isBlurred = false,
 }: {
   heading: string;
   groups: AttentionGroup[];
   copy: Record<AttentionGroup["kind"], GroupCopy>;
   empty: { title: string; body: string };
+  isBlurred?: boolean;
 }): React.ReactElement {
   const total = groups.reduce((n, g) => n + g.items.length, 0);
-  return (
+  const content = (
     <section
       aria-labelledby="attn-h"
       className="rounded-[var(--radius-lg)] border border-[var(--color-line-2)] bg-[var(--color-surface)] px-4 py-5 shadow-e1 sm:px-6 sm:py-6"
@@ -805,6 +925,22 @@ export function AttentionList({
       )}
     </section>
   );
+
+  if (isBlurred) {
+    return (
+      <div
+        className="relative"
+        style={{
+          filter: "blur(4px)",
+          pointerEvents: "none",
+          userSelect: "none",
+        }}
+      >
+        {content}
+      </div>
+    );
+  }
+  return content;
 }
 
 /* ---------------------------------------------------------------- recent -- */
@@ -836,14 +972,17 @@ export function RecentSection({
   seeAll,
   seeAllHref,
   cards,
+  isBlurred = false,
 }: {
   heading: string;
   seeAll: string;
   seeAllHref: string;
   cards: RecentCard[];
+  isBlurred?: boolean;
 }): React.ReactElement | null {
   if (cards.length === 0) return null;
-  return (
+
+  const content = (
     <section aria-labelledby="recent-h">
       <div className="flex items-center justify-between gap-3">
         <h2
@@ -919,4 +1058,20 @@ export function RecentSection({
       </ul>
     </section>
   );
+
+  if (isBlurred) {
+    return (
+      <div
+        className="relative"
+        style={{
+          filter: "blur(4px)",
+          pointerEvents: "none",
+          userSelect: "none",
+        }}
+      >
+        {content}
+      </div>
+    );
+  }
+  return content;
 }

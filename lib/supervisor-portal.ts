@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import type { Employee } from "@/lib/types";
 
 type SupervisorGateEmployee = Pick<
@@ -18,14 +17,4 @@ export function isSupervisorPortalLocked(
     employee.role?.toLowerCase() === "supervisor" &&
     employee.supervisorPortalUnlocked !== true
   );
-}
-
-/** Server-side route guard for supervisor-only gated areas. */
-export function redirectIfSupervisorPortalLocked(
-  locale: string,
-  employee: SupervisorGateEmployee,
-): void {
-  if (isSupervisorPortalLocked(employee)) {
-    redirect(`/${locale}/admin/my-training`);
-  }
 }

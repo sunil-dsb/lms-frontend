@@ -1,5 +1,7 @@
 "use client";
 
+import { LockedSupervisorBanner } from "@/components/admin/locked-supervisor-banner";
+
 import * as React from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -18,35 +20,39 @@ import {
   LuUserPlus,
   LuX,
 } from "react-icons/lu";
-import type { Procedure, TrainingCourseRow } from "@/lib/types";
-import type { CoursesFilterOptions } from "@/services/courses/types";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterChips } from "@/components/ui/filter-chips";
 import { RowActions } from "@/components/ui/row-actions";
 import { StatusPill } from "@/components/ui/status-pill";
 import { IconTile } from "@/components/ui/icon-tile";
-import { TrainingCoursesListSkeleton } from "@/components/admin/training-courses-skeleton";
 import { cn } from "@/lib/utils";
-
-import { CourseAssignmentModal } from "./components/course-assignment-modal";
+import type { Procedure, TrainingCourseRow } from "@/lib/types";
+import type {
+  CoursesFilterOptions,
+  PaginatedCoursesResponse,
+} from "@/services/courses/types";
+import {
+  useArchiveCourse,
+  useCourses,
+  useDeleteCourse,
+  useUnarchiveCourse,
+} from "@/services/courses/hooks";
 import { useMe } from "@/services/auth/hooks";
 import { canManageCourses } from "@/lib/rbac";
-import {
-  useCourses,
-  useArchiveCourse,
-  useUnarchiveCourse,
-  useDeleteCourse,
-} from "@/services/courses/hooks";
+import { CourseAssignmentModal } from "./components/course-assignment-modal";
+import { TrainingCoursesListSkeleton } from "@/components/admin/training-courses-skeleton";
 
 interface TrainingCourseExplorerProps {
   locale: string;
+  isLocked?: boolean;
 }
 
 type AssignmentFilter = "all" | "assigned" | "unassigned" | "archived";
 
 export function TrainingCourseExplorer({
   locale,
+  isLocked = false,
 }: TrainingCourseExplorerProps): React.ReactElement {
   const t = useTranslations("admin.training");
   const tCommon = useTranslations("admin");
@@ -80,7 +86,7 @@ export function TrainingCourseExplorer({
   }, [searchInput]);
 
   const options = React.useMemo(() => {
-    // "all"/"assigned"/"unassigned" look at non-archived courses only — the
+    // "all"/"assigned"/"unassigned" look at non-archived courses only â€” the
     // chips show archived as its own bucket, both server-side.
     const opts: CoursesFilterOptions = { limit: PAGE_SIZE, page };
     if (filter === "archived") {
@@ -99,14 +105,76 @@ export function TrainingCourseExplorer({
     isLoading,
     isFetching,
     refetch,
-  } = useCourses(options);
+  } = useCourses(options, !isLocked);
   const archiveMutation = useArchiveCourse();
   const unarchiveMutation = useUnarchiveCourse();
   const deleteMutation = useDeleteCourse();
 
+  // Dummy data for locked supervisors
+  const dummyCourses = React.useMemo<PaginatedCoursesResponse>(() => {
+    const now = new Date().toISOString();
+    const makeCourse = (
+      id: string,
+      titleEn: string,
+      titleEs: string,
+      purposeEn: string,
+      purposeEs: string,
+      chapterCount: number,
+      quizCount: number,
+    ) => ({
+      id,
+      titleEn,
+      titleEs,
+      purposeEn,
+      purposeEs,
+      status: "published" as const,
+      version: 1,
+      createdAt: now,
+      updatedAt: now,
+      assignedCount: 0,
+      chapterCount,
+      quizCount,
+      hasQuiz: quizCount > 0,
+    });
+
+    return {
+      items: [
+        makeCourse(
+          "demo-food-safety",
+          "Food Safety Basics",
+          "Conceptos básicos de seguridad alimentaria",
+          "Learn the fundamentals of food safety and hygiene.",
+          "Aprenda los fundamentos de seguridad e higiene alimentaria.",
+          5,
+          1,
+        ),
+        makeCourse(
+          "demo-knife-skills",
+          "Knife Skills",
+          "Habilidades con cuchillos",
+          "Master essential knife techniques for kitchen efficiency.",
+          "Domine las técnicas esenciales con cuchillos.",
+          4,
+          0,
+        ),
+        makeCourse(
+          "demo-allergen-awareness",
+          "Allergen Awareness",
+          "Conciencia sobre alérgenos",
+          "Learn to identify and manage common food allergens.",
+          "Aprenda a identificar y gestionar alérgenos comunes.",
+          3,
+          1,
+        ),
+      ],
+      meta: { page: 1, limit: 3, total: 3, totalPages: 1 },
+      counts: { all: 3, assigned: 2, unassigned: 1, archived: 0 },
+    };
+  }, []);
   const courseRows = React.useMemo<TrainingCourseRow[]>(() => {
-    if (!coursesData?.items) return [];
-    return coursesData.items.map((bc) => {
+    const data = isLocked ? dummyCourses : coursesData;
+    if (!data?.items) return [];
+    return data.items.map((bc) => {
       const assignCount = Array.isArray(bc.assignUsers)
         ? bc.assignUsers.length
         : (bc.assignedCount ?? 0);
@@ -140,11 +208,11 @@ export function TrainingCourseExplorer({
         isVersioned: (bc.version ?? 1) > 1 || Boolean(bc.rootCourseId),
       };
     });
-  }, [coursesData?.items]);
+  }, [coursesData?.items, dummyCourses, isLocked]);
 
   // Chips read the server-computed bucket counts (GET /courses meta.counts)
-  // — they cover the whole table, not just the visible page/bucket.
-  const filterCounts = coursesData?.counts;
+  // â€” they cover the whole table, not just the visible page/bucket.
+  const filterCounts = isLocked ? dummyCourses.counts : coursesData?.counts;
 
   React.useEffect(() => {
     if (!successToast) return;
@@ -163,7 +231,7 @@ export function TrainingCourseExplorer({
   );
 
   const filteredRows = courseRows;
-  const totalPages = coursesData?.meta.totalPages ?? 1;
+  const totalPages = isLocked ? 1 : (coursesData?.meta.totalPages ?? 1);
   const canPage = totalPages > 1;
 
   async function handleArchive(courseId: string): Promise<void> {
@@ -207,16 +275,14 @@ export function TrainingCourseExplorer({
 
   function handleAssigned(count: number): void {
     void refetch();
-
     if (assigningCourse) {
       const courseTitle =
         (isEs
           ? assigningCourse.titleEs || assigningCourse.titleEn
           : assigningCourse.titleEn || assigningCourse.titleEs) ||
         assigningCourse.slug;
-
       const message = isEs
-        ? `Se asignó correctamente a ${count} ${count === 1 ? "empleado" : "empleados"} a "${courseTitle}".`
+        ? `Se asignÃ³ correctamente a ${count} ${count === 1 ? "empleado" : "empleados"} a "${courseTitle}".`
         : `Successfully assigned ${count} ${count === 1 ? "employee" : "employees"} to "${courseTitle}".`;
       setSuccessToast(message);
     }
@@ -248,7 +314,7 @@ export function TrainingCourseExplorer({
         <h1 className="font-[family-name:var(--font-display)] text-xl sm:text-2xl font-bold leading-snug sm:leading-display tracking-tight text-[var(--color-ink)]">
           {isEs ? "Cursos" : "Courses"}
         </h1>
-        {canManage ? (
+        {canManage && !isLocked ? (
           <Button
             type="button"
             icon={LuPlus}
@@ -259,364 +325,329 @@ export function TrainingCourseExplorer({
         ) : null}
       </div>
 
-      {/* Filter Chips: All / Assigned / Unassigned / Archived */}
-      <FilterChips
-        label={t("filterAssignment")}
-        value={filter}
-        onChange={(v) => {
-          setFilter(v as AssignmentFilter);
-          setPage(1);
-        }}
-        chips={[
-          {
-            value: "all",
-            label: tCommon("filterAll"),
-            count: filterCounts?.all,
-          },
-          {
-            value: "assigned",
-            label: isEs ? "Asignados" : "Assigned",
-            count: filterCounts?.assigned,
-          },
-          {
-            value: "unassigned",
-            label: isEs ? "No asignados" : "Unassigned",
-            count: filterCounts?.unassigned,
-          },
-          ...(canManage
-            ? [
-                {
-                  value: "archived",
-                  label: isEs ? "Archivados" : "Archived",
-                  count: filterCounts?.archived,
-                },
-              ]
-            : []),
-        ]}
-      />
+      {isLocked && <LockedSupervisorBanner locale={locale} />}
 
-      {/* Search Input Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="find" role="search">
-          <LuSearch aria-hidden="true" className="i" />
-          <label className="sr-only" htmlFor="training-search">
-            {t("searchLabel")}
-          </label>
-          <input
-            id="training-search"
-            type="search"
-            value={searchInput}
-            placeholder={t("searchPlaceholder")}
-            onChange={(e) => setSearchInput(e.target.value)}
-          />
-          {searchInput ? (
-            <button
-              type="button"
-              onClick={() => setSearchInput("")}
-              aria-label={t("clearSearch")}
-              className="shrink-0 text-[var(--color-ink-3)] hover:text-[var(--color-ink)]"
-            >
-              <LuX aria-hidden="true" />
-            </button>
-          ) : null}
+      <div
+        className="space-y-5"
+        style={
+          isLocked
+            ? { filter: "blur(4px)", pointerEvents: "none", userSelect: "none" }
+            : undefined
+        }
+      >
+        {/* Filter Chips: All / Assigned / Unassigned / Archived */}
+        <FilterChips
+          label={t("filterAssignment")}
+          value={filter}
+          onChange={(v) => {
+            setFilter(v as AssignmentFilter);
+            setPage(1);
+          }}
+          chips={[
+            {
+              value: "all",
+              label: tCommon("filterAll"),
+              count: filterCounts?.all,
+            },
+            {
+              value: "assigned",
+              label: isEs ? "Asignados" : "Assigned",
+              count: filterCounts?.assigned,
+            },
+            {
+              value: "unassigned",
+              label: isEs ? "No asignados" : "Unassigned",
+              count: filterCounts?.unassigned,
+            },
+            ...(canManage
+              ? [
+                  {
+                    value: "archived",
+                    label: isEs ? "Archivados" : "Archived",
+                    count: filterCounts?.archived,
+                  },
+                ]
+              : []),
+          ]}
+        />
+
+        {/* Search Input Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="find" role="search">
+            <LuSearch aria-hidden="true" className="i" />
+            <label className="sr-only" htmlFor="training-search">
+              {t("searchLabel")}
+            </label>
+            <input
+              id="training-search"
+              type="search"
+              value={searchInput}
+              placeholder={t("searchPlaceholder")}
+              onChange={(e) => setSearchInput(e.target.value)}
+            />
+            {searchInput ? (
+              <button
+                type="button"
+                onClick={() => setSearchInput("")}
+                aria-label={t("clearSearch")}
+                className="shrink-0 text-[var(--color-ink-3)] hover:text-[var(--color-ink)] cursor-pointer"
+              >
+                <LuX aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
+
+          <p className="text-sm leading-meta text-[var(--color-ink-2)]">
+            {t("countSummary", {
+              total: coursesData?.meta.total ?? 0,
+              shown: courseRows.length,
+            })}
+          </p>
         </div>
 
-        <p className="text-sm leading-meta text-[var(--color-ink-2)]">
-          {t("countSummary", {
-            total: coursesData?.meta.total ?? 0,
-            shown: courseRows.length,
-          })}
-        </p>
-      </div>
-
-      {/* Course List / Empty States */}
-      {isLoading ? (
-        <TrainingCoursesListSkeleton count={5} />
-      ) : courseRows.length === 0 ? (
-        filter === "archived" ||
-        filter !== "all" ||
-        searchQuery.trim() !== "" ? (
-          filter === "archived" ? (
-            <EmptyState
-              icon={LuArchive}
-              title={isEs ? "No hay cursos archivados" : "No archived courses"}
-              body={
-                isEs
-                  ? "Los cursos que archives aparecerán aquí para restaurarlos o eliminarlos."
-                  : "Courses you archive will appear here where you can restore or delete them."
-              }
-              action={
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    setSearchInput("");
-                    setFilter("all");
-                  }}
-                >
-                  {tCommon("clearFilters")}
-                </Button>
-              }
-            />
-          ) : (
-            <EmptyState
-              icon={LuSearch}
-              title={t("noMatchHeading")}
-              body={t("noMatchBody")}
-              action={
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    setSearchInput("");
-                    setFilter("all");
-                  }}
-                >
-                  {tCommon("clearFilters")}
-                </Button>
-              }
-            />
-          )
-        ) : (
+        {/* Course List / Empty States */}
+        {isLoading ? (
+          <TrainingCoursesListSkeleton count={5} />
+        ) : courseRows.length === 0 ? (
           <EmptyState
-            icon={LuGraduationCap}
-            title={t("emptyHeading")}
-            body={t("emptyBody")}
+            icon={filter === "archived" ? LuArchive : LuSearch}
+            title={
+              filter === "archived"
+                ? isEs
+                  ? "No hay cursos archivados"
+                  : "No archived courses"
+                : t("noMatchHeading")
+            }
+            body={
+              filter === "archived"
+                ? isEs
+                  ? "Los cursos archivados aparecerán aquí."
+                  : "Archived courses will appear here."
+                : t("noMatchBody")
+            }
             action={
               <Button
-                icon={LuPlus}
-                onClick={() => router.push(`/${locale}/admin/training/new`)}
+                variant="secondary"
+                onClick={() => {
+                  setSearchInput("");
+                  setFilter("all");
+                }}
               >
-                {t("newCourse")}
+                {tCommon("clearFilters")}
               </Button>
             }
           />
-        )
-      ) : (
-        <ul className="divide-y divide-[var(--color-line)] rounded-[var(--radius-lg)] border border-[var(--color-line-2)] bg-[var(--color-surface)]">
-          {courseRows.map((row) => {
-            const title = titleOf(row);
-            const purpose = isEs
-              ? row.course.purposeEs || row.course.purposeEn
-              : row.course.purposeEn || row.course.purposeEs;
-            const hasQuiz = Boolean(row.course.quizId);
-            const isAssigned = row.assignmentCount > 0;
-            const isArchived = Boolean(row.course.isArchived);
+        ) : (
+          <ul className="divide-y divide-[var(--color-line)] rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)]">
+            {courseRows.map((row) => {
+              const title = titleOf(row);
+              const purpose = isEs
+                ? row.course.purposeEs || row.course.purposeEn
+                : row.course.purposeEn || row.course.purposeEs;
+              const hasQuiz = Boolean(row.course.quizId);
+              const isAssigned = row.assignmentCount > 0;
+              const isArchived = row.course.isArchived;
 
-            const updated = new Date(row.course.updatedAt).toLocaleDateString(
-              isEs ? "es" : "en",
-              { day: "numeric", month: "short", year: "numeric" },
-            );
-            const courseDetailHref = `/${locale}/admin/training/${row.course.id}`;
+              const updated = new Date(row.course.updatedAt).toLocaleDateString(
+                isEs ? "es" : "en",
+                { day: "numeric", month: "short", year: "numeric" },
+              );
+              const courseDetailHref = `/${locale}/admin/training/${row.course.id}`;
 
-            return (
-              <li
-                key={row.course.id}
-                onClick={() => router.push(courseDetailHref)}
-                className={cn(
-                  "group flex flex-col justify-between gap-4 px-4 py-5 transition-colors duration-[var(--dur)] ease-[var(--ease)] hover:bg-[var(--color-wash)] md:flex-row md:items-center cursor-pointer",
-                  isArchived &&
-                    "bg-[var(--color-wash)]/40 opacity-80 hover:opacity-100",
-                )}
-              >
-                <div className="flex min-w-0 flex-1 items-start gap-4">
-                  <Link
-                    href={courseDetailHref}
-                    onClick={(e) => e.stopPropagation()}
-                    className="shrink-0 transition-transform group-hover:scale-105 active:scale-95 text-left"
-                    title={title}
-                  >
-                    <IconTile size="lg" icon={LuGraduationCap} />
-                  </Link>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <Link
-                        href={courseDetailHref}
-                        onClick={(e) => e.stopPropagation()}
-                        className="min-w-0 truncate text-base font-semibold leading-heading text-[var(--color-ink)] transition-colors hover:text-[var(--color-brand-600)]"
-                      >
-                        {title}
-                      </Link>
-
-                      {/* Status pill: Archived / Assigned / Unassigned */}
-                      {isArchived ? (
-                        <StatusPill tone="neutral" withDot>
-                          {isEs ? "Archivado" : "Archived"}
-                        </StatusPill>
-                      ) : isAssigned ? (
-                        <StatusPill tone="ok" withDot>
-                          {t("statusAssigned")}
-                        </StatusPill>
-                      ) : (
-                        <StatusPill tone="neutral" withDot>
-                          {t("statusUnassigned")}
-                        </StatusPill>
-                      )}
-
-                      {/* Version Pill — shown for any course in a version
-                          lineage (v2+, or a republished v1 snapshot that was
-                          unarchived back into the live list). */}
-                      {row.isVersioned && row.course.version ? (
-                        <StatusPill tone="info">
-                          v{row.course.version}
-                        </StatusPill>
+              return (
+                <li
+                  key={row.course.id}
+                  onClick={() => router.push(courseDetailHref)}
+                  className={cn(
+                    "group flex flex-col justify-between gap-4 px-4 py-5 transition-colors duration-[var(--dur)] ease-[var(--ease)]",
+                    isArchived &&
+                      "bg-[var(--color-wash)]/40 opacity-80 hover:opacity-100",
+                  )}
+                >
+                  <div className="flex min-w-0 flex-1 items-start gap-4">
+                    <Link
+                      href={courseDetailHref}
+                      onClick={(e) => e.stopPropagation()}
+                      className="shrink-0 transition-transform group-hover:scale-105 active:scale-95"
+                      title={title}
+                    >
+                      <IconTile size="lg" icon={LuGraduationCap} />
+                    </Link>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <Link
+                          href={courseDetailHref}
+                          onClick={(e) => e.stopPropagation()}
+                          className="min-w-0 truncate text-base font-semibold leading-heading text-[var(--color-ink)]"
+                        >
+                          {title}
+                        </Link>
+                        {/* Status pill: Archived / Assigned / Unassigned */}
+                        {isArchived ? (
+                          <StatusPill tone="neutral" withDot>
+                            {isEs ? "Archivado" : "Archived"}
+                          </StatusPill>
+                        ) : isAssigned ? (
+                          <StatusPill tone="ok" withDot>
+                            {t("statusAssigned")}
+                          </StatusPill>
+                        ) : (
+                          <StatusPill tone="neutral" withDot>
+                            {t("statusUnassigned")}
+                          </StatusPill>
+                        )}
+                      </div>
+                      {purpose ? (
+                        <p className="mt-1 line-clamp-2 text-sm leading-body text-[var(--color-ink-2)]">
+                          {purpose}
+                        </p>
+                      ) : null}
+                      {/* Metadata line */}
+                      <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-body text-[var(--color-ink-2)]">
+                        <span>
+                          {t("totalAssigned", { count: row.assignmentCount })}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>
+                          {isEs
+                            ? `${row.course.chapterCount ?? 0} ${(row.course.chapterCount ?? 0) === 1 ? "capÃ­tulo" : "capÃ­tulos"}`
+                            : `${row.course.chapterCount ?? 0} ${(row.course.chapterCount ?? 0) === 1 ? "chapter" : "chapters"}`}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span suppressHydrationWarning>
+                          {t("updatedAgo", { when: updated })}
+                        </span>
+                      </p>
+                    </div>
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      className="flex shrink-0 items-center justify-between border-t border-[var(--color-line)] px-4 py-5"
+                    >
+                      {/* Assign Button â€” only for active courses */}
+                      {!isArchived ? (
+                        <Button
+                          type="button"
+                          variant="neutral"
+                          size="sm"
+                          icon={LuUserPlus}
+                          onClick={() => setAssigningCourse(row.course)}
+                        >
+                          {t("assignAction")}
+                        </Button>
                       ) : null}
 
-                      {/* Quiz Pill */}
-                      {hasQuiz ? null : (
-                        <StatusPill tone="warn">{t("noQuiz")}</StatusPill>
-                      )}
+                      {canManage ? (
+                        <RowActions
+                          triggerLabel={t("rowActionsLabel", { title })}
+                          items={
+                            isArchived
+                              ? [
+                                  {
+                                    label: isEs
+                                      ? "Restaurar curso"
+                                      : "Restore course",
+                                    icon: LuRotateCcw,
+                                    onSelect: () =>
+                                      handleUnarchive(row.course.id),
+                                  },
+                                  {
+                                    label: isEs
+                                      ? "Eliminar permanentemente"
+                                      : "Delete permanently",
+                                    icon: LuTrash2,
+                                    destructive: true,
+                                    confirmTitle: isEs
+                                      ? "Eliminar curso"
+                                      : "Delete course",
+                                    confirmDescription: isEs
+                                      ? `\"${title}\" y su contenido se eliminarÃ¡n permanentemente. Est`
+                                      : `"${title}" and its contents will be permanently removed. Thi`,
+                                    confirmLabel: isEs ? "Eliminar" : "Delete",
+                                    onSelect: () => handleDelete(row.course.id),
+                                  },
+                                ]
+                              : [
+                                  {
+                                    label: t("rowEdit"),
+                                    icon: LuFilePen,
+                                    onSelect: () =>
+                                      router.push(
+                                        `/${locale}/admin/training/${row.course.id}/edit`,
+                                      ),
+                                  },
+                                  {
+                                    label: t("rowArchive"),
+                                    icon: LuArchive,
+                                    destructive: true,
+                                    confirmTitle: isEs
+                                      ? "Archivar curso"
+                                      : "Archive course",
+                                    confirmDescription: isEs
+                                      ? `\"${title}\" se archivarÃ¡. Las personas asignadas ya no lo ver`
+                                      : `"${title}" will be archived. Anyone assigned will see it as`,
+                                    confirmLabel: isEs ? "Archivar" : "Archive",
+                                    onSelect: () =>
+                                      handleArchive(row.course.id),
+                                  },
+                                ]
+                          }
+                        />
+                      ) : null}
                     </div>
-
-                    {purpose ? (
-                      <p className="mt-1 line-clamp-2 text-sm leading-body text-[var(--color-ink-2)]">
-                        {purpose}
-                      </p>
-                    ) : null}
-
-                    {/* Metadata line */}
-                    <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-meta text-[var(--color-ink-3)]">
-                      <span>
-                        {t("totalAssigned", { count: row.assignmentCount })}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span>
-                        {isEs
-                          ? `${row.course.chapterCount ?? 0} ${(row.course.chapterCount ?? 0) === 1 ? "capítulo" : "capítulos"}`
-                          : `${row.course.chapterCount ?? 0} ${(row.course.chapterCount ?? 0) === 1 ? "chapter" : "chapters"}`}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span suppressHydrationWarning>
-                        {t("updatedAgo", { when: updated })}
-                      </span>
-                    </p>
                   </div>
-                </div>
-
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  className="flex shrink-0 items-center justify-between border-t border-[var(--color-line-2)]/60 pt-3 md:border-t-0 md:pt-0 w-full md:w-auto gap-2 md:justify-end"
-                >
-                  {/* Assign Button — only for active courses */}
-                  {!isArchived ? (
-                    <Button
-                      type="button"
-                      variant="neutral"
-                      size="sm"
-                      icon={LuUserPlus}
-                      onClick={() => setAssigningCourse(row.course)}
-                    >
-                      {t("assignAction")}
-                    </Button>
-                  ) : null}
-
-                  {canManage ? (
-                    <RowActions
-                      triggerLabel={t("rowActionsLabel", { title })}
-                      items={
-                        isArchived
-                          ? [
-                              {
-                                label: isEs
-                                  ? "Restaurar curso"
-                                  : "Restore course",
-                                icon: LuRotateCcw,
-                                onSelect: () => handleUnarchive(row.course.id),
-                              },
-                              {
-                                label: isEs
-                                  ? "Eliminar permanentemente"
-                                  : "Delete permanently",
-                                icon: LuTrash2,
-                                destructive: true,
-                                confirmTitle: isEs
-                                  ? "Eliminar curso"
-                                  : "Delete course",
-                                confirmDescription: isEs
-                                  ? `"${title}" y su contenido se eliminarán permanentemente. Esto no se puede deshacer.`
-                                  : `"${title}" and its contents will be permanently removed. This can't be undone.`,
-                                confirmLabel: isEs ? "Eliminar" : "Delete",
-                                onSelect: () => handleDelete(row.course.id),
-                              },
-                            ]
-                          : [
-                              {
-                                label: t("rowEdit"),
-                                icon: LuFilePen,
-                                onSelect: () =>
-                                  router.push(
-                                    `/${locale}/admin/training/${row.course.id}/edit`,
-                                  ),
-                              },
-                              {
-                                label: t("rowArchive"),
-                                icon: LuArchive,
-                                destructive: true,
-                                confirmTitle: isEs
-                                  ? "Archivar curso"
-                                  : "Archive course",
-                                confirmDescription: isEs
-                                  ? `"${title}" se archivará. Las personas asignadas ya no lo verán.`
-                                  : `"${title}" will be archived. Anyone assigned will see it as gone.`,
-                                confirmLabel: isEs ? "Archivar" : "Archive",
-                                onSelect: () => handleArchive(row.course.id),
-                              },
-                            ]
-                      }
-                    />
-                  ) : null}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
-      {/* Pagination — Prev / Next over the server pages (GET /courses
-          page param). Only when the active bucket has more than one page. */}
-      {canPage ? (
-        <div className="flex items-center justify-between border-t border-[var(--color-line)] px-4 py-3 text-xs font-medium text-[var(--color-ink-3)]">
-          <span>
-            {t("pageSummary", {
-              page: coursesData?.meta.page ?? 1,
-              total: totalPages,
+                </li>
+              );
             })}
-          </span>
-          <div className="flex items-center gap-2 sm:gap-2">
-            <button
-              aria-label={isEs ? "Página anterior" : "Previous page"}
-              type="button"
-              disabled={(coursesData?.meta.page ?? 1) <= 1 || isFetching}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded border border-[var(--color-line-2)] disabled:opacity-40 disabled:cursor-not-allowed enabled:hover:bg-[var(--color-panel)] text-xs cursor-pointer"
-            >
-              <LuChevronLeft aria-hidden="true" />
-            </button>
-            <span className="min-h-[32px] min-w-[32px] flex items-center justify-center px-2 rounded bg-[var(--color-panel)] font-bold text-[var(--color-ink)] text-xs tabular-nums">
-              {coursesData?.meta.page ?? 1}
-            </span>
-            <button
-              aria-label={isEs ? "Página siguiente" : "Next page"}
-              type="button"
-              disabled={
-                (coursesData?.meta.page ?? 1) >= totalPages || isFetching
-              }
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded border border-[var(--color-line-2)] disabled:opacity-40 disabled:cursor-not-allowed enabled:hover:bg-[var(--color-panel)] text-xs cursor-pointer"
-            >
-              <LuChevronRight aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      ) : null}
+          </ul>
+        )}
 
-      {/* Pop-up Assignment Modal */}
-      <CourseAssignmentModal
-        open={Boolean(assigningCourse)}
-        onClose={() => setAssigningCourse(null)}
-        locale={locale}
-        course={assigningCourse}
-        onAssigned={handleAssigned}
-      />
+        {/* Pagination â€” Prev / Next over the server pages (GET /courses
+            page param). Only when the active bucket has more than one page. */}
+        {canPage ? (
+          <div className="flex items-center justify-between border-t border-[var(--color-line)] px-4 py-3">
+            <span>
+              {t("pageSummary", {
+                page: coursesData?.meta.page ?? 1,
+                total: totalPages,
+              })}
+            </span>
+            <div className="flex items-center gap-2 sm:gap-2">
+              <button
+                aria-label={isEs ? "PÃ¡gina anterior" : "Previous page"}
+                type="button"
+                disabled={(coursesData?.meta.page ?? 1) <= 1 || isFetching}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded border border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-ink)] hover:bg-[var(--color-wash)] transition-colors"
+              >
+                <LuChevronLeft aria-hidden="true" />
+              </button>
+              <span className="min-h-[32px] min-w-[32px] flex items-center justify-center px-2 rounded text-sm font-medium text-[var(--color-ink)]">
+                {coursesData?.meta.page ?? 1}
+              </span>
+              <button
+                aria-label={isEs ? "PÃ¡gina siguiente" : "Next page"}
+                type="button"
+                disabled={
+                  (coursesData?.meta.page ?? 1) >= totalPages || isFetching
+                }
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded border border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-ink)] hover:bg-[var(--color-wash)] transition-colors"
+              >
+                <LuChevronRight aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Pop-up Assignment Modal */}
+        <CourseAssignmentModal
+          open={Boolean(assigningCourse)}
+          onClose={() => setAssigningCourse(null)}
+          locale={locale}
+          course={assigningCourse}
+          onAssigned={handleAssigned}
+        />
+      </div>
     </div>
   );
 }

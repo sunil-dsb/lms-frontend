@@ -92,10 +92,11 @@ export default async function AdminEmployeesPage({
     .join("; ");
 
   let canInvite = false;
+  let isLocked = false;
   try {
     const { employee: me } = await fetchMe(cookieHeader);
     if (isSupervisor(me.role) && !me.supervisorPortalUnlocked) {
-      redirect(`/${locale}/admin/my-training`);
+      isLocked = true;
     }
     canInvite = canInviteEmployees(me.role);
   } catch {
@@ -128,6 +129,7 @@ export default async function AdminEmployeesPage({
         initialOverdueTraining={overdueTraining}
         locale={locale}
         labels={labels}
+        isLocked={isLocked}
       />
     </div>
   );

@@ -37,6 +37,7 @@ interface AdminCourseViewProps {
   mode?: string | null;
   linkedProcedure?: Procedure | null;
   initialRole?: string;
+  isLocked?: boolean;
 }
 
 function isQuestionAuthored(q: any): boolean {
@@ -71,17 +72,23 @@ export function AdminCourseView({
   mode,
   linkedProcedure,
   initialRole,
+  isLocked = false,
 }: AdminCourseViewProps): React.ReactElement {
   const isEs = locale === "es";
 
   // --- 1. ALL HOOKS CALLED UNCONDITIONALLY AT THE TOP ---
-  const { data: apiCourse, isLoading, isError } = useCourse(courseId);
+  const {
+    data: apiCourse,
+    isLoading,
+    isError,
+  } = useCourse(courseId, !isLocked);
 
   // Hook to fetch specific chapter via API on chapter click
   const targetChapterParam = chapterNumber ? String(chapterNumber) : "";
   const { data: apiChapter, isLoading: isChapterLoading } = useChapter(
     targetChapterParam,
     courseId,
+    !isLocked,
   );
 
   const [course, setCourse] = React.useState<Procedure | null>(
@@ -98,7 +105,7 @@ export function AdminCourseView({
     React.useState<BackendCourse | null>(null);
 
   const { data: versions = [], isLoading: isLoadingVersions } =
-    useCourseVersions(apiCourse?.rootCourseId || courseId);
+    useCourseVersions(apiCourse?.rootCourseId || courseId, !isLocked);
 
   React.useEffect(() => {
     setMounted(true);
@@ -274,6 +281,60 @@ export function AdminCourseView({
   }, [activeCourse, locale]);
 
   // --- 2. CONDITIONAL RENDERING (ALL HOOKS HAVE COMPLETED) ---
+
+  if (isLocked) {
+    return (
+      <div
+        className="mx-auto max-w-page space-y-6 px-4 py-8 sm:px-6"
+        style={{
+          filter: "blur(4px)",
+          pointerEvents: "none",
+          userSelect: "none",
+        }}
+      >
+        <div>
+          <p className="text-sm font-medium text-[var(--color-ink-3)]">
+            {isEs ? "Capacitación" : "Training"}
+          </p>
+          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-bold text-[var(--color-ink)]">
+            {isEs
+              ? "Conceptos básicos de seguridad alimentaria"
+              : "Food Safety Basics"}
+          </h1>
+          <p className="mt-2 max-w-2xl text-[var(--color-ink-2)]">
+            {isEs
+              ? "Aprende los fundamentos de seguridad e higiene alimentaria."
+              : "Learn the fundamentals of food safety and hygiene."}
+          </p>
+        </div>
+        <div className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-5">
+          {[
+            "Safe food handling",
+            "Personal hygiene",
+            "Temperature control",
+          ].map((title, index) => (
+            <div
+              key={title}
+              className="flex items-center gap-4 rounded-md border border-[var(--color-line)] p-4"
+            >
+              <span className="flex size-8 items-center justify-center rounded-full bg-[var(--color-panel)] text-sm font-semibold">
+                {index + 1}
+              </span>
+              <span className="font-medium text-[var(--color-ink)]">
+                {isEs
+                  ? [
+                      "Manipulación segura",
+                      "Higiene personal",
+                      "Control de temperatura",
+                    ][index]
+                  : title}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   // Loading state when course is being fetched
   if (isLoading && !course) {

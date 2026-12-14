@@ -14,6 +14,7 @@ import {
   LuX,
 } from "react-icons/lu";
 import { PageHeader } from "@/components/admin/page-header";
+import { LockedSupervisorBanner } from "@/components/admin/locked-supervisor-banner";
 import { Button } from "@/components/ui/button";
 import { CapsuleTabs } from "@/components/ui/capsule-tabs";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -37,6 +38,7 @@ const PAGE_SIZE = 10;
 interface ProgressOverviewProps {
   locale: string;
   data: TrainingProgressData;
+  isLocked?: boolean;
   initialStatus?: StatusFilter;
   initialGroupBy?: GroupBy;
 }
@@ -51,6 +53,7 @@ interface ProgressOverviewProps {
 export function ProgressOverview({
   locale,
   data,
+  isLocked = false,
   initialStatus = "all",
   initialGroupBy = "employee",
 }: ProgressOverviewProps): React.ReactElement {
@@ -155,6 +158,7 @@ export function ProgressOverview({
         { groupBy?: GroupBy } | undefined;
       return previousOptions?.groupBy === groupBy ? previous : undefined;
     },
+    enabled: !isLocked,
   });
   const progressData = progressQuery.data ??
     data ?? {
@@ -204,244 +208,256 @@ export function ProgressOverview({
         subtitle={t("subtitle")}
       />
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <CapsuleTabs
-          ariaLabel={t("groupBy")}
-          value={groupBy}
-          onChange={setGroup}
-          tabs={[
-            {
-              value: "employee",
-              label: t("byEmployee"),
-              count: progressData.counts?.employees,
-            },
-            {
-              value: "course",
-              label: t("byCourse"),
-              count: progressData.counts?.courses,
-            },
-          ]}
-        />
-
-        <CapsuleTabs
-          ariaLabel={t("statusFilter")}
-          value={statusFilter}
-          onChange={setStatus}
-          className="w-full max-w-full overflow-x-auto sm:w-auto"
-          compact
-          tabs={[
-            { value: "all", label: t("filterAll") },
-            { value: "not_started", label: t("statusNotStarted") },
-            { value: "in_progress", label: t("statusInProgress") },
-            { value: "due_soon", label: t("statusDueSoon") },
-            { value: "complete", label: t("statusDone") },
-            { value: "overdue", label: t("statusOverdue") },
-          ]}
-        />
-      </div>
-
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden">
-        <div
-          className="relative w-full max-w-[320px]"
-          style={{ maxWidth: "320px" }}
-        >
-          <LuSearch
-            aria-hidden="true"
-            size={16}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-ink-3)]"
+      {isLocked && <LockedSupervisorBanner locale={locale} />}
+      <div
+        className="space-y-4"
+        style={
+          isLocked
+            ? { filter: "blur(4px)", pointerEvents: "none", userSelect: "none" }
+            : undefined
+        }
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <CapsuleTabs
+            ariaLabel={t("groupBy")}
+            value={groupBy}
+            onChange={setGroup}
+            tabs={[
+              {
+                value: "employee",
+                label: t("byEmployee"),
+                count: progressData.counts?.employees,
+              },
+              {
+                value: "course",
+                label: t("byCourse"),
+                count: progressData.counts?.courses,
+              },
+            ]}
           />
 
-          <Input
-            type="text"
-            value={search}
-            onChange={(event) => {
-              if (groupBy === "employee") {
-                setEmployeeSearch(event.target.value);
-              } else {
-                setCourseSearch(event.target.value);
-              }
-            }}
-            aria-label={
-              groupBy === "employee"
-                ? t("searchEmployeesLabel")
-                : t("searchCoursesLabel")
-            }
-            placeholder={
-              groupBy === "employee"
-                ? t("searchEmployeesPlaceholder")
-                : t("searchCoursesPlaceholder")
-            }
-            className="h-9 w-full !pl-10 !pr-10"
+          <CapsuleTabs
+            ariaLabel={t("statusFilter")}
+            value={statusFilter}
+            onChange={setStatus}
+            className="w-full max-w-full overflow-x-auto sm:w-auto"
+            compact
+            tabs={[
+              { value: "all", label: t("filterAll") },
+              { value: "not_started", label: t("statusNotStarted") },
+              { value: "in_progress", label: t("statusInProgress") },
+              { value: "due_soon", label: t("statusDueSoon") },
+              { value: "complete", label: t("statusDone") },
+              { value: "overdue", label: t("statusOverdue") },
+            ]}
+          />
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden">
+          <div
+            className="relative w-full max-w-[320px]"
             style={{ maxWidth: "320px" }}
-          />
+          >
+            <LuSearch
+              aria-hidden="true"
+              size={16}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-ink-3)]"
+            />
 
-          {search && (
-            <button
-              type="button"
-              aria-label={t("clearSearch")}
-              onClick={() => {
+            <Input
+              type="text"
+              value={search}
+              onChange={(event) => {
                 if (groupBy === "employee") {
-                  setEmployeeSearch("");
+                  setEmployeeSearch(event.target.value);
                 } else {
-                  setCourseSearch("");
+                  setCourseSearch(event.target.value);
                 }
               }}
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-[var(--color-ink-3)] hover:bg-[var(--color-panel)] hover:text-[var(--color-ink)]"
-            >
-              <LuX aria-hidden="true" size={16} />
-            </button>
-          )}
-        </div>
+              aria-label={
+                groupBy === "employee"
+                  ? t("searchEmployeesLabel")
+                  : t("searchCoursesLabel")
+              }
+              placeholder={
+                groupBy === "employee"
+                  ? t("searchEmployeesPlaceholder")
+                  : t("searchCoursesPlaceholder")
+              }
+              className="h-9 w-full !pl-10 !pr-10"
+              style={{ maxWidth: "320px" }}
+            />
 
-        {/* Export CSV & PDF download buttons */}
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="surface"
-            size="sm"
-            icon={isExporting ? LuLoader : LuDownload}
-            disabled={isExporting}
-            onClick={handleExportCsv}
-            title={t("exportCsv")}
-          >
-            {t("exportCsv")}
-          </Button>
-          <Button
-            type="button"
-            variant="neutral"
-            size="sm"
-            icon={LuFileText}
-            onClick={handleExportPdf}
-            title={t("exportPdf")}
-          >
-            {t("exportPdf")}
-          </Button>
-        </div>
-      </div>
+            {search && (
+              <button
+                type="button"
+                aria-label={t("clearSearch")}
+                onClick={() => {
+                  if (groupBy === "employee") {
+                    setEmployeeSearch("");
+                  } else {
+                    setCourseSearch("");
+                  }
+                }}
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-[var(--color-ink-3)] hover:bg-[var(--color-panel)] hover:text-[var(--color-ink)]"
+              >
+                <LuX aria-hidden="true" size={16} />
+              </button>
+            )}
+          </div>
 
-      {progressQuery.isFetching ? (
-        <p
-          role="status"
-          className="flex items-center gap-2 text-sm text-[var(--color-ink-2)]"
-        >
-          <LuLoader
-            aria-hidden="true"
-            className="size-4 animate-spin text-[var(--color-brand-600)]"
-          />
-          {t("loadingProgress")}
-        </p>
-      ) : null}
-
-      {progressQuery.isPending && !progressQuery.data ? (
-        <ProgressRowsSkeleton />
-      ) : progressQuery.isError && !progressQuery.data ? (
-        <EmptyState
-          icon={LuGraduationCap}
-          title={t("loadErrorHeading")}
-          body={t("loadErrorBody")}
-          action={
+          {/* Export CSV & PDF download buttons */}
+          <div className="flex items-center gap-2">
             <Button
               type="button"
-              variant="secondary"
-              onClick={() => void progressQuery.refetch()}
+              variant="surface"
+              size="sm"
+              icon={isExporting ? LuLoader : LuDownload}
+              disabled={isExporting}
+              onClick={handleExportCsv}
+              title={t("exportCsv")}
             >
-              {t("retry")}
+              {t("exportCsv")}
             </Button>
-          }
-        />
-      ) : visibleCount === 0 ? (
-        debouncedSearch ? (
-          <EmptyState
-            icon={LuSearch}
-            title={t("noSearchResultsHeading")}
-            body={
-              groupBy === "employee"
-                ? t("noEmployeeSearchResultsBody", { query: debouncedSearch })
-                : t("noCourseSearchResultsBody", { query: debouncedSearch })
-            }
-            action={
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => {
-                  if (groupBy === "employee") setEmployeeSearch("");
-                  else setCourseSearch("");
-                }}
-              >
-                {t("clearSearch")}
-              </Button>
-            }
-          />
-        ) : statusFilter !== "all" ? (
-          <EmptyState
-            icon={statusFilter === "complete" ? LuCircleCheck : LuGraduationCap}
-            title={
-              statusFilter === "overdue"
-                ? t("noOverdueHeading")
-                : t("noStatusResultsHeading")
-            }
-            body={
-              statusFilter === "overdue"
-                ? t("noOverdueBody")
-                : t("noStatusResultsBody")
-            }
-            action={
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setStatus("all")}
-              >
-                {tAdmin("clearFilter")}
-              </Button>
-            }
-          />
-        ) : (
+            <Button
+              type="button"
+              variant="neutral"
+              size="sm"
+              icon={LuFileText}
+              onClick={handleExportPdf}
+              title={t("exportPdf")}
+            >
+              {t("exportPdf")}
+            </Button>
+          </div>
+        </div>
+
+        {progressQuery.isFetching ? (
+          <p
+            role="status"
+            className="flex items-center gap-2 text-sm text-[var(--color-ink-2)]"
+          >
+            <LuLoader
+              aria-hidden="true"
+              className="size-4 animate-spin text-[var(--color-brand-600)]"
+            />
+            {t("loadingProgress")}
+          </p>
+        ) : null}
+
+        {progressQuery.isPending && !progressQuery.data ? (
+          <ProgressRowsSkeleton />
+        ) : progressQuery.isError && !progressQuery.data ? (
           <EmptyState
             icon={LuGraduationCap}
-            title={t("emptyHeading")}
-            body={t("emptyBody")}
-          />
-        )
-      ) : groupBy === "employee" ? (
-        <div
-          aria-busy={progressQuery.isFetching}
-          className={progressQuery.isFetching ? "opacity-60" : undefined}
-        >
-          <EmployeeProgressTable locale={locale} rows={visibleEmployeeRows} />
-        </div>
-      ) : (
-        <div
-          aria-busy={progressQuery.isFetching}
-          className={progressQuery.isFetching ? "opacity-60" : undefined}
-        >
-          <CourseProgressTable locale={locale} rows={visibleCourseRows} />
-        </div>
-      )}
-
-      {visibleCount > 0 ? (
-        <div className="pt-2 print:hidden">
-          <Pagination
-            page={displayedPage}
-            totalPages={totalPages}
-            totalItems={visibleCount}
-            pageSize={PAGE_SIZE}
-            onPageChange={(nextPage) => {
-              setPage(nextPage);
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-            isEs={locale === "es"}
-            itemLabel={
-              groupBy === "employee"
-                ? locale === "es"
-                  ? "empleados"
-                  : "employees"
-                : locale === "es"
-                  ? "cursos"
-                  : "courses"
+            title={t("loadErrorHeading")}
+            body={t("loadErrorBody")}
+            action={
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => void progressQuery.refetch()}
+              >
+                {t("retry")}
+              </Button>
             }
           />
-        </div>
-      ) : null}
+        ) : visibleCount === 0 ? (
+          debouncedSearch ? (
+            <EmptyState
+              icon={LuSearch}
+              title={t("noSearchResultsHeading")}
+              body={
+                groupBy === "employee"
+                  ? t("noEmployeeSearchResultsBody", { query: debouncedSearch })
+                  : t("noCourseSearchResultsBody", { query: debouncedSearch })
+              }
+              action={
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    if (groupBy === "employee") setEmployeeSearch("");
+                    else setCourseSearch("");
+                  }}
+                >
+                  {t("clearSearch")}
+                </Button>
+              }
+            />
+          ) : statusFilter !== "all" ? (
+            <EmptyState
+              icon={
+                statusFilter === "complete" ? LuCircleCheck : LuGraduationCap
+              }
+              title={
+                statusFilter === "overdue"
+                  ? t("noOverdueHeading")
+                  : t("noStatusResultsHeading")
+              }
+              body={
+                statusFilter === "overdue"
+                  ? t("noOverdueBody")
+                  : t("noStatusResultsBody")
+              }
+              action={
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setStatus("all")}
+                >
+                  {tAdmin("clearFilter")}
+                </Button>
+              }
+            />
+          ) : (
+            <EmptyState
+              icon={LuGraduationCap}
+              title={t("emptyHeading")}
+              body={t("emptyBody")}
+            />
+          )
+        ) : groupBy === "employee" ? (
+          <div
+            aria-busy={progressQuery.isFetching}
+            className={progressQuery.isFetching ? "opacity-60" : undefined}
+          >
+            <EmployeeProgressTable locale={locale} rows={visibleEmployeeRows} />
+          </div>
+        ) : (
+          <div
+            aria-busy={progressQuery.isFetching}
+            className={progressQuery.isFetching ? "opacity-60" : undefined}
+          >
+            <CourseProgressTable locale={locale} rows={visibleCourseRows} />
+          </div>
+        )}
+
+        {visibleCount > 0 ? (
+          <div className="pt-2 print:hidden">
+            <Pagination
+              page={displayedPage}
+              totalPages={totalPages}
+              totalItems={visibleCount}
+              pageSize={PAGE_SIZE}
+              onPageChange={(nextPage) => {
+                setPage(nextPage);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              isEs={locale === "es"}
+              itemLabel={
+                groupBy === "employee"
+                  ? locale === "es"
+                    ? "empleados"
+                    : "employees"
+                  : locale === "es"
+                    ? "cursos"
+                    : "courses"
+              }
+            />
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

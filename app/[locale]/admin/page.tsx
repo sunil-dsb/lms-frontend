@@ -59,6 +59,37 @@ import {
 import { buttonClassName } from "@/components/ui/button";
 import { isSupervisorPortalLocked } from "@/lib/supervisor-portal";
 
+function Stat({
+  label,
+  value,
+  icon,
+  note,
+  href,
+}: {
+  label: string;
+  value: string;
+  icon: React.ReactNode;
+  note: string;
+  href: string;
+  tone?: string;
+}): React.ReactElement {
+  return (
+    <Link
+      href={href}
+      className="rounded-[var(--radius-lg)] border border-[var(--color-line-2)] bg-[var(--color-surface)] p-5 shadow-e1 block"
+    >
+      <div className="flex items-center justify-between text-[var(--color-ink-2)] text-sm">
+        <span>{label}</span>
+        {icon}
+      </div>
+      <div className="mt-2 text-2xl font-bold text-[var(--color-ink)]">
+        {value}
+      </div>
+      <div className="mt-1 text-xs text-[var(--color-ink-3)]">{note}</div>
+    </Link>
+  );
+}
+
 interface PageProps {
   params: Promise<{ locale: string }>;
 }
@@ -101,13 +132,7 @@ export default async function AdminHomePage({
   let recentCourses: Awaited<ReturnType<typeof fetchCourses>> | null = null;
 
   try {
-    // Auth + workspace resolve together: listLocations does not depend on
-    // the /auth/me result (the match is local below), so running them in
-    // parallel saves one full backend round-trip before first paint.
-    const [me, { locations }] = await Promise.all([
-      fetchMe(cookieHeader),
-      listLocations(cookieHeader),
-    ]);
+    const me = await fetchMe(cookieHeader);
     meId = me.employee.id;
     meRole = me.employee.role;
 
@@ -117,6 +142,7 @@ export default async function AdminHomePage({
     if (isSupervisorPortalLocked(me.employee)) {
       lockedSupervisorName = me.employee.name;
     } else {
+      const { locations } = await listLocations(cookieHeader);
       const location =
         locations.find((l) => l.id === me.employee.locationId) ?? locations[0];
       const locationId = location?.id ?? me.employee.locationId;
@@ -163,7 +189,7 @@ export default async function AdminHomePage({
   }
 
   const now = Date.now();
-  const resume = resumeDraft(procedures, meId);
+  const resume = resumeDraft(procedures, meId ?? null);
 
   const groups = buildAttention({
     locale,
@@ -510,6 +536,28 @@ function SupervisorLockedHome({
 }): React.ReactElement {
   const isEs = locale === "es";
   const firstName = name.split(" ").filter(Boolean)[0] ?? name;
+  const trainingCopy = {
+    complete: isEs ? "Completado" : "Complete",
+    legendComplete: isEs ? "Completados" : "Complete",
+    legendOpen: isEs ? "En progreso" : "In progress",
+    legendOverdue: isEs ? "Atrasados" : "Overdue",
+    aria: isEs
+      ? "Formaci\u00f3n de demostraci\u00f3n"
+      : "Demo team training completion",
+  };
+  const teamCopy = {
+    summary: isEs ? "5 personas" : "5 people",
+    invited: isEs ? "1 invitado" : "1 invited",
+    allJoined: isEs ? "Todos unidos" : "All joined",
+    barAria: isEs ? "El equipo se ha unido" : "Team joined",
+  };
+  const libraryCopy = {
+    summary: isEs ? "Estado de la biblioteca" : "Library health",
+    legendBilingual: isEs ? "En ambos idiomas" : "In both languages",
+    legendMissing: isEs ? "Falta espa\u00f1ol" : "Missing Spanish",
+    legendDraft: isEs ? "Borrador" : "Draft",
+    barAria: isEs ? "Estado de demostraci\u00f3n" : "Demo library health",
+  };
 
   return (
     <div className="mx-auto max-w-page space-y-8 pb-12">
@@ -517,13 +565,13 @@ function SupervisorLockedHome({
         place={dateLabel}
         headline={
           isEs
-            ? `${firstName}, completa tu formación para desbloquear tu equipo.`
+            ? `${firstName}, completa tu formaci\u00f3n para desbloquear tu equipo.`
             : `${firstName}, finish your training to unlock your team.`
         }
         actions={[
           {
             href: `/${locale}/admin/my-training`,
-            label: isEs ? "Ir a Mi formación" : "Go to My Training",
+            label: isEs ? "Ir a Mi formaci\u00f3n" : "Go to My Training",
             icon: LuGraduationCap,
             primary: true,
           },
@@ -535,43 +583,91 @@ function SupervisorLockedHome({
         ]}
       />
 
-      <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
-        <div className="flex items-start gap-4">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-tint text-brand-700">
-            <LuGraduationCap aria-hidden="true" className="text-xl" />
-          </span>
-          <div className="min-w-0">
-            <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-ink">
-              {isEs
-                ? "Tu portal de supervisor está bloqueado"
-                : "Your supervisor portal is locked"}
-            </h2>
-            <p className="mt-2 max-w-2xl text-sm text-ink-2">
-              {isEs
-                ? "Completa todos los cursos asignados en Mi formación. Cuando termines el último, se desbloquearán Cursos, Mi equipo y Progreso del equipo."
-                : "Complete every course assigned to you in My Training. When the last one is finished, Courses, My Team and Team Progress unlock automatically."}
-            </p>
-            <div className="mt-5 flex flex-wrap gap-3">
-              <Link
-                href={`/${locale}/admin/my-training`}
-                className={buttonClassName({ variant: "primary" })}
-              >
-                {isEs ? "Abrir Mi formación" : "Open My Training"}
-              </Link>
-              <Link
-                href={`/${locale}/admin/library`}
-                className={buttonClassName({ variant: "secondary" })}
-              >
-                {isEs ? "Ver procedimientos" : "View procedures"}
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
+      <div
+        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        style={{
+          filter: "blur(4px)",
+          pointerEvents: "none",
+          userSelect: "none",
+        }}
+      >
+        <TrainingCompletionCard
+          href={`/${locale}/admin/training/progress`}
+          icon={LuGraduationCap}
+          label={isEs ? "Formaci\u00f3n del equipo" : "Team training"}
+          done={6}
+          open={3}
+          overdue={2}
+          copy={trainingCopy}
+        />
+        <TeamCard
+          href={`/${locale}/admin/employees`}
+          icon={LuUsers}
+          label={isEs ? "Equipo" : "Team"}
+          total={5}
+          joined={4}
+          invited={1}
+          people={[
+            { key: "demo-1", name: "Jordan Lee", avatar: avatarFor("demo-1") },
+            { key: "demo-2", name: "Maya Patel", avatar: avatarFor("demo-2") },
+            { key: "demo-3", name: "Alex Rivera", avatar: avatarFor("demo-3") },
+            { key: "demo-4", name: "Sam Chen", avatar: avatarFor("demo-4") },
+          ]}
+          copy={teamCopy}
+        />
+        <LibraryHealthCard
+          href={`/${locale}/admin/library`}
+          icon={LuBookOpen}
+          label={isEs ? "Estado de la biblioteca" : "Library health"}
+          bilingual={8}
+          missingSpanish={2}
+          drafts={1}
+          copy={libraryCopy}
+        />
+      </div>
+      <TeamTraining
+        summary={{
+          total: 1,
+          complete: 0,
+          overdueCount: 0,
+          overdue: [],
+          dueThisWeek: [
+            {
+              key: "demo-1",
+              name: "Jordan Lee",
+              initials: "JL",
+              courses: [
+                isEs ? "Curso de seguridad alimentaria" : "Food safety course",
+              ],
+              dueAt: new Date(Date.now() + 3 * 86_400_000).toISOString(),
+              trainings: [],
+            },
+          ],
+        }}
+        heading={isEs ? "Capacitación del equipo" : "Team training"}
+        progress={
+          isEs ? "0 de 1 capacitaciones completadas" : "0 of 1 trainings done"
+        }
+        seeAll={{
+          href: `/${locale}/admin/training/progress`,
+          label: isEs ? "Toda la capacitación" : "All training",
+        }}
+        locale={locale}
+        groups={{
+          overdue: isEs ? "Atrasado" : "Overdue",
+          dueThisWeek: isEs ? "Vence esta semana" : "Due this week",
+        }}
+        empty={{
+          title: "",
+          body: "",
+        }}
+        dueLabel={() => (isEs ? "Vence en 3 días" : "Due in 3 days")}
+        more={(n) => (isEs ? `${n} más` : `${n} more`)}
+        isBlurred={true}
+      />
     </div>
   );
 }
-
 /** One of the nine illustrated faces from the design canvas, picked from the
  *  employee's id so a person always gets the same one. */
 function avatarFor(id: string): string {
