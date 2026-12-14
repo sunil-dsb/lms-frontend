@@ -90,6 +90,12 @@ export async function renderTrainingCoursePage({
       currentEmployee &&
       canAccessAdminPortal(currentEmployee.role)
     ) {
+      if (
+        currentEmployee.role === "supervisor" &&
+        !currentEmployee.supervisorPortalUnlocked
+      ) {
+        redirect(`/${locale}/admin/my-training`);
+      }
       redirect(
         `/${locale}/admin/training/${id}${chapter ? `?chapter=${chapter}` : ""}${mode ? `&mode=${mode}` : ""}`,
       );

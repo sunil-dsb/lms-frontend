@@ -1,5 +1,7 @@
 "use client";
 
+import { LockedSupervisorBanner } from "@/components/admin/locked-supervisor-banner";
+
 import * as React from "react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -44,6 +46,8 @@ interface EmployeesClientTableProps {
     "all" | "supervisor" | "employee" | "manager" | "admin" | "super_admin";
   searchQuery?: string;
   locale: string;
+  /** Supervisor portal locked state - shows blurred content with lock overlay */
+  isLocked?: boolean;
   /** Label lookups translated by the server page. Role / station /
    *  location catalogs and the employee list are fetched client-side
    *  from the shared React Query cache. */
@@ -80,6 +84,7 @@ export function EmployeesClientTable({
   roleFilter,
   searchQuery,
   locale,
+  isLocked = false,
   labels,
 }: EmployeesClientTableProps): React.ReactElement {
   const router = useRouter();
@@ -111,27 +116,136 @@ export function EmployeesClientTable({
 
   // Trigger real server-side API queries on every filter, search, and page change
   const {
-    employees,
-    meta,
-    statusCounts: apiStatusCounts,
-    isLoading,
-  } = useEmployees({
-    page: currentPage,
-    limit: PAGE_SIZE,
-    status,
-    role,
-    stationId: station,
-    jobId: job,
-    q: debouncedSearch,
-    overdueTraining: overdueOnly,
-  });
+    employees: realEmployees,
+    meta: realMeta,
+    statusCounts: realStatusCounts,
+    isLoading: realIsLoading,
+  } = useEmployees(
+    {
+      page: currentPage,
+      limit: PAGE_SIZE,
+      status,
+      role,
+      stationId: station,
+      jobId: job,
+      q: debouncedSearch,
+      overdueTraining: overdueOnly,
+    },
+    !isLocked,
+  );
 
-  const { roles } = useRoles();
-  const { data: stations = [] } = useStations();
-  const { data: locationsData } = useLocations();
+  const { roles } = useRoles(!isLocked);
+  const { data: stations = [] } = useStations({ enabled: !isLocked });
+  const { data: locationsData } = useLocations(!isLocked);
   const locations = locationsData?.locations ?? [];
 
-  const { data: progress } = useQuery({
+  // Dummy data for locked supervisors
+  const dummyEmployees = React.useMemo(
+    () => [
+      {
+        id: "1",
+        name: "John Doe",
+        email: "john@example.com",
+        status: "active" as const,
+        role: "employee",
+        jobs: [{ name: "Line Cook" }],
+        stations: [{ name: "Grill" }],
+        overdueCourses: [],
+        hasOverdueTraining: false,
+        employeeCode: "EMP001",
+        createdAt: new Date().toISOString(),
+        deactivatedAt: null,
+        locationName: "Main",
+        roleIds: [],
+        stationIds: [],
+        locationId: "loc1",
+      } as any,
+      {
+        id: "2",
+        name: "Jane Smith",
+        email: "jane@example.com",
+        status: "active" as const,
+        role: "employee",
+        jobs: [{ name: "Prep Cook" }],
+        stations: [{ name: "Prep" }],
+        overdueCourses: [],
+        hasOverdueTraining: false,
+        employeeCode: "EMP002",
+        createdAt: new Date().toISOString(),
+        deactivatedAt: null,
+        locationName: "Main",
+        roleIds: [],
+        stationIds: [],
+        locationId: "loc1",
+      } as any,
+      {
+        id: "3",
+        name: "Bob Wilson",
+        email: "bob@example.com",
+        status: "pending" as const,
+        role: "employee",
+        jobs: [{ name: "Dishwasher" }],
+        stations: [{ name: "Dish" }],
+        overdueCourses: [],
+        hasOverdueTraining: false,
+        employeeCode: "EMP003",
+        createdAt: new Date().toISOString(),
+        deactivatedAt: null,
+        locationName: "Main",
+        roleIds: [],
+        stationIds: [],
+        locationId: "loc1",
+      } as any,
+      {
+        id: "4",
+        name: "Alice Brown",
+        email: "alice@example.com",
+        status: "active" as const,
+        role: "employee",
+        jobs: [{ name: "Server" }],
+        stations: [{ name: "Front" }],
+        overdueCourses: [],
+        hasOverdueTraining: false,
+        employeeCode: "EMP004",
+        createdAt: new Date().toISOString(),
+        deactivatedAt: null,
+        locationName: "Main",
+        roleIds: [],
+        stationIds: [],
+        locationId: "loc1",
+      } as any,
+      {
+        id: "5",
+        name: "Charlie Davis",
+        email: "charlie@example.com",
+        status: "active" as const,
+        role: "employee",
+        jobs: [{ name: "Host" }],
+        stations: [{ name: "Host" }],
+        overdueCourses: [],
+        hasOverdueTraining: false,
+        employeeCode: "EMP005",
+        createdAt: new Date().toISOString(),
+        deactivatedAt: null,
+        locationName: "Main",
+        roleIds: [],
+        stationIds: [],
+        locationId: "loc1",
+      } as any,
+    ],
+    [],
+  );
+
+  const employees = isLocked ? dummyEmployees : realEmployees;
+  const meta = isLocked
+    ? { total: dummyEmployees.length, totalPages: 1, page: 1 }
+    : realMeta;
+  const statusCounts = isLocked
+    ? { all: dummyEmployees.length, pending: 1, active: 4, deactivated: 0 }
+    : (realStatusCounts ?? { all: 0, pending: 0, active: 0, deactivated: 0 });
+  const isLoading = isLocked ? false : realIsLoading;
+
+  const { data: progressData } = useQuery({
     queryKey: [
       "admin-training-progress",
       { groupBy: "employee", includeAssignments: true, limit: 100 },
@@ -142,11 +256,12 @@ export function EmployeesClientTable({
         includeAssignments: true,
         limit: 100,
       }),
+    enabled: !isLocked,
   });
 
   const trainingByEmployee = React.useMemo(() => {
     const map = new Map<string, TrainingCounts>();
-    for (const row of progress?.employees ?? []) {
+    for (const row of progressData?.employees ?? []) {
       const overdue = row.assignments
         ? row.assignments.filter((a) => a.isOverdue && !a.isComplete).length
         : row.status === "overdue"
@@ -159,7 +274,7 @@ export function EmployeesClientTable({
       });
     }
     return map;
-  }, [progress]);
+  }, [progressData]);
 
   const { employee: me } = useMe();
   const isSuper = isSuperAdmin(me?.role);
@@ -171,14 +286,6 @@ export function EmployeesClientTable({
     if (employee.id === me?.id && !isSuper) return;
     router.push(`/${locale}/admin/employees/${employee.id}/edit`);
   }
-
-  // Real status counts from server query
-  const statusCounts = apiStatusCounts ?? {
-    all: meta?.total ?? employees.length,
-    pending: 0,
-    active: 0,
-    deactivated: 0,
-  };
 
   const totalItems = meta?.total ?? employees.length;
   const totalPages =
@@ -354,7 +461,7 @@ export function EmployeesClientTable({
     router.push(`/${locale}/admin/employees/${id}`);
   }
 
-  return (
+  const content = (
     <div className="space-y-5">
       {/* 2-Row Full-Width Toolbar */}
       <div className="flex flex-col gap-4">
@@ -666,7 +773,7 @@ export function EmployeesClientTable({
 
                   const roleLabels =
                     Array.isArray(e.jobs) && e.jobs.length
-                      ? e.jobs.map((j) => j.name)
+                      ? e.jobs.map((j: { name: string }) => j.name)
                       : (e.roleIds ?? (e as any).jobIds ?? [])
                           .map((id: string) => roleLabel.get(id))
                           .filter((s: string | undefined): s is string =>
@@ -674,7 +781,7 @@ export function EmployeesClientTable({
                           );
                   const stationLabels =
                     Array.isArray(e.stations) && e.stations.length
-                      ? e.stations.map((st) => st.name)
+                      ? e.stations.map((st: { name: string }) => st.name)
                       : (e.stationIds ?? [])
                           .map((id: string) => stationLabel.get(id))
                           .filter((s: string | undefined): s is string =>
@@ -798,7 +905,7 @@ export function EmployeesClientTable({
 
                       const roleLabels =
                         Array.isArray(e.jobs) && e.jobs.length
-                          ? e.jobs.map((job) => job.name)
+                          ? e.jobs.map((job: { name: string }) => job.name)
                           : (e.roleIds ?? (e as any).jobIds ?? [])
                               .map((id: string) => roleLabel.get(id))
                               .filter((s: string | undefined): s is string =>
@@ -806,7 +913,7 @@ export function EmployeesClientTable({
                               );
                       const stationLabels =
                         Array.isArray(e.stations) && e.stations.length
-                          ? e.stations.map((st) => st.name)
+                          ? e.stations.map((st: { name: string }) => st.name)
                           : (e.stationIds ?? [])
                               .map((id: string) => stationLabel.get(id))
                               .filter((s: string | undefined): s is string =>
@@ -927,6 +1034,23 @@ export function EmployeesClientTable({
         </div>
       ) : null}
     </div>
+  );
+
+  return isLocked ? (
+    <>
+      <LockedSupervisorBanner locale={locale} />
+      <div
+        style={{
+          filter: "blur(4px)",
+          pointerEvents: "none",
+          userSelect: "none",
+        }}
+      >
+        {content}
+      </div>
+    </>
+  ) : (
+    content
   );
 }
 

@@ -57,7 +57,8 @@ export function CourseChaptersView({
   const isAdministrator =
     isAdmin ??
     Boolean(
-      basePath?.includes("/admin/") ||
+      (basePath?.includes("/admin/") &&
+        !basePath?.includes("/admin/my-training")) ||
       employee?.role === "admin" ||
       employee?.role === "super_admin",
     );

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -52,8 +53,10 @@ export function ChapterQuizFooterNav({
 
   return (
     <div
-      className="fixed bottom-0 right-0 z-30 flex justify-center"
-      style={{ left: sidebarOffsetPx ? `${sidebarOffsetPx}px` : 0 }}
+      className={cn(
+        "fixed bottom-0 right-0 z-30 flex justify-center left-0",
+        sidebarOffsetPx && sidebarOffsetPx > 0 && "lg:left-[280px]",
+      )}
     >
       <div
         className="flex w-full max-w-doc items-center gap-3 px-4 sm:px-6 pt-4"
