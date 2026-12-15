@@ -336,7 +336,7 @@ export function EmployeeEditPage({
         ? { jobIds: form.roleIds, stationIds: form.stationIds }
         : {}),
       ...(form.accessLevel === "employee"
-        ? { supervisorIds: form.supervisorIds }
+        ? { supervisorIds: form.supervisorIds, managerIds: form.managerIds }
         : {}),
       ...(form.accessLevel === "supervisor"
         ? { managerIds: form.managerIds }
@@ -470,8 +470,14 @@ export function EmployeeEditPage({
           }}
           onRolesChange={(ids) => setRoleIds(ids)}
           onStationsChange={setStationIds}
-          onSupervisorsChange={(ids) => update("supervisorIds", ids)}
-          onManagersChange={(ids) => update("managerIds", ids)}
+          onSupervisorsChange={(ids) => {
+            update("supervisorIds", ids);
+            if (ids.length > 0) update("managerIds", []);
+          }}
+          onManagersChange={(ids) => {
+            update("managerIds", ids);
+            if (ids.length > 0) update("supervisorIds", []);
+          }}
           onSubordinatesChange={(ids) => update("subordinateIds", ids)}
         />
         {error ? (

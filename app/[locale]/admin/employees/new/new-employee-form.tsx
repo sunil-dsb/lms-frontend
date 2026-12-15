@@ -4,6 +4,7 @@ import * as React from "react";
 import { useState, useTransition, useMemo, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -75,6 +76,9 @@ export function NewEmployeeForm({
   currentUserLocationId,
 }: NewEmployeeFormProps): React.ReactElement {
   const t = useTranslations("admin");
+  const searchParams = useSearchParams();
+  const preselectedManagerId = searchParams.get("managerId");
+  const preselectedLocationId = searchParams.get("locationId");
 
   // Filter out any mock 'loc-main' id from initial locations
   const validInitialLocations = initialLocations.filter(
@@ -96,7 +100,22 @@ export function NewEmployeeForm({
     filteredLocations[0]?.id ||
     validInitialLocations[0]?.id ||
     "";
-  const [form, setForm] = useState<FormState>(initialState(defaultLocationId));
+  const [form, setForm] = useState<FormState>(() => {
+    const base = initialState(
+      (preselectedLocationId &&
+        filteredLocations.some((l) => l.id === preselectedLocationId) &&
+        preselectedLocationId) ||
+        defaultLocationId,
+    );
+    if (preselectedManagerId) {
+      return {
+        ...base,
+        accessLevel: "employee",
+        managerIds: [preselectedManagerId],
+      };
+    }
+    return base;
+  });
 
   const [allStations, setAllStations] = useState<Station[]>([]);
   const [availableStations, setAvailableStations] = useState<Station[]>([]);
@@ -417,7 +436,10 @@ export function NewEmployeeForm({
           hourlyRate: form.hourlyRate.trim() || null,
           supervisorIds:
             form.accessLevel === "employee" ? form.supervisorIds : [],
-          managerIds: form.accessLevel === "supervisor" ? form.managerIds : [],
+          managerIds:
+            form.accessLevel === "employee" || form.accessLevel === "supervisor"
+              ? form.managerIds
+              : [],
           subordinateIds:
             form.accessLevel === "supervisor" || form.accessLevel === "manager"
               ? form.subordinateIds
@@ -557,8 +579,14 @@ export function NewEmployeeForm({
           onAccessChange={(level) => void setAccessLevel(level)}
           onRolesChange={(ids) => void handleRoleIdsChange(ids)}
           onStationsChange={handleStationIdsChange}
-          onSupervisorsChange={(ids) => update("supervisorIds", ids)}
-          onManagersChange={(ids) => update("managerIds", ids)}
+          onSupervisorsChange={(ids) => {
+            update("supervisorIds", ids);
+            if (ids.length > 0) update("managerIds", []);
+          }}
+          onManagersChange={(ids) => {
+            update("managerIds", ids);
+            if (ids.length > 0) update("supervisorIds", []);
+          }}
           onSubordinatesChange={(ids) => update("subordinateIds", ids)}
         />
         {error ? (
