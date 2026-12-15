@@ -57,9 +57,7 @@ import {
 } from "@/services/courses/api";
 import { ChangeDueDateModal } from "@/components/admin/change-due-date-modal";
 import { useUpdateAssignmentDueDates } from "@/services/courses/hooks";
-import { useRoles } from "@/services/jobs/hooks";
-import { useStations } from "@/services/stations/hooks";
-import { useLocations } from "@/services/locations/hooks";
+
 import { useMe } from "@/services/auth/hooks";
 import {
   canAssignCourses,
@@ -238,10 +236,7 @@ export function EmployeeDetailClient({
   // (staleTime 0, always fresh): concurrent views still share one in-flight
   // jobs/stations/locations call, and every mount refetches so the data is
   // never stale.
-  const { roles } = useRoles();
-  const { data: stations = [] } = useStations();
-  const { data: locationsData } = useLocations();
-  const locations = locationsData?.locations ?? [];
+
   const [assignCourseOpen, setAssignCourseOpen] = useState(false);
   const [manageSubordinatesOpen, setManageSubordinatesOpen] = useState(false);
   const [unassigningCourse, setUnassigningCourse] = useState<{
@@ -288,55 +283,19 @@ export function EmployeeDetailClient({
     setCopied(ok);
   }
 
-  // Lookup maps for the role / station chips
-  const roleLabel = useMemo(
-    () => new Map(roles.map((r) => [r.id, r.name] as const)),
-    [roles],
-  );
-  const stationLabel = useMemo(
-    () => new Map(stations.map((s) => [s.id, s.name] as const)),
-    [stations],
-  );
-
-  // Job / station labels: prefer denormalised names carried by the
-  // employee response itself (same shape as GET /auth/me — `jobs` /
-  // `stations` arrays of {id, name}). When the backend provides them,
-  // no catalog lookup is involved at all; the id→name maps from the
-  // cached catalogs stay purely as a fallback for responses that still
-  // return bare ids.
   const [roleLabels, stationLabels] = useMemo(() => {
     if (!employee) return [[], []];
-    const denormJobs = Array.isArray(employee.jobs) ? employee.jobs : null;
+    const denormJobs = Array.isArray(employee.jobs) ? employee.jobs : [];
     const denormStations = Array.isArray(employee.stations)
       ? employee.stations
-      : null;
-    const rIds = employee.roleIds ?? (employee as any).jobIds ?? [];
-    const sIds = employee.stationIds ?? [];
-    const nameFor = (
-      xid: string,
-      denorm: Array<{ id: string; name: string }> | null,
-      map: Map<string, string>,
-    ): string | undefined =>
-      denorm?.find((d) => d.id === xid)?.name ?? map.get(xid);
+      : [];
     return [
-      rIds
-        .map((rid: string) => nameFor(rid, denormJobs, roleLabel))
-        .filter((s: string | undefined): s is string => Boolean(s)),
-      sIds
-        .map((sid: string) => nameFor(sid, denormStations, stationLabel))
-        .filter((s: string | undefined): s is string => Boolean(s)),
+      denormJobs.map((j) => j.name).filter(Boolean),
+      denormStations.map((s) => s.name).filter(Boolean),
     ];
-  }, [employee, roleLabel, stationLabel]);
+  }, [employee]);
 
-  // Resolve location name either from employee or loaded locations
-  const resolvedLocationName = useMemo(() => {
-    if (employee?.locationName) return employee.locationName;
-    if (employee?.locationId) {
-      const match = locations.find((loc) => loc.id === employee.locationId);
-      if (match) return match.name;
-    }
-    return "";
-  }, [employee?.locationName, employee?.locationId, locations]);
+  const resolvedLocationName = employee?.locationName ?? "";
 
   // Training for this person — dedicated admin endpoint
   // (GET /api/v1/employees/:id/training). Separate query from the employee
@@ -696,12 +655,12 @@ export function EmployeeDetailClient({
                   />
                 </dd>
               </div>
-              <div className="sm:col-span-2">
-                <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-                  {isEs ? "Supervisores asignados" : "Assigned Supervisors"}
-                </dt>
-                <dd className="mt-1 min-w-0">
-                  {employee?.supervisors && employee.supervisors.length > 0 ? (
+              {employee?.supervisors && employee.supervisors.length > 0 ? (
+                <div className="sm:col-span-2">
+                  <dt className="text-sm font-medium text-[var(--color-ink-3)]">
+                    {isEs ? "Supervisores asignados" : "Assigned Supervisors"}
+                  </dt>
+                  <dd className="mt-1 min-w-0">
                     <div className="flex flex-wrap gap-2">
                       {employee.supervisors.map((s) => (
                         <span
@@ -712,13 +671,40 @@ export function EmployeeDetailClient({
                         </span>
                       ))}
                     </div>
-                  ) : (
+                  </dd>
+                </div>
+              ) : employee?.managers && employee.managers.length > 0 ? (
+                <div className="sm:col-span-2">
+                  <dt className="text-sm font-medium text-[var(--color-ink-3)]">
+                    {isEs
+                      ? "Gerentes asignados (Directo)"
+                      : "Assigned Managers (Direct)"}
+                  </dt>
+                  <dd className="mt-1 min-w-0">
+                    <div className="flex flex-wrap gap-2">
+                      {employee.managers.map((m) => (
+                        <span
+                          key={m.id}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-panel)] px-3 py-1 text-xs font-medium text-[var(--color-ink)] border border-[var(--color-line-2)] shadow-2xs"
+                        >
+                          <span className="font-semibold">{m.name}</span>
+                        </span>
+                      ))}
+                    </div>
+                  </dd>
+                </div>
+              ) : (
+                <div className="sm:col-span-2">
+                  <dt className="text-sm font-medium text-[var(--color-ink-3)]">
+                    {isEs ? "Supervisores asignados" : "Assigned Supervisors"}
+                  </dt>
+                  <dd className="mt-1 min-w-0">
                     <span className="text-sm text-[var(--color-ink-3)]">
                       {isEs ? "Ninguno asignado" : "None assigned"}
                     </span>
-                  )}
-                </dd>
-              </div>
+                  </dd>
+                </div>
+              )}
             </>
           ) : null}
           {employee?.role === "supervisor" ? (
@@ -829,6 +815,72 @@ export function EmployeeDetailClient({
                       : isEs
                         ? "No hay supervisores asignados a este gerente todavía."
                         : "No supervisors assigned to this manager yet."}
+                  </span>
+                )}
+              </dd>
+            </div>
+          )}
+
+          {targetRole === "manager" && (
+            <div className="sm:col-span-2 border-t border-[var(--color-line-2)] pt-4 mt-2">
+              <div>
+                <dt className="text-sm font-medium text-[var(--color-ink)]">
+                  {isEs
+                    ? "Empleados que reportan directamente"
+                    : "Employees Reporting Directly"}
+                </dt>
+                <p className="text-xs text-[var(--color-ink-3)] mt-0.5">
+                  {isEs
+                    ? "Empleados asignados directamente a este gerente, sin supervisor."
+                    : "Employees assigned directly to this manager without a supervisor."}
+                </p>
+              </div>
+              {employee?.id &&
+                employee.status === "active" &&
+                (isSuper || isMgr) && (
+                  <Link
+                    href={`/${locale}/admin/employees/new?managerId=${encodeURIComponent(employee.id)}${employee.locationId ? `&locationId=${encodeURIComponent(employee.locationId)}` : ""}`}
+                    className="inline-flex items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-line-2)] bg-[var(--color-surface)] px-3 py-1 text-xs font-semibold text-[var(--color-ink)] hover:bg-[var(--color-panel)] transition-colors shrink-0"
+                  >
+                    <span aria-hidden="true">+</span>
+                    {isEs
+                      ? "Invitar empleado directo"
+                      : "Invite Direct Employee"}
+                  </Link>
+                )}
+              <dd className="mt-3 min-w-0">
+                {employee?.directEmployees &&
+                employee.directEmployees.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                    {employee.directEmployees.map((emp) => (
+                      <div
+                        key={emp.id}
+                        className="flex items-center gap-2 p-2 rounded-[var(--radius-md)] border border-[var(--color-line-2)] bg-[var(--color-surface)]"
+                      >
+                        <div className="size-7 rounded-full bg-[var(--color-panel)] border border-[var(--color-line-2)] flex items-center justify-center text-xs font-semibold text-[var(--color-ink-2)] shrink-0">
+                          {initials(emp.name)}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <Link
+                            href={`/${locale}/admin/employees/${emp.id}`}
+                            className="text-xs font-semibold text-[var(--color-ink)] hover:text-[var(--color-brand-600)] hover:underline truncate block"
+                          >
+                            {emp.name}
+                          </Link>
+                          {emp.email && (
+                            <p className="text-[11px] text-[var(--color-ink-3)] truncate">
+                              {emp.email}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="text-sm text-[var(--color-ink-3)] italic">
+                    {isEs
+                      ? "No hay empleados asignados directamente a este gerente todavía."
+                      : "No employees assigned directly to this manager yet."}
                   </span>
                 )}
               </dd>
