@@ -224,8 +224,16 @@ export function NewEmployeeForm({
   }
 
   function onLocationChange(newLocationId: string): void {
-    setForm((f) => ({ ...f, locationId: newLocationId }));
+    setForm((f) => ({
+      ...f,
+      locationId: newLocationId,
+      supervisorIds: [],
+      managerIds: [],
+      subordinateIds: [],
+    }));
     clearFieldError("locationId");
+    clearFieldError("supervisorIds");
+    clearFieldError("managerIds");
     if (error) setError(null);
   }
 

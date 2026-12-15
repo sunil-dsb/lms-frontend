@@ -49,6 +49,8 @@ export interface Employee {
     email?: string | null;
     role?: string;
     status?: string;
+    stationNames?: string[];
+    employeeCount?: number;
   }>;
   subordinateIds?: string[];
   directEmployees?: Array<{
@@ -57,6 +59,7 @@ export interface Employee {
     email?: string | null;
     role?: string;
     status?: string;
+    stationNames?: string[];
   }>;
   directEmployeeIds?: string[];
   /** Denormalised names from GET /api/auth/me — prefer these over extra lookups. */

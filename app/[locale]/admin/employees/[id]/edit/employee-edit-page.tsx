@@ -435,7 +435,15 @@ export function EmployeeEditPage({
             ) {
               setPendingLocationId(id);
             } else {
-              update("locationId", id);
+              setForm((f) => ({
+                ...f,
+                locationId: id,
+                supervisorIds: [],
+                managerIds: [],
+                subordinateIds: [],
+              }));
+              setFieldErrors({});
+              setError(null);
             }
           }}
         />

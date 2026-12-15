@@ -28,6 +28,7 @@ import {
 } from "react-icons/lu";
 
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { Avatar } from "@/components/ui/avatar";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
@@ -49,6 +50,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   fetchEmployeeById,
   fetchEmployeeTraining,
+  updateEmployeeSubordinates,
 } from "@/services/employees/api";
 import {
   revokeTrainingOverrideApi,
@@ -239,6 +241,7 @@ export function EmployeeDetailClient({
 
   const [assignCourseOpen, setAssignCourseOpen] = useState(false);
   const [manageSubordinatesOpen, setManageSubordinatesOpen] = useState(false);
+  const [removingMemberId, setRemovingMemberId] = useState<string | null>(null);
   const [unassigningCourse, setUnassigningCourse] = useState<{
     id: string;
     title: string;
@@ -283,6 +286,18 @@ export function EmployeeDetailClient({
     setCopied(ok);
   }
 
+  async function copyEmailAddress(): Promise<void> {
+    if (!employee?.email) return;
+    try {
+      await navigator.clipboard.writeText(employee.email);
+      toast.success(isEs ? "Correo copiado." : "Email copied.");
+    } catch {
+      toast.error(
+        isEs ? "No se pudo copiar el correo." : "Failed to copy email.",
+      );
+    }
+  }
+
   const [roleLabels, stationLabels] = useMemo(() => {
     if (!employee) return [[], []];
     const denormJobs = Array.isArray(employee.jobs) ? employee.jobs : [];
@@ -297,12 +312,17 @@ export function EmployeeDetailClient({
 
   const resolvedLocationName = employee?.locationName ?? "";
 
+  const [activeTab, setActiveTab] = useState<"overview" | "team" | "training">(
+    "overview",
+  );
+
   // Training for this person — dedicated admin endpoint
   // (GET /api/v1/employees/:id/training). Separate query from the employee
   // record so it refetches independently and stays cached keyed by id.
+  // Managers do not have assigned trainings.
   const trainingQuery = useQuery({
     queryKey: ["employee", "training", id],
-    enabled: Boolean(id),
+    enabled: Boolean(id) && employee?.role !== "manager",
     queryFn: () => fetchEmployeeTraining(id),
   });
 
@@ -383,6 +403,29 @@ export function EmployeeDetailClient({
     }
   }
 
+  async function handleRemoveTeamMember(memberId: string): Promise<void> {
+    if (!employee || !canManageSubordinates) return;
+    const currentIds = employee.subordinates?.map((sub) => sub.id) ?? [];
+    const nextIds = currentIds.filter((currentId) => currentId !== memberId);
+    setRemovingMemberId(memberId);
+    try {
+      await updateEmployeeSubordinates(employee.id, nextIds);
+      await queryClient.invalidateQueries({ queryKey: ["employee", id] });
+      toast.success(
+        isEs
+          ? "Miembro del equipo eliminado."
+          : "Team member removed from the team.",
+      );
+    } catch (err) {
+      const fallback = isEs
+        ? "No se pudo quitar al miembro del equipo."
+        : "Failed to remove the team member.";
+      toast.error(err instanceof Error && err.message ? err.message : fallback);
+    } finally {
+      setRemovingMemberId(null);
+    }
+  }
+
   const statusTone: StatusTone =
     employee?.status === "active"
       ? "ok"
@@ -397,6 +440,98 @@ export function EmployeeDetailClient({
         year: "numeric",
       })
     : "—";
+
+  const managerSupervisorCount = employee?.subordinates?.length ?? 0;
+  const managerDirectEmployeeCount = employee?.directEmployees?.length ?? 0;
+  const teamMemberCount =
+    employee?.role === "manager"
+      ? managerSupervisorCount + managerDirectEmployeeCount
+      : employee?.role === "supervisor"
+        ? managerSupervisorCount
+        : 0;
+
+  const reportTargets =
+    employee?.role === "employee"
+      ? (employee.supervisors?.length ?? 0) > 0
+        ? (employee.supervisors ?? [])
+        : (employee.managers ?? [])
+      : [];
+
+  const nextTrainingDueLabel = (() => {
+    const nextDue = trainingRows
+      .filter((row) => row.effectiveStatus !== "complete")
+      .map((row) => row.assignment.dueAt)
+      .filter((due): due is string => Boolean(due))
+      .sort((a, b) => new Date(a).getTime() - new Date(b).getTime())[0];
+    return nextDue
+      ? new Date(nextDue).toLocaleDateString(locale, {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        })
+      : "—";
+  })();
+
+  const headerStats: Array<{ label: string; value: string }> = [];
+  if (employee) {
+    if (employee.role === "manager") {
+      headerStats.push({
+        label: isEs ? "Supervisores" : "Supervisors",
+        value: String(managerSupervisorCount),
+      });
+      headerStats.push({
+        label: isEs ? "Empleados directos" : "Direct employees",
+        value: String(managerDirectEmployeeCount),
+      });
+      headerStats.push({
+        label: isEs ? "Se unió" : "Joined",
+        value: joinedLabel,
+      });
+    } else if (employee.role === "supervisor") {
+      headerStats.push({
+        label: isEs ? "Empleados" : "Employees",
+        value: String(managerSupervisorCount),
+      });
+      headerStats.push({
+        label: isEs ? "Progreso de capacitación" : "Training completion",
+        value: trainingSummary.total > 0 ? `${trainingSummary.share}%` : "—",
+      });
+      headerStats.push({
+        label: isEs ? "Se unió" : "Joined",
+        value: joinedLabel,
+      });
+    } else if (employee.role === "employee") {
+      headerStats.push({
+        label: isEs ? "Capacitación" : "Training",
+        value: isEs
+          ? `${trainingSummary.complete} de ${trainingSummary.total} hechos`
+          : `${trainingSummary.complete} of ${trainingSummary.total} done`,
+      });
+      headerStats.push({
+        label: isEs ? "Próximo vencimiento" : "Next due",
+        value: nextTrainingDueLabel,
+      });
+      headerStats.push({
+        label: isEs ? "Se unió" : "Joined",
+        value: joinedLabel,
+      });
+    } else {
+      headerStats.push({
+        label: isEs ? "Progreso de capacitación" : "Training completion",
+        value: trainingSummary.total > 0 ? `${trainingSummary.share}%` : "—",
+      });
+      headerStats.push({
+        label: isEs ? "Se unió" : "Joined",
+        value: joinedLabel,
+      });
+    }
+  }
+  const headerStatsGridClass =
+    headerStats.length >= 4
+      ? "grid-cols-2 sm:grid-cols-4"
+      : headerStats.length === 3
+        ? "grid-cols-1 sm:grid-cols-3"
+        : "grid-cols-2";
 
   if (employeeQuery.isError) {
     const errorMsg =
@@ -440,7 +575,7 @@ export function EmployeeDetailClient({
 
   return (
     <div className="mx-auto max-w-page space-y-6 pb-12">
-      {/* Top navigation chrome: back link on the left, Edit on the right */}
+      {/* Top navigation chrome: back link on the left, Assign Course on the right */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href={`/${locale}/admin/employees`}
@@ -449,106 +584,87 @@ export function EmployeeDetailClient({
           <LuArrowLeft className="size-4" aria-hidden="true" />
           <span>{t("backToList")}</span>
         </Link>
-        <div className="flex items-center gap-2">
-          {canAssignToThisEmployee && (
-            <Button
-              type="button"
-              variant="primary"
-              onClick={() => setAssignCourseOpen(true)}
-              icon={LuPlus}
-              disabled={!employee}
-            >
-              <span>{isEs ? "Asignar curso" : "Assign Course"}</span>
-            </Button>
-          )}
-          {/* {trainingSummary.total > 0 &&
-            (activeOverride ? (
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setConfirmRevokeOpen(true)}
-                icon={LuShieldOff}
-                disabled={!employee}
-              >
-                {tOverride("revokeButton")}
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setOverrideModalOpen(true)}
-                icon={LuShieldCheck}
-                disabled={!employee}
-              >
-                {tOverride("grantButton")}
-              </Button>
-            ))} */}
-          {canEditThisEmployee ? (
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => void openEdit()}
-              icon={LuPencil}
-              disabled={!employee}
-            >
-              {t("actionsEdit")}
-            </Button>
-          ) : null}
-        </div>
+        {canAssignToThisEmployee && (
+          <Button
+            type="button"
+            variant="primary"
+            onClick={() => setAssignCourseOpen(true)}
+            icon={LuPlus}
+            disabled={!employee}
+          >
+            <span>{isEs ? "Asignar curso" : "Assign Course"}</span>
+          </Button>
+        )}
       </div>
 
       <Card>
-        <CardContent className="flex flex-wrap items-start gap-4 p-6 sm:flex-nowrap">
-          <Avatar
-            initials={employee?.name ? initials(employee.name) : "—"}
-            size="md"
-          />
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold leading-display tracking-tight text-[var(--color-ink)] min-h-[32px]">
-                {employee?.name ?? ""}
-              </h1>
-              {employee?.role && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold capitalize bg-[var(--color-panel)] text-[var(--color-ink)] border border-[var(--color-line-2)]">
-                  {formatSystemRole(employee.role, isEs)}
-                </span>
-              )}
-              {employee?.status && (
-                <StatusPill tone={statusTone}>
-                  {t(statusKey(employee.status))}
-                </StatusPill>
+        <CardContent className="p-4 sm:p-6">
+          <div className="flex flex-wrap items-start gap-4">
+            <Avatar
+              initials={employee?.name ? initials(employee.name) : "—"}
+              size="md"
+            />
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="min-h-[32px] font-[family-name:var(--font-display)] text-2xl font-bold leading-display tracking-tight text-[var(--color-ink)]">
+                  {employee?.name ?? ""}
+                </h1>
+                {employee?.role && (
+                  <span className="inline-flex items-center rounded-full border border-[var(--color-line-2)] bg-[var(--color-panel)] px-2 py-1 text-xs font-semibold capitalize text-[var(--color-ink)]">
+                    {formatSystemRole(employee.role, isEs)}
+                  </span>
+                )}
+                {employee?.status && (
+                  <StatusPill tone={statusTone}>
+                    {t(statusKey(employee.status))}
+                  </StatusPill>
+                )}
+              </div>
+              <p className="mt-1 min-h-[20px] text-sm text-[var(--color-ink-2)]">
+                {employee
+                  ? [resolvedLocationName, employee.email]
+                      .filter(Boolean)
+                      .join(" · ") || "—"
+                  : ""}
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              {canEditThisEmployee ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => void openEdit()}
+                  icon={LuPencil}
+                  disabled={!employee}
+                >
+                  {isEs ? "Editar perfil" : "Edit profile"}
+                </Button>
+              ) : null}
+              {employee && (
+                <EmployeeRowActions
+                  locale={locale}
+                  employee={employee}
+                  hideEdit
+                />
               )}
             </div>
-            <p className="mt-2 text-sm text-[var(--color-ink-2)] min-h-[20px]">
-              {employee
-                ? oneLiner({
-                    roleLabels:
-                      roleLabels.length > 0
-                        ? roleLabels
-                        : employee.roleIds?.length ||
-                            (employee as any).jobIds?.length
-                          ? [t("detailRolesEmpty")]
-                          : [],
-                    stationLabels:
-                      stationLabels.length > 0
-                        ? stationLabels
-                        : employee.stationIds?.length
-                          ? [t("stationsEmpty")]
-                          : [],
-                    location: resolvedLocationName || null,
-                  })
-                : ""}
-            </p>
           </div>
-          <div className="shrink-0">
-            {employee && (
-              <EmployeeRowActions
-                locale={locale}
-                employee={employee}
-                hideEdit
-              />
-            )}
-          </div>
+          {headerStats.length > 0 && (
+            <dl
+              className={`mt-5 grid ${headerStatsGridClass} gap-4 border-t border-[var(--color-line)] pt-4`}
+            >
+              {headerStats.map((stat) => (
+                <div key={stat.label}>
+                  <dd className="font-[family-name:var(--font-display)] text-xl font-bold leading-display text-[var(--color-ink)]">
+                    {stat.value}
+                  </dd>
+                  <dt className="mt-1 text-xs font-medium text-[var(--color-ink-3)]">
+                    {stat.label}
+                  </dt>
+                </div>
+              ))}
+            </dl>
+          )}
         </CardContent>
       </Card>
 
@@ -579,699 +695,828 @@ export function EmployeeDetailClient({
         </div>
       ) : null}
 
-      {/* 1. Organization & Hierarchy */}
-      <FormSection
-        icon={LuBriefcase}
-        title={isEs ? "Organización y Jerarquía" : "Organization & Hierarchy"}
-        subtitle={
-          isEs
-            ? "Rol del sistema, ubicación, supervisores y puestos asignados."
-            : "System role, assigned location, supervisors, and stations."
-        }
-      >
-        <dl className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4 pt-1">
-          <div>
-            <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-              {isEs ? "Rol en el sistema" : "System Role"}
-            </dt>
-            <dd className="mt-1">
-              <span className="text-sm font-semibold capitalize text-[var(--color-ink)]">
-                {formatSystemRole(employee?.role, isEs)}
+      {/* Navigation Tabs */}
+      {employee ? (
+        <div className="flex items-center gap-1 border-b border-[var(--color-line-2)]">
+          <button
+            type="button"
+            onClick={() => setActiveTab("overview")}
+            className={`border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
+              activeTab === "overview"
+                ? "border-[var(--color-brand-500)] text-[var(--color-ink)]"
+                : "border-transparent text-[var(--color-ink-3)] hover:text-[var(--color-ink)]"
+            }`}
+          >
+            {isEs ? "Resumen" : "Overview"}
+          </button>
+          {(employee.role === "manager" || employee.role === "supervisor") && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("team")}
+              className={`inline-flex items-center gap-2 border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
+                activeTab === "team"
+                  ? "border-[var(--color-brand-500)] text-[var(--color-ink)]"
+                  : "border-transparent text-[var(--color-ink-3)] hover:text-[var(--color-ink)]"
+              }`}
+            >
+              <span>{isEs ? "Equipo" : "Team"}</span>
+              <span className="rounded-full bg-[var(--color-panel)] px-2 py-1 text-xs font-semibold text-[var(--color-ink-2)]">
+                {teamMemberCount}
               </span>
-            </dd>
-          </div>
-          <div>
-            <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-              {isEs ? "Código de empleado" : "Employee Code"}
-            </dt>
-            <dd className="mt-1 text-sm font-semibold text-[var(--color-ink)] font-mono">
-              {employee?.employeeCode || "—"}
-            </dd>
-          </div>
-          <div>
-            <dt className="flex items-center gap-2 text-sm font-medium text-[var(--color-ink-3)]">
-              <LuMapPin
-                className="size-4 shrink-0 text-[var(--color-ink-3)]"
-                aria-hidden="true"
-              />
-              <span>{t("detailFactLocation")}</span>
-            </dt>
-            <dd className="mt-1 text-sm font-semibold text-[var(--color-ink)]">
-              {resolvedLocationName || "—"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-              {isEs ? "Idioma preferido" : "Language Preference"}
-            </dt>
-            <dd className="mt-1 text-sm font-semibold text-[var(--color-ink)]">
-              {employee?.languagePref === "es"
-                ? "Español (ES)"
-                : "English (EN)"}
-            </dd>
-          </div>
+            </button>
+          )}
+          {employee.role !== "manager" && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("training")}
+              className={`inline-flex items-center gap-2 border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
+                activeTab === "training"
+                  ? "border-[var(--color-brand-500)] text-[var(--color-ink)]"
+                  : "border-transparent text-[var(--color-ink-3)] hover:text-[var(--color-ink)]"
+              }`}
+            >
+              <span>{isEs ? "Capacitación" : "Training"}</span>
+              {trainingRows.length > 0 && (
+                <span className="rounded-full bg-[var(--color-panel)] px-2 py-1 text-xs font-semibold text-[var(--color-ink-2)]">
+                  {trainingRows.length}
+                </span>
+              )}
+            </button>
+          )}
+        </div>
+      ) : null}
+
+      {activeTab === "overview" && (
+        <div className="space-y-4">
           {employee?.role === "employee" ? (
             <>
-              <div className="sm:col-span-2">
-                <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-                  {t("detailFactJobRole")}
-                </dt>
-                <dd className="mt-1 min-w-0">
-                  <ChipStack
-                    items={roleLabels}
-                    emptyText={employee ? t("jobRolesEmpty") : "—"}
-                  />
-                </dd>
-              </div>
-              <div className="sm:col-span-2">
-                <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-                  {t("detailFactStation")}
-                </dt>
-                <dd className="mt-1 min-w-0">
-                  <ChipStack
-                    items={stationLabels}
-                    tone="station"
-                    emptyText={employee ? t("stationsEmpty") : "—"}
-                  />
-                </dd>
-              </div>
-              {employee?.supervisors && employee.supervisors.length > 0 ? (
-                <div className="sm:col-span-2">
-                  <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-                    {isEs ? "Supervisores asignados" : "Assigned Supervisors"}
-                  </dt>
-                  <dd className="mt-1 min-w-0">
-                    <div className="flex flex-wrap gap-2">
-                      {employee.supervisors.map((s) => (
-                        <span
-                          key={s.id}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-panel)] px-3 py-1 text-xs font-medium text-[var(--color-ink)] border border-[var(--color-line-2)] shadow-2xs"
-                        >
-                          <span className="font-semibold">{s.name}</span>
+              <section className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4 sm:p-6">
+                <h2 className="font-[family-name:var(--font-ui)] text-lg font-semibold text-[var(--color-ink)]">
+                  {isEs ? "Trabajo" : "Work"}
+                </h2>
+                <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-3">
+                  <div>
+                    <dt className="text-sm font-medium text-[var(--color-ink-3)]">
+                      {t("detailFactJobRole")}
+                    </dt>
+                    <dd className="mt-1 min-w-0">
+                      <ChipStack
+                        items={roleLabels}
+                        emptyText={employee ? t("jobRolesEmpty") : "—"}
+                      />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-sm font-medium text-[var(--color-ink-3)]">
+                      {t("detailFactStation")}
+                    </dt>
+                    <dd className="mt-1 min-w-0">
+                      <ChipStack
+                        items={stationLabels}
+                        tone="station"
+                        emptyText={employee ? t("stationsEmpty") : "—"}
+                      />
+                    </dd>
+                  </div>
+                  <DetailItem label={t("detailFactLocation")}>
+                    {resolvedLocationName || "—"}
+                  </DetailItem>
+                  <div className="sm:col-span-3">
+                    <dt className="text-sm font-medium text-[var(--color-ink-3)]">
+                      {isEs ? "Reporta a" : "Reports to"}
+                    </dt>
+                    <dd className="mt-1 min-w-0">
+                      {reportTargets.length > 0 ? (
+                        <div className="flex flex-wrap gap-2">
+                          {reportTargets.map((person) => (
+                            <span
+                              key={person.id}
+                              className="inline-flex items-center gap-2 rounded-full border border-[var(--color-line-2)] bg-[var(--color-panel)] py-1 pl-1 pr-3 text-xs font-medium text-[var(--color-ink)]"
+                            >
+                              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-brand-tint)] text-[10px] font-bold text-[var(--color-brand-600)]">
+                                {initials(person.name)}
+                              </span>
+                              <span className="font-semibold">
+                                {person.name}
+                              </span>
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-sm text-[var(--color-ink-3)]">
+                          {isEs ? "Ninguno asignado" : "None assigned"}
                         </span>
-                      ))}
-                    </div>
-                  </dd>
-                </div>
-              ) : employee?.managers && employee.managers.length > 0 ? (
-                <div className="sm:col-span-2">
-                  <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-                    {isEs
-                      ? "Gerentes asignados (Directo)"
-                      : "Assigned Managers (Direct)"}
-                  </dt>
-                  <dd className="mt-1 min-w-0">
-                    <div className="flex flex-wrap gap-2">
-                      {employee.managers.map((m) => (
-                        <span
-                          key={m.id}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-panel)] px-3 py-1 text-xs font-medium text-[var(--color-ink)] border border-[var(--color-line-2)] shadow-2xs"
-                        >
-                          <span className="font-semibold">{m.name}</span>
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+              </section>
+
+              <section className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4 sm:p-6">
+                <h2 className="font-[family-name:var(--font-ui)] text-lg font-semibold text-[var(--color-ink)]">
+                  {isEs ? "Cuenta" : "Account"}
+                </h2>
+                <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
+                  <div className="sm:col-span-2">
+                    <dt className="text-sm font-medium text-[var(--color-ink-3)]">
+                      {t("detailFactEmail")}
+                    </dt>
+                    <dd className="mt-1 flex flex-wrap items-center gap-3">
+                      {employee?.email ? (
+                        <>
+                          <a
+                            href={`mailto:${employee.email}`}
+                            className="break-all text-sm font-semibold text-[var(--color-ink)] underline-offset-2 hover:underline"
+                          >
+                            {employee.email}
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => void copyEmailAddress()}
+                            className="text-xs font-medium text-[var(--color-ink-3)] transition-colors hover:text-[var(--color-ink)]"
+                          >
+                            {isEs ? "Copiar" : "Copy"}
+                          </button>
+                        </>
+                      ) : (
+                        <span className="text-sm font-semibold text-[var(--color-ink)]">
+                          —
                         </span>
-                      ))}
-                    </div>
-                  </dd>
-                </div>
-              ) : (
-                <div className="sm:col-span-2">
-                  <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-                    {isEs ? "Supervisores asignados" : "Assigned Supervisors"}
-                  </dt>
-                  <dd className="mt-1 min-w-0">
-                    <span className="text-sm text-[var(--color-ink-3)]">
-                      {isEs ? "Ninguno asignado" : "None assigned"}
+                      )}
+                    </dd>
+                  </div>
+                  <DetailItem
+                    label={isEs ? "Rol en el sistema" : "System role"}
+                  >
+                    {formatSystemRole(employee?.role, isEs)}
+                  </DetailItem>
+                  <DetailItem label={isEs ? "Idioma" : "Language"}>
+                    {employee?.languagePref === "es"
+                      ? "Español (ES)"
+                      : "English (EN)"}
+                  </DetailItem>
+                  <DetailItem
+                    label={isEs ? "Código de empleado" : "Employee code"}
+                  >
+                    <span className="font-mono">
+                      {employee?.employeeCode || "—"}
                     </span>
-                  </dd>
-                </div>
-              )}
+                  </DetailItem>
+                  <DetailItem label={isEs ? "Teléfono móvil" : "Phone"}>
+                    {employee?.phoneNumber ? (
+                      <a
+                        href={`tel:${employee.phoneNumber}`}
+                        className="hover:underline"
+                      >
+                        {employee.phoneNumber}
+                      </a>
+                    ) : (
+                      "—"
+                    )}
+                  </DetailItem>
+                </dl>
+              </section>
             </>
-          ) : null}
-          {employee?.role === "supervisor" ? (
-            <div className="sm:col-span-2">
-              <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-                {isEs ? "Gerente responsable" : "Responsible Manager"}
-              </dt>
-              <dd className="mt-1 min-w-0">
-                {employee?.managers && employee.managers.length > 0 ? (
-                  <div className="flex flex-wrap gap-2">
-                    {employee.managers.map((m) => (
-                      <span
-                        key={m.id}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-panel)] px-3 py-1 text-xs font-medium text-[var(--color-ink)] border border-[var(--color-line-2)] shadow-2xs"
-                      >
-                        <span className="font-semibold">{m.name}</span>
-                        {m.email && (
-                          <span className="text-[var(--color-ink-3)]">
-                            ({m.email})
-                          </span>
-                        )}
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <span className="text-sm text-[var(--color-ink-3)]">
-                    {isEs ? "Ninguno asignado" : "None assigned"}
-                  </span>
-                )}
-              </dd>
-            </div>
-          ) : null}
-
-          {(targetRole === "supervisor" || targetRole === "manager") && (
-            <div className="sm:col-span-2 border-t border-[var(--color-line-2)] pt-4 mt-2">
-              <div className="flex items-center justify-between">
-                <div>
-                  <dt className="text-sm font-medium text-[var(--color-ink)]">
-                    {targetRole === "supervisor"
-                      ? isEs
-                        ? "Equipo de empleados asignados"
-                        : "Assigned Kitchen Team"
-                      : isEs
-                        ? "Supervisores asignados a su cargo"
-                        : "Supervisors Reporting to Manager"}
-                  </dt>
-                  <p className="text-xs text-[var(--color-ink-3)] mt-0.5">
-                    {targetRole === "supervisor"
-                      ? isEs
-                        ? "Empleados que supervisa directamente en esta sede."
-                        : "Kitchen employees supervised directly in this location."
-                      : isEs
-                        ? "Supervisores que reportan directamente a este gerente."
-                        : "Supervisors reporting directly to this location manager."}
-                  </p>
-                </div>
-                {canManageSubordinates && (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    icon={LuUsers}
-                    onClick={() => setManageSubordinatesOpen(true)}
-                  >
-                    {targetRole === "supervisor"
-                      ? isEs
-                        ? "Asignar empleados"
-                        : "Assign Employees"
-                      : isEs
-                        ? "Asignar supervisores"
-                        : "Assign Supervisors"}
-                  </Button>
-                )}
-              </div>
-              <dd className="mt-3 min-w-0">
-                {employee?.subordinates && employee.subordinates.length > 0 ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
-                    {employee.subordinates.map((sub) => (
-                      <div
-                        key={sub.id}
-                        className="flex items-center gap-2 p-2 rounded-[var(--radius-md)] border border-[var(--color-line-2)] bg-[var(--color-surface)]"
-                      >
-                        <div className="size-7 rounded-full bg-[var(--color-panel)] border border-[var(--color-line-2)] flex items-center justify-center text-xs font-semibold text-[var(--color-ink-2)] shrink-0">
-                          {initials(sub.name)}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <Link
-                            href={`/${locale}/admin/employees/${sub.id}`}
-                            className="text-xs font-semibold text-[var(--color-ink)] hover:text-[var(--color-brand-600)] hover:underline truncate block"
-                          >
-                            {sub.name}
-                          </Link>
-                          {sub.email && (
-                            <p className="text-[11px] text-[var(--color-ink-3)] truncate">
-                              {sub.email}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <span className="text-sm text-[var(--color-ink-3)] italic">
-                    {targetRole === "supervisor"
-                      ? isEs
-                        ? "No hay empleados asignados a este supervisor todavía."
-                        : "No employees assigned to this supervisor yet."
-                      : isEs
-                        ? "No hay supervisores asignados a este gerente todavía."
-                        : "No supervisors assigned to this manager yet."}
-                  </span>
-                )}
-              </dd>
-            </div>
-          )}
-
-          {targetRole === "manager" && (
-            <div className="sm:col-span-2 border-t border-[var(--color-line-2)] pt-4 mt-2">
-              <div>
-                <dt className="text-sm font-medium text-[var(--color-ink)]">
-                  {isEs
-                    ? "Empleados que reportan directamente"
-                    : "Employees Reporting Directly"}
-                </dt>
-                <p className="text-xs text-[var(--color-ink-3)] mt-0.5">
-                  {isEs
-                    ? "Empleados asignados directamente a este gerente, sin supervisor."
-                    : "Employees assigned directly to this manager without a supervisor."}
-                </p>
-              </div>
-              {employee?.id &&
-                employee.status === "active" &&
-                (isSuper || isMgr) && (
-                  <Link
-                    href={`/${locale}/admin/employees/new?managerId=${encodeURIComponent(employee.id)}${employee.locationId ? `&locationId=${encodeURIComponent(employee.locationId)}` : ""}`}
-                    className="inline-flex items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-line-2)] bg-[var(--color-surface)] px-3 py-1 text-xs font-semibold text-[var(--color-ink)] hover:bg-[var(--color-panel)] transition-colors shrink-0"
-                  >
-                    <span aria-hidden="true">+</span>
-                    {isEs
-                      ? "Invitar empleado directo"
-                      : "Invite Direct Employee"}
-                  </Link>
-                )}
-              <dd className="mt-3 min-w-0">
-                {employee?.directEmployees &&
-                employee.directEmployees.length > 0 ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
-                    {employee.directEmployees.map((emp) => (
-                      <div
-                        key={emp.id}
-                        className="flex items-center gap-2 p-2 rounded-[var(--radius-md)] border border-[var(--color-line-2)] bg-[var(--color-surface)]"
-                      >
-                        <div className="size-7 rounded-full bg-[var(--color-panel)] border border-[var(--color-line-2)] flex items-center justify-center text-xs font-semibold text-[var(--color-ink-2)] shrink-0">
-                          {initials(emp.name)}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <Link
-                            href={`/${locale}/admin/employees/${emp.id}`}
-                            className="text-xs font-semibold text-[var(--color-ink)] hover:text-[var(--color-brand-600)] hover:underline truncate block"
-                          >
-                            {emp.name}
-                          </Link>
-                          {emp.email && (
-                            <p className="text-[11px] text-[var(--color-ink-3)] truncate">
-                              {emp.email}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <span className="text-sm text-[var(--color-ink-3)] italic">
-                    {isEs
-                      ? "No hay empleados asignados directamente a este gerente todavía."
-                      : "No employees assigned directly to this manager yet."}
-                  </span>
-                )}
-              </dd>
-            </div>
-          )}
-        </dl>
-      </FormSection>
-
-      {/* 2. Contact Information & Emergency Contacts */}
-      <FormSection
-        icon={LuPhone}
-        title={isEs ? "Información de Contacto" : "Contact Information"}
-        subtitle={
-          isEs
-            ? "Correo electrónico, teléfono y contacto para emergencias."
-            : "Email address, phone number, and emergency contacts."
-        }
-      >
-        <dl className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 pt-1">
-          <div>
-            <dt className="flex items-center gap-2 text-sm font-medium text-[var(--color-ink-3)]">
-              <LuMail
-                className="size-4 shrink-0 text-[var(--color-ink-3)]"
-                aria-hidden="true"
-              />
-              <span>{t("detailFactEmail")}</span>
-            </dt>
-            <dd className="mt-1 text-sm font-semibold">
-              {employee?.email ? (
-                <a
-                  href={`mailto:${employee.email}`}
-                  className="text-[var(--color-brand-600)] underline-offset-2 hover:underline"
-                >
-                  {employee.email}
-                </a>
-              ) : (
-                <span className="text-sm text-[var(--color-ink-3)]">—</span>
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt className="flex items-center gap-2 text-sm font-medium text-[var(--color-ink-3)]">
-              <LuPhone
-                className="size-4 shrink-0 text-[var(--color-ink-3)]"
-                aria-hidden="true"
-              />
-              <span>{isEs ? "Teléfono móvil" : "Phone Number"}</span>
-            </dt>
-            <dd className="mt-1 text-sm font-semibold text-[var(--color-ink)]">
-              {employee?.phoneNumber ? (
-                <a
-                  href={`tel:${employee.phoneNumber}`}
-                  className="hover:underline text-[var(--color-ink)]"
-                >
-                  {employee.phoneNumber}
-                </a>
-              ) : (
-                <span className="text-sm text-[var(--color-ink-3)]">—</span>
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt className="flex items-center gap-2 text-sm font-medium text-[var(--color-ink-3)]">
-              <LuCalendar
-                className="size-4 shrink-0 text-[var(--color-ink-3)]"
-                aria-hidden="true"
-              />
-              <span>{t("detailFactJoined")}</span>
-            </dt>
-            <dd className="mt-1 text-sm font-semibold text-[var(--color-ink)]">
-              {joinedLabel}
-            </dd>
-          </div>
-        </dl>
-      </FormSection>
-
-      {/* 3. Personal Details (Visible to Super Admin & Manager only) */}
-      {canViewConfidential && (
-        <FormSection
-          icon={LuUser}
-          title={isEs ? "Datos Personales" : "Personal Details"}
-          subtitle={
-            isEs
-              ? "Información personal confidencial accesible para gerencia y administración."
-              : "Confidential personal details accessible to managers and administrators."
-          }
-        >
-          <dl className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4 pt-1">
-            <div>
-              <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-                {isEs ? "Fecha de nacimiento" : "Date of Birth"}
-              </dt>
-              <dd className="mt-1 text-sm font-semibold text-[var(--color-ink)]">
-                {employee?.dateOfBirth
-                  ? new Date(employee.dateOfBirth).toLocaleDateString(locale, {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })
-                  : "—"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-                {isEs ? "Género" : "Gender"}
-              </dt>
-              <dd className="mt-1 text-sm font-semibold capitalize text-[var(--color-ink)]">
-                {employee?.gender || "—"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-                {isEs ? "Nombre del padre" : "Father's Name"}
-              </dt>
-              <dd className="mt-1 text-sm font-semibold text-[var(--color-ink)]">
-                {employee?.fathersName || "—"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-                {isEs ? "Dirección particular" : "Home Address"}
-              </dt>
-              <dd className="mt-1 text-sm font-semibold text-[var(--color-ink)]">
-                {employee?.address || "—"}
-              </dd>
-            </div>
-          </dl>
-        </FormSection>
-      )}
-
-      {/* 4. Employment Start Date (Visible to Super Admin & Manager only) */}
-      {canViewConfidential && (
-        <FormSection
-          icon={LuDollarSign}
-          title={isEs ? "Empleo" : "Employment"}
-          subtitle={
-            isEs ? "Fecha de inicio del empleado." : "Employee start date."
-          }
-        >
-          <dl className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-3 pt-1">
-            <div>
-              <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-                {isEs ? "Fecha de inicio" : "Start Date"}
-              </dt>
-              <dd className="mt-1 text-sm font-semibold text-[var(--color-ink)]">
-                {employee?.startDate
-                  ? new Date(employee.startDate).toLocaleDateString(locale, {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })
-                  : joinedLabel}
-              </dd>
-            </div>
-          </dl>
-        </FormSection>
-      )}
-
-      {/* Training overview */}
-      <FormSection
-        icon={LuCheck}
-        title={t("detailTrainingHeading")}
-        subtitle={
-          trainingSummary.total > 0
-            ? t("detailTrainingCount", {
-                done: trainingSummary.complete,
-                total: trainingSummary.total,
-              })
-            : t("detailTrainingHint")
-        }
-      >
-        {trainingSummary.total === 0 ? (
-          trainingQuery.isLoading ? (
-            <p className="text-sm text-[var(--color-ink-3)]">…</p>
           ) : (
-            <p className="text-sm text-[var(--color-ink-2)]">
-              {t("detailTrainingEmpty")}
-            </p>
-          )
-        ) : (
-          <>
-            {activeOverride && activeOverride.overrideUntil && (
-              <div className="mb-4 flex items-start gap-3 rounded-[var(--radius-md)] border border-amber-300 bg-amber-50 px-4 py-3 dark:border-amber-700 dark:bg-amber-900/20">
-                <LuShieldCheck
-                  className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400"
-                  aria-hidden="true"
-                />
-                <p className="text-sm text-[var(--color-ink)]">
-                  {tOverride("activeBadge", {
-                    until: new Date(
-                      activeOverride.overrideUntil,
-                    ).toLocaleDateString(locale, {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    }),
-                  })}
-                </p>
-              </div>
-            )}
-            <div className="flex flex-wrap items-center gap-6">
-              <Meter
-                value={trainingSummary.complete}
-                total={trainingSummary.total}
-                size={70}
-                stroke={7}
-                tone={trainingSummary.overdue > 0 ? "warn" : "ok"}
-                label={`${trainingSummary.share}%`}
-              />
-              <dl className="grid flex-1 grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
-                <TrainingCount
-                  label={t("detailTrainingCompleted")}
-                  value={trainingSummary.complete}
-                  tone="ok"
-                />
-                <TrainingCount
-                  label={t("detailTrainingInProgress")}
-                  value={trainingSummary.inProgress}
-                  tone="neutral"
-                />
-                <TrainingCount
-                  label={t("detailTrainingNotStarted")}
-                  value={trainingSummary.notStarted}
-                  tone="neutral"
-                />
-                <TrainingCount
-                  label={t("detailTrainingOverdue")}
-                  value={trainingSummary.overdue}
-                  tone="bad"
-                />
+            <section className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4 sm:p-6">
+              <h2 className="font-[family-name:var(--font-ui)] text-lg font-semibold text-[var(--color-ink)]">
+                {isEs ? "Detalles" : "Details"}
+              </h2>
+              <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
+                <DetailItem label={isEs ? "Rol en el sistema" : "System role"}>
+                  {formatSystemRole(employee?.role, isEs)}
+                </DetailItem>
+                <DetailItem label={t("detailFactLocation")}>
+                  {resolvedLocationName || "—"}
+                </DetailItem>
+                <DetailItem
+                  label={isEs ? "Código de empleado" : "Employee code"}
+                >
+                  <span className="font-mono">
+                    {employee?.employeeCode || "—"}
+                  </span>
+                </DetailItem>
+                <DetailItem label={isEs ? "Idioma" : "Language"}>
+                  {employee?.languagePref === "es"
+                    ? "Español (ES)"
+                    : "English (EN)"}
+                </DetailItem>
+                <DetailItem label={t("detailFactEmail")}>
+                  {employee?.email ? (
+                    <a
+                      href={`mailto:${employee.email}`}
+                      className="text-[var(--color-brand-600)] underline-offset-2 hover:underline"
+                    >
+                      {employee.email}
+                    </a>
+                  ) : (
+                    "—"
+                  )}
+                </DetailItem>
+                <DetailItem label={isEs ? "Teléfono móvil" : "Phone"}>
+                  {employee?.phoneNumber ? (
+                    <a
+                      href={`tel:${employee.phoneNumber}`}
+                      className="hover:underline"
+                    >
+                      {employee.phoneNumber}
+                    </a>
+                  ) : (
+                    "—"
+                  )}
+                </DetailItem>
+                {employee?.role === "supervisor" ? (
+                  <div className="sm:col-span-2">
+                    <dt className="text-sm font-medium text-[var(--color-ink-3)]">
+                      {isEs ? "Gerente responsable" : "Responsible manager"}
+                    </dt>
+                    <dd className="mt-1 min-w-0">
+                      {employee.managers && employee.managers.length > 0 ? (
+                        <div className="flex flex-wrap gap-2">
+                          {employee.managers.map((manager) => (
+                            <span
+                              key={manager.id}
+                              className="inline-flex items-center gap-1 rounded-full border border-[var(--color-line-2)] bg-[var(--color-panel)] px-3 py-1 text-xs font-medium text-[var(--color-ink)] shadow-2xs"
+                            >
+                              <span className="font-semibold">
+                                {manager.name}
+                              </span>
+                              {manager.email && (
+                                <span className="text-[var(--color-ink-3)]">
+                                  ({manager.email})
+                                </span>
+                              )}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-sm text-[var(--color-ink-3)]">
+                          {isEs ? "Ninguno asignado" : "None assigned"}
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+                ) : null}
               </dl>
-            </div>
-          </>
-        )}
-      </FormSection>
+            </section>
+          )}
 
-      {/* Assigned training list */}
-      <FormSection
-        icon={LuClock}
-        title={t("detailAssignedHeading")}
-        subtitle={t("detailAssignedHint")}
-        headerAction={
-          canAssignToThisEmployee ? (
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              icon={LuPlus}
-              onClick={() => setAssignCourseOpen(true)}
-              className="gap-1.5"
-            >
-              <span>{isEs ? "Asignar curso" : "Assign Course"}</span>
-            </Button>
-          ) : null
-        }
-      >
-        {trainingRows.length === 0 ? (
-          trainingQuery.isLoading ? (
-            <p className="text-sm text-[var(--color-ink-3)]">…</p>
-          ) : (
-            <div className="py-6 text-center">
-              <p className="text-sm text-[var(--color-ink-2)]">
-                {t("detailAssignedEmpty")}
-              </p>
-              {canAssignToThisEmployee && (
+          {canViewConfidential && (
+            <section className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4 sm:p-6">
+              <h2 className="font-[family-name:var(--font-ui)] text-lg font-semibold text-[var(--color-ink)]">
+                {isEs ? "Datos personales" : "Personal details"}
+              </h2>
+              <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
+                <DetailItem
+                  label={isEs ? "Fecha de nacimiento" : "Date of birth"}
+                >
+                  {employee?.dateOfBirth
+                    ? new Date(employee.dateOfBirth).toLocaleDateString(
+                        locale,
+                        {
+                          day: "numeric",
+                          month: "long",
+                          year: "numeric",
+                        },
+                      )
+                    : "—"}
+                </DetailItem>
+                <DetailItem label={isEs ? "Dirección" : "Address"}>
+                  {employee?.address || "—"}
+                </DetailItem>
+                <DetailItem label={isEs ? "Género" : "Gender"}>
+                  <span className="capitalize">{employee?.gender || "—"}</span>
+                </DetailItem>
+                <DetailItem label={isEs ? "Nombre del padre" : "Father's name"}>
+                  {employee?.fathersName || "—"}
+                </DetailItem>
+              </dl>
+            </section>
+          )}
+        </div>
+      )}
+
+      {activeTab === "team" &&
+        employee &&
+        (employee.role === "manager" || employee.role === "supervisor") && (
+          <div className="space-y-4">
+            {employee.role === "manager" ? (
+              <>
+                <section className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4 sm:p-6">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h2 className="font-[family-name:var(--font-ui)] text-lg font-semibold text-[var(--color-ink)]">
+                        {isEs
+                          ? `Supervisores (${managerSupervisorCount})`
+                          : `Supervisors (${managerSupervisorCount})`}
+                      </h2>
+                      <p className="mt-1 text-sm text-[var(--color-ink-3)]">
+                        {isEs
+                          ? "Supervisores que reportan a este gerente."
+                          : "Supervisors who report to this manager."}
+                      </p>
+                    </div>
+                    {canManageSubordinates && (
+                      <Button
+                        type="button"
+                        variant="primary"
+                        onClick={() => setManageSubordinatesOpen(true)}
+                        icon={LuUsers}
+                      >
+                        {isEs ? "Asignar supervisores" : "Assign supervisors"}
+                      </Button>
+                    )}
+                  </div>
+                  <div className="mt-4 border-t border-[var(--color-line)] pt-1">
+                    {employee.subordinates &&
+                    employee.subordinates.length > 0 ? (
+                      <ul className="divide-y divide-[var(--color-line)]">
+                        {employee.subordinates.map((subordinate) => (
+                          <li
+                            key={subordinate.id}
+                            className="flex flex-wrap items-center gap-3 py-3"
+                          >
+                            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-panel)] text-xs font-semibold text-[var(--color-ink-2)]">
+                              {initials(subordinate.name)}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <Link
+                                href={`/${locale}/admin/employees/${subordinate.id}`}
+                                className="block truncate text-sm font-semibold text-[var(--color-ink)] hover:text-[var(--color-brand-600)] hover:underline"
+                              >
+                                {subordinate.name}
+                              </Link>
+                              {subordinate.email && (
+                                <p className="truncate text-xs text-[var(--color-ink-3)]">
+                                  {subordinate.email}
+                                </p>
+                              )}
+                            </div>
+                            <div className="flex flex-wrap items-center justify-end gap-2">
+                              {subordinate.stationNames?.map((stationName) => (
+                                <span
+                                  key={stationName}
+                                  className="rounded-full border border-[var(--color-line-2)] bg-[var(--color-panel)] px-2 py-1 text-xs font-medium text-[var(--color-ink-2)]"
+                                >
+                                  {stationName}
+                                </span>
+                              ))}
+                              <span className="rounded-full border border-[var(--color-line-2)] bg-[var(--color-panel)] px-2 py-1 text-xs font-medium text-[var(--color-ink-2)]">
+                                {subordinate.employeeCount ?? 0}{" "}
+                                {isEs
+                                  ? (subordinate.employeeCount ?? 0) === 1
+                                    ? "empleado"
+                                    : "empleados"
+                                  : (subordinate.employeeCount ?? 0) === 1
+                                    ? "employee"
+                                    : "employees"}
+                              </span>
+                              {canManageSubordinates && (
+                                <Button
+                                  type="button"
+                                  variant="neutral"
+                                  size="sm"
+                                  onClick={() =>
+                                    void handleRemoveTeamMember(subordinate.id)
+                                  }
+                                  disabled={removingMemberId === subordinate.id}
+                                >
+                                  {removingMemberId === subordinate.id
+                                    ? isEs
+                                      ? "Quitando..."
+                                      : "Removing..."
+                                    : isEs
+                                      ? "Quitar"
+                                      : "Remove"}
+                                </Button>
+                              )}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="py-4 text-sm text-[var(--color-ink-3)]">
+                        {isEs
+                          ? "No hay supervisores asignados a este gerente todavía."
+                          : "No supervisors assigned to this manager yet."}
+                      </p>
+                    )}
+                  </div>
+                </section>
+
+                <section className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4 sm:p-6">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h2 className="font-[family-name:var(--font-ui)] text-lg font-semibold text-[var(--color-ink)]">
+                        {isEs
+                          ? `Empleados directos (${managerDirectEmployeeCount})`
+                          : `Direct employees (${managerDirectEmployeeCount})`}
+                      </h2>
+                      <p className="mt-1 text-sm text-[var(--color-ink-3)]">
+                        {isEs
+                          ? "Empleados asignados directamente a este gerente sin supervisor."
+                          : "Employees assigned directly to this manager without a supervisor."}
+                      </p>
+                    </div>
+                    {employee.status === "active" && (isSuper || isMgr) && (
+                      <Link
+                        href={`/${locale}/admin/employees/new?managerId=${encodeURIComponent(employee.id)}${
+                          employee.locationId
+                            ? `&locationId=${encodeURIComponent(employee.locationId)}`
+                            : ""
+                        }`}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-line-2)] bg-[var(--color-surface)] px-3 py-2 text-sm font-semibold text-[var(--color-ink)] transition-colors hover:bg-[var(--color-panel)]"
+                      >
+                        <span aria-hidden="true">+</span>
+                        {isEs
+                          ? "Invitar empleado directo"
+                          : "Invite Direct Employee"}
+                      </Link>
+                    )}
+                  </div>
+                  <div className="mt-4 border-t border-[var(--color-line)] pt-1">
+                    {employee.directEmployees &&
+                    employee.directEmployees.length > 0 ? (
+                      <ul className="divide-y divide-[var(--color-line)]">
+                        {employee.directEmployees.map((directEmployee) => (
+                          <li
+                            key={directEmployee.id}
+                            className="flex flex-wrap items-center gap-3 py-3"
+                          >
+                            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-panel)] text-xs font-semibold text-[var(--color-ink-2)]">
+                              {initials(directEmployee.name)}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <Link
+                                href={`/${locale}/admin/employees/${directEmployee.id}`}
+                                className="block truncate text-sm font-semibold text-[var(--color-ink)] hover:text-[var(--color-brand-600)] hover:underline"
+                              >
+                                {directEmployee.name}
+                              </Link>
+                              {directEmployee.email && (
+                                <p className="truncate text-xs text-[var(--color-ink-3)]">
+                                  {directEmployee.email}
+                                </p>
+                              )}
+                            </div>
+                            <div className="flex flex-wrap items-center justify-end gap-2">
+                              {directEmployee.stationNames?.map(
+                                (stationName) => (
+                                  <span
+                                    key={stationName}
+                                    className="rounded-full border border-[var(--color-line-2)] bg-[var(--color-panel)] px-2 py-1 text-xs font-medium text-[var(--color-ink-2)]"
+                                  >
+                                    {stationName}
+                                  </span>
+                                ),
+                              )}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="py-4 text-sm text-[var(--color-ink-3)]">
+                        {isEs
+                          ? "Nadie reporta directamente a este gerente. La mayoría de los empleados reportan a un supervisor."
+                          : "No one reports directly to this manager. Most employees report to a supervisor."}
+                      </p>
+                    )}
+                  </div>
+                </section>
+              </>
+            ) : (
+              <section className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4 sm:p-6">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="font-[family-name:var(--font-ui)] text-lg font-semibold text-[var(--color-ink)]">
+                      {isEs
+                        ? `Empleados (${managerSupervisorCount})`
+                        : `Employees (${managerSupervisorCount})`}
+                    </h2>
+                    <p className="mt-1 text-sm text-[var(--color-ink-3)]">
+                      {isEs
+                        ? "Empleados que reportan a este supervisor."
+                        : "Employees reporting to this supervisor."}
+                    </p>
+                  </div>
+                  {canManageSubordinates && (
+                    <Button
+                      type="button"
+                      variant="primary"
+                      onClick={() => setManageSubordinatesOpen(true)}
+                      icon={LuUsers}
+                    >
+                      {isEs ? "Asignar empleados" : "Assign employees"}
+                    </Button>
+                  )}
+                </div>
+                <div className="mt-4 border-t border-[var(--color-line)] pt-1">
+                  {employee.subordinates && employee.subordinates.length > 0 ? (
+                    <ul className="divide-y divide-[var(--color-line)]">
+                      {employee.subordinates.map((subordinate) => (
+                        <li
+                          key={subordinate.id}
+                          className="flex flex-wrap items-center gap-3 py-3"
+                        >
+                          <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-panel)] text-xs font-semibold text-[var(--color-ink-2)]">
+                            {initials(subordinate.name)}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <Link
+                              href={`/${locale}/admin/employees/${subordinate.id}`}
+                              className="block truncate text-sm font-semibold text-[var(--color-ink)] hover:text-[var(--color-brand-600)] hover:underline"
+                            >
+                              {subordinate.name}
+                            </Link>
+                            {subordinate.email && (
+                              <p className="truncate text-xs text-[var(--color-ink-3)]">
+                                {subordinate.email}
+                              </p>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center justify-end gap-2">
+                            {subordinate.stationNames?.map((stationName) => (
+                              <span
+                                key={stationName}
+                                className="rounded-full border border-[var(--color-line-2)] bg-[var(--color-panel)] px-2 py-1 text-xs font-medium text-[var(--color-ink-2)]"
+                              >
+                                {stationName}
+                              </span>
+                            ))}
+                            {canManageSubordinates && (
+                              <Button
+                                type="button"
+                                variant="neutral"
+                                size="sm"
+                                onClick={() =>
+                                  void handleRemoveTeamMember(subordinate.id)
+                                }
+                                disabled={removingMemberId === subordinate.id}
+                              >
+                                {removingMemberId === subordinate.id
+                                  ? isEs
+                                    ? "Quitando..."
+                                    : "Removing..."
+                                  : isEs
+                                    ? "Quitar"
+                                    : "Remove"}
+                              </Button>
+                            )}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="py-4 text-sm text-[var(--color-ink-3)]">
+                      {isEs
+                        ? "No hay empleados asignados a este supervisor todavía."
+                        : "No employees assigned to this supervisor yet."}
+                    </p>
+                  )}
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+
+      {activeTab === "training" && employee && employee.role !== "manager" && (
+        <div className="space-y-6">
+          <FormSection
+            icon={LuCheck}
+            title={t("detailTrainingHeading")}
+            subtitle={
+              trainingSummary.total > 0
+                ? t("detailTrainingCount", {
+                    done: trainingSummary.complete,
+                    total: trainingSummary.total,
+                  })
+                : t("detailTrainingHint")
+            }
+          >
+            {trainingSummary.total === 0 ? (
+              trainingQuery.isLoading ? (
+                <p className="text-sm text-[var(--color-ink-3)]">…</p>
+              ) : (
+                <p className="text-sm text-[var(--color-ink-2)]">
+                  {t("detailTrainingEmpty")}
+                </p>
+              )
+            ) : (
+              <>
+                {activeOverride && activeOverride.overrideUntil && (
+                  <div className="mb-4 flex items-start gap-3 rounded-[var(--radius-md)] border border-amber-300 bg-amber-50 px-4 py-3 dark:border-amber-700 dark:bg-amber-900/20">
+                    <LuShieldCheck
+                      className="mt-1 size-4 shrink-0 text-amber-600 dark:text-amber-400"
+                      aria-hidden="true"
+                    />
+                    <p className="text-sm text-[var(--color-ink)]">
+                      {tOverride("activeBadge", {
+                        until: new Date(
+                          activeOverride.overrideUntil,
+                        ).toLocaleDateString(locale, {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        }),
+                      })}
+                    </p>
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center gap-6">
+                  <Meter
+                    value={trainingSummary.complete}
+                    total={trainingSummary.total}
+                    size={70}
+                    stroke={7}
+                    tone={trainingSummary.overdue > 0 ? "warn" : "ok"}
+                    label={`${trainingSummary.share}%`}
+                  />
+                  <dl className="grid flex-1 grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+                    <TrainingCount
+                      label={t("detailTrainingCompleted")}
+                      value={trainingSummary.complete}
+                      tone="ok"
+                    />
+                    <TrainingCount
+                      label={t("detailTrainingInProgress")}
+                      value={trainingSummary.inProgress}
+                      tone="neutral"
+                    />
+                    <TrainingCount
+                      label={t("detailTrainingNotStarted")}
+                      value={trainingSummary.notStarted}
+                      tone="neutral"
+                    />
+                    <TrainingCount
+                      label={t("detailTrainingOverdue")}
+                      value={trainingSummary.overdue}
+                      tone="bad"
+                    />
+                  </dl>
+                </div>
+              </>
+            )}
+          </FormSection>
+
+          <FormSection
+            icon={LuClock}
+            title={t("detailAssignedHeading")}
+            subtitle={t("detailAssignedHint")}
+            headerAction={
+              canAssignToThisEmployee ? (
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant="primary"
                   size="sm"
                   icon={LuPlus}
                   onClick={() => setAssignCourseOpen(true)}
-                  className="mt-3 gap-1.5"
+                  className="gap-2"
                 >
-                  <span>
-                    {isEs ? "Asignar primer curso" : "Assign First Course"}
-                  </span>
+                  <span>{isEs ? "Asignar curso" : "Assign Course"}</span>
                 </Button>
-              )}
-            </div>
-          )
-        ) : (
-          <ul className="divide-y divide-[var(--color-line)]">
-            {trainingRows.map((row) => {
-              const chapterCount =
-                (row.course as { chapterCount?: number }).chapterCount ?? 0;
-              const completedCount =
-                (row.course as { completedChapterCount?: number })
-                  .completedChapterCount ?? 0;
-              const subtitle =
-                row.effectiveStatus === "complete"
-                  ? t("detailAssignedCompleted", {
-                      when: formatDate(
-                        row.assignment.acknowledgedAt ?? row.assignment.dueAt,
-                        locale,
-                      ),
-                    })
-                  : [
-                      chapterCount > 0
-                        ? t("detailAssignedProgress", {
-                            done: completedCount,
-                            total: chapterCount,
-                          })
-                        : null,
-                      t("detailAssignedDueAt", {
-                        when: formatDate(row.assignment.dueAt, locale),
-                      }),
-                    ]
-                      .filter(Boolean)
-                      .join(" · ");
-              const courseTitle =
-                isEs && (row.course as any).titleEs
-                  ? (row.course as any).titleEs
-                  : row.course.titleEn;
+              ) : null
+            }
+          >
+            {trainingRows.length === 0 ? (
+              trainingQuery.isLoading ? (
+                <p className="text-sm text-[var(--color-ink-3)]">…</p>
+              ) : (
+                <div className="py-6 text-center">
+                  <p className="text-sm text-[var(--color-ink-2)]">
+                    {t("detailAssignedEmpty")}
+                  </p>
+                  {canAssignToThisEmployee && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      icon={LuPlus}
+                      onClick={() => setAssignCourseOpen(true)}
+                      className="mt-3 gap-2"
+                    >
+                      <span>
+                        {isEs ? "Asignar primer curso" : "Assign First Course"}
+                      </span>
+                    </Button>
+                  )}
+                </div>
+              )
+            ) : (
+              <ul className="divide-y divide-[var(--color-line)]">
+                {trainingRows.map((row) => {
+                  const chapterCount =
+                    (row.course as { chapterCount?: number }).chapterCount ?? 0;
+                  const completedCount =
+                    (row.course as { completedChapterCount?: number })
+                      .completedChapterCount ?? 0;
+                  const subtitle =
+                    row.effectiveStatus === "complete"
+                      ? t("detailAssignedCompleted", {
+                          when: formatDate(
+                            row.assignment.acknowledgedAt ??
+                              row.assignment.dueAt,
+                            locale,
+                          ),
+                        })
+                      : [
+                          chapterCount > 0
+                            ? t("detailAssignedProgress", {
+                                done: completedCount,
+                                total: chapterCount,
+                              })
+                            : null,
+                          t("detailAssignedDueAt", {
+                            when: formatDate(row.assignment.dueAt, locale),
+                          }),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ");
+                  const courseTitle =
+                    isEs && (row.course as any).titleEs
+                      ? (row.course as any).titleEs
+                      : row.course.titleEn;
 
-              return (
-                <li
-                  key={row.assignment.id}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="font-[family-name:var(--font-ui)] text-base font-semibold text-[var(--color-ink)]">
-                      {courseTitle}
-                    </p>
-                    <p className="mt-0.5 text-sm text-[var(--color-ink-3)]">
-                      {subtitle}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    {(row.assignment as any).isOverridden ? (
-                      <StatusPill tone="warn" withDot>
-                        {tOverride("statusOverridden")}
-                      </StatusPill>
-                    ) : (
-                      <StatusPill
-                        tone={trainingStatusTone(row.effectiveStatus)}
-                      >
-                        {t(trainingStatusKey(row.effectiveStatus))}
-                      </StatusPill>
-                    )}
-                    {canAssignToThisEmployee && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setChangeDueDate({
-                              courseId: row.assignment.courseId,
-                              courseTitle: courseTitle,
-                              dueDate: row.assignment.dueAt,
-                            })
-                          }
-                          title={
-                            isEs
-                              ? "Cambiar fecha de vencimiento"
-                              : "Change due date"
-                          }
-                          className="rounded p-1 text-[var(--color-ink-3)] hover:text-[var(--color-brand-600)] hover:bg-[var(--color-brand-tint)] transition-colors cursor-pointer"
-                          aria-label={
-                            isEs
-                              ? `Cambiar fecha de ${courseTitle}`
-                              : `Change due date for ${courseTitle}`
-                          }
-                        >
-                          <LuCalendar className="size-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setUnassigningCourse({
-                              id: row.assignment.courseId,
-                              title: courseTitle,
-                            })
-                          }
-                          title={isEs ? "Desasignar curso" : "Unassign course"}
-                          className="rounded p-1 text-[var(--color-ink-3)] hover:text-[var(--color-bad)] hover:bg-[var(--color-panel)] transition-colors cursor-pointer"
-                          aria-label={
-                            isEs
-                              ? `Desasignar ${courseTitle}`
-                              : `Unassign ${courseTitle}`
-                          }
-                        >
-                          <LuTrash2 className="size-4" />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </FormSection>
+                  return (
+                    <li
+                      key={row.assignment.id}
+                      className="flex flex-wrap items-center justify-between gap-3 py-3"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="font-[family-name:var(--font-ui)] text-base font-semibold text-[var(--color-ink)]">
+                          {courseTitle}
+                        </p>
+                        <p className="mt-1 text-sm text-[var(--color-ink-3)]">
+                          {subtitle}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        {(row.assignment as any).isOverridden ? (
+                          <StatusPill tone="warn" withDot>
+                            {tOverride("statusOverridden")}
+                          </StatusPill>
+                        ) : (
+                          <StatusPill
+                            tone={trainingStatusTone(row.effectiveStatus)}
+                          >
+                            {t(trainingStatusKey(row.effectiveStatus))}
+                          </StatusPill>
+                        )}
+                        {canAssignToThisEmployee && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setChangeDueDate({
+                                  courseId: row.assignment.courseId,
+                                  courseTitle: courseTitle,
+                                  dueDate: row.assignment.dueAt,
+                                })
+                              }
+                              title={
+                                isEs
+                                  ? "Cambiar fecha de vencimiento"
+                                  : "Change due date"
+                              }
+                              className="cursor-pointer rounded p-1 text-[var(--color-ink-3)] transition-colors hover:bg-[var(--color-brand-tint)] hover:text-[var(--color-brand-600)]"
+                              aria-label={
+                                isEs
+                                  ? `Cambiar fecha de ${courseTitle}`
+                                  : `Change due date for ${courseTitle}`
+                              }
+                            >
+                              <LuCalendar className="size-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setUnassigningCourse({
+                                  id: row.assignment.courseId,
+                                  title: courseTitle,
+                                })
+                              }
+                              title={
+                                isEs ? "Desasignar curso" : "Unassign course"
+                              }
+                              className="cursor-pointer rounded p-1 text-[var(--color-ink-3)] transition-colors hover:bg-[var(--color-panel)] hover:text-[var(--color-bad)]"
+                              aria-label={
+                                isEs
+                                  ? `Desasignar ${courseTitle}`
+                                  : `Unassign ${courseTitle}`
+                              }
+                            >
+                              <LuTrash2 className="size-4" />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </FormSection>
+        </div>
+      )}
 
       {/* Grant Temporary Override modal */}
       {/* {employee && overrideModalOpen && (
@@ -1462,6 +1707,23 @@ function oneLiner({
   return parts.join(" · ");
 }
 
+function DetailItem({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}): React.ReactElement {
+  return (
+    <div>
+      <dt className="text-sm font-medium text-[var(--color-ink-3)]">{label}</dt>
+      <dd className="mt-1 text-sm font-semibold text-[var(--color-ink)]">
+        {children}
+      </dd>
+    </div>
+  );
+}
+
 function TrainingCount({
   label,
   value,
@@ -1480,7 +1742,7 @@ function TrainingCount({
   return (
     <div>
       <dt className="text-sm text-[var(--color-ink-3)]">{label}</dt>
-      <dd className={`mt-0.5 text-md font-semibold tabular-nums ${valueClass}`}>
+      <dd className={`mt-1 text-md font-semibold tabular-nums ${valueClass}`}>
         {value}
       </dd>
     </div>
