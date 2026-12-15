@@ -7,23 +7,14 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import {
   LuArrowLeft,
-  LuBriefcase,
   LuCalendar,
   LuCheck,
-  LuCircleAlert,
   LuClock,
   LuCopy,
-  LuDollarSign,
-  LuMail,
-  LuMapPin,
   LuPencil,
-  LuPhone,
   LuPlus,
   LuShieldAlert,
-  LuShieldCheck,
-  LuShieldOff,
   LuTrash2,
-  LuUser,
   LuUsers,
 } from "react-icons/lu";
 
@@ -42,7 +33,6 @@ import {
 import { EmployeeRowActions } from "../employee-row-actions";
 import { AssignCourseModal } from "./assign-course-modal";
 import { ManageSubordinatesModal } from "./manage-subordinates-modal";
-import { GrantOverrideModal } from "@/components/admin/grant-override-modal";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -52,18 +42,12 @@ import {
   fetchEmployeeTraining,
   updateEmployeeSubordinates,
 } from "@/services/employees/api";
-import {
-  revokeTrainingOverrideApi,
-  unassignCourseApi,
-  updateAssignmentDueDatesApi,
-} from "@/services/courses/api";
+import { unassignCourseApi } from "@/services/courses/api";
 import { ChangeDueDateModal } from "@/components/admin/change-due-date-modal";
-import { useUpdateAssignmentDueDates } from "@/services/courses/hooks";
 
 import { useMe } from "@/services/auth/hooks";
 import {
   canAssignCourses,
-  canEditEmployees,
   formatSystemRole,
   isManager,
   isSuperAdmin,
@@ -90,7 +74,6 @@ export function EmployeeDetailClient({
   const id = propId ?? params.id;
   const router = useRouter();
   const t = useTranslations("admin");
-  const tOverride = useTranslations("admin.training.override");
   const isEs = locale === "es";
   const { employee: me } = useMe();
 
@@ -116,7 +99,6 @@ export function EmployeeDetailClient({
   });
   const employee = employeeQuery.data ?? null;
 
-  const myRole = me?.role?.toLowerCase();
   const targetRole = employee?.role?.toLowerCase();
   const isSuper = isSuperAdmin(me?.role);
   const isMgr = isManager(me?.role);
@@ -248,17 +230,11 @@ export function EmployeeDetailClient({
   } | null>(null);
   const [isUnassigning, setIsUnassigning] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [overrideModalOpen, setOverrideModalOpen] = useState(false);
-  const [confirmRevokeOpen, setConfirmRevokeOpen] = useState(false);
-  const [revoking, setRevoking] = useState(false);
   const [changeDueDate, setChangeDueDate] = useState<{
     courseId: string;
     courseTitle: string;
     dueDate: string;
   } | null>(null);
-
-  // Hook for updating assignment due dates
-  const updateDueDateMutation = useUpdateAssignmentDueDates();
 
   function openEdit(): void {
     if (!employee || !canEditThisEmployee) return;
@@ -365,27 +341,6 @@ export function EmployeeDetailClient({
     }));
   }, [trainingQuery.data, id]);
   const trainingSummary = summariseTraining(trainingRows);
-
-  // Active override: the first row that is still within the override window
-  const activeOverride = (trainingQuery.data ?? []).find(
-    (r) => r.isOverridden && r.overrideUntil,
-  );
-
-  async function handleRevoke(): Promise<void> {
-    if (!id) return;
-    setRevoking(true);
-    try {
-      await revokeTrainingOverrideApi(id);
-      await queryClient.invalidateQueries({
-        queryKey: ["employee", "training", id],
-      });
-      setConfirmRevokeOpen(false);
-    } catch (err) {
-      console.error("Failed to revoke override:", err);
-    } finally {
-      setRevoking(false);
-    }
-  }
 
   async function handleUnassign(): Promise<void> {
     if (!id || !unassigningCourse) return;
@@ -1303,25 +1258,6 @@ export function EmployeeDetailClient({
               )
             ) : (
               <>
-                {activeOverride && activeOverride.overrideUntil && (
-                  <div className="mb-4 flex items-start gap-3 rounded-[var(--radius-md)] border border-amber-300 bg-amber-50 px-4 py-3 dark:border-amber-700 dark:bg-amber-900/20">
-                    <LuShieldCheck
-                      className="mt-1 size-4 shrink-0 text-amber-600 dark:text-amber-400"
-                      aria-hidden="true"
-                    />
-                    <p className="text-sm text-[var(--color-ink)]">
-                      {tOverride("activeBadge", {
-                        until: new Date(
-                          activeOverride.overrideUntil,
-                        ).toLocaleDateString(locale, {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        }),
-                      })}
-                    </p>
-                  </div>
-                )}
                 <div className="flex flex-wrap items-center gap-6">
                   <Meter
                     value={trainingSummary.complete}
@@ -1450,17 +1386,11 @@ export function EmployeeDetailClient({
                         </p>
                       </div>
                       <div className="flex items-center gap-3">
-                        {(row.assignment as any).isOverridden ? (
-                          <StatusPill tone="warn" withDot>
-                            {tOverride("statusOverridden")}
-                          </StatusPill>
-                        ) : (
-                          <StatusPill
-                            tone={trainingStatusTone(row.effectiveStatus)}
-                          >
-                            {t(trainingStatusKey(row.effectiveStatus))}
-                          </StatusPill>
-                        )}
+                        <StatusPill
+                          tone={trainingStatusTone(row.effectiveStatus)}
+                        >
+                          {t(trainingStatusKey(row.effectiveStatus))}
+                        </StatusPill>
                         {canAssignToThisEmployee && (
                           <>
                             <button
@@ -1518,8 +1448,9 @@ export function EmployeeDetailClient({
         </div>
       )}
 
-      {/* Grant Temporary Override modal */}
-      {/* {employee && overrideModalOpen && (
+      {/* Temporary override is not enabled in this flow yet. Keep this
+          commented until the feature is available.
+      {employee && (
         <GrantOverrideModal
           open={overrideModalOpen}
           onClose={() => setOverrideModalOpen(false)}
@@ -1533,20 +1464,6 @@ export function EmployeeDetailClient({
           }}
         />
       )} */}
-
-      {/* Revoke Override confirm */}
-      {employee && (
-        <ConfirmModal
-          open={confirmRevokeOpen}
-          onClose={() => setConfirmRevokeOpen(false)}
-          onConfirm={() => void handleRevoke()}
-          isLoading={revoking}
-          title={tOverride("revokeTitle")}
-          description={tOverride("revokeBody", { name: employee.name })}
-          confirmLabel={tOverride("revokeConfirm")}
-          variant="destructive"
-        />
-      )}
 
       {/* Assign Course Modal */}
       {employee && (
@@ -1640,29 +1557,6 @@ function statusKey(status: AdminEmployee["status"] | undefined): string {
   return "statusDeactivated";
 }
 
-type LmsRole = "admin" | "manager" | "employee";
-
-function lmsRole(e: AdminEmployee | null | undefined): LmsRole {
-  if (!e) return "employee";
-  if (e.role === "admin" || (e.role as string) === "super_admin")
-    return "admin";
-  if (e.accessLevel === "manager" || (e.role as string) === "manager")
-    return "manager";
-  return "employee";
-}
-
-function accessLevelKey(role: LmsRole): string {
-  if (role === "admin") return "accessLevelAdmin";
-  if (role === "manager") return "accessLevelManager";
-  return "accessLevelEmployee";
-}
-
-function accessLevelTone(role: LmsRole): StatusTone {
-  if (role === "admin") return "info";
-  if (role === "manager") return "warn";
-  return "neutral";
-}
-
 function trainingStatusKey(status: TrainingAssignmentStatus): string {
   switch (status) {
     case "complete":
@@ -1692,19 +1586,6 @@ function formatDate(iso: string, locale: string): string {
     month: "short",
     year: "numeric",
   });
-}
-
-function oneLiner({
-  roleLabels,
-  stationLabels,
-  location,
-}: {
-  roleLabels: string[];
-  stationLabels: string[];
-  location: string | null;
-}): string {
-  const parts = [roleLabels[0], stationLabels[0], location].filter(Boolean);
-  return parts.join(" · ");
 }
 
 function DetailItem({

@@ -17,11 +17,10 @@ import { EmployeeRowActions } from "./employee-row-actions";
 import { Card, CardContent } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
 import { fetchTrainingProgressApi } from "@/services/courses/api";
-import { useEmployees, EMPLOYEES_QUERY_KEY } from "@/services/employees/hooks";
+import { useEmployees } from "@/services/employees/hooks";
 import { Pagination } from "@/components/ui/pagination";
 import { useRoles } from "@/services/jobs/hooks";
 import { useStations } from "@/services/stations/hooks";
-import { useLocations } from "@/services/locations/hooks";
 import { useMe } from "@/services/auth/hooks";
 import {
   canEditEmployees,
@@ -136,8 +135,6 @@ export function EmployeesClientTable({
 
   const { roles } = useRoles(!isLocked);
   const { data: stations = [] } = useStations({ enabled: !isLocked });
-  const { data: locationsData } = useLocations(!isLocked);
-  const locations = locationsData?.locations ?? [];
 
   // Dummy data for locked supervisors
   const dummyEmployees = React.useMemo(

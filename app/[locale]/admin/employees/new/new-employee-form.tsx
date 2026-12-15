@@ -6,12 +6,8 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { CustomSelect } from "@/components/ui/custom-select";
-import { MultiSelectChips } from "@/components/ui/multi-select-chips";
 import { PageHeader } from "@/components/admin/page-header";
-import { LuUserPlus, LuLoader, LuArrowLeft } from "react-icons/lu";
+import { LuUserPlus, LuArrowLeft } from "react-icons/lu";
 import {
   createEmployee,
   fetchSupervisors,
@@ -26,7 +22,6 @@ import type {
   AccessLevel,
   Employee,
   InviteResult,
-  LanguagePref,
   Location,
   Role,
   Station,
@@ -117,7 +112,6 @@ export function NewEmployeeForm({
     return base;
   });
 
-  const [allStations, setAllStations] = useState<Station[]>([]);
   const [availableStations, setAvailableStations] = useState<Station[]>([]);
   const [supervisors, setSupervisors] = useState<
     Array<{
@@ -542,8 +536,6 @@ export function NewEmployeeForm({
       />
     );
   }
-
-  const field = "flex flex-col gap-2";
 
   return (
     <div className="mx-auto max-w-[760px] w-full space-y-6">
