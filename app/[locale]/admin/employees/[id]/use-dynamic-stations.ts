@@ -8,7 +8,6 @@ interface UseDynamicStationsProps {
   locationId: string;
   roles: Role[];
   stations: Station[];
-  initialStations?: Array<{ id: string; name: string }>;
   setStationIds: React.Dispatch<React.SetStateAction<string[]>>;
   needRoleMessage: string;
   stationsEmptyMessage: string;
@@ -19,7 +18,6 @@ export function useDynamicStations({
   locationId,
   roles,
   stations,
-  initialStations = [],
   setStationIds,
   needRoleMessage,
   stationsEmptyMessage,

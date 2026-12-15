@@ -545,6 +545,7 @@ export function useProcedureEditorModel({
       titleRequiredMessage: t("titleRequired"),
       purposeRequiredMessage: t("purposeRequired"),
       stationsSection: stationsSectionRef.current,
+      isGeneral: isGeneralCategory,
     });
 
   /* ----------------------------------------------------------------- save -- */

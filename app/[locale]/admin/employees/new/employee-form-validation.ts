@@ -152,10 +152,18 @@ export function validateEmployeeForm(
       setErr("stationIds", "At least one kitchen station is required");
     }
 
-    if (form.supervisorIds.length === 0) {
+    const hasSupervisors = form.supervisorIds.length > 0;
+    const hasManagers = form.managerIds.length > 0;
+    if (!hasSupervisors && !hasManagers) {
       setErr(
         "supervisorIds",
-        "At least one reporting supervisor is required for employees",
+        "At least one reporting supervisor or manager is required for employees",
+      );
+    }
+    if (hasSupervisors && hasManagers) {
+      setErr(
+        "managerIds",
+        "An employee cannot have both direct supervisors and direct managers",
       );
     }
   }

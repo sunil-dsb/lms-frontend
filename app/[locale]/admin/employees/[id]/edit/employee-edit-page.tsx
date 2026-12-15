@@ -4,9 +4,9 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { LuLoader, LuSave } from "react-icons/lu";
+import { LuSave } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/admin/page-header";
 import { useMe } from "@/services/auth/hooks";
@@ -19,13 +19,8 @@ import {
 } from "@/services/employees/api";
 import type { UpdateEmployeeRequest } from "@/services/employees/api";
 import { EMPLOYEES_QUERY_KEY } from "@/services/employees/hooks";
-import type { AdminEmployee, AccessLevel, Role, Station } from "@/lib/types";
-import {
-  canEditEmployees,
-  formatSystemRole,
-  isManager,
-  isSuperAdmin,
-} from "@/lib/rbac";
+import type { AdminEmployee, AccessLevel } from "@/lib/types";
+import { isManager } from "@/lib/rbac";
 import { useLocations } from "@/services/locations/hooks";
 import { useRoles } from "@/services/jobs/hooks";
 import { useStations } from "@/services/stations/hooks";
@@ -35,7 +30,6 @@ import {
   EmployeeDetailsSection,
 } from "../../new/employee-form-sections";
 import {
-  isMaskedSin,
   validateEmployeeForm,
   type FieldErrors,
   type FormState,
@@ -117,9 +111,7 @@ export function EmployeeEditPage({
   const router = useRouter();
   const queryClient = useQueryClient();
   const t = useTranslations("admin");
-  const isEs = locale === "es";
-  const { employee: me, isLoading: isLoadingMe } = useMe();
-  const isAdmin = isSuperAdmin(me?.role);
+  const { employee: me } = useMe();
   const isManagerUser = isManager(me?.role);
   const employeeQuery = useQuery({
     queryKey: ["employee", id],
@@ -145,9 +137,6 @@ export function EmployeeEditPage({
       email: string;
       subordinateIds: string[];
     }>
-  >([]);
-  const [managers, setManagers] = React.useState<
-    Array<{ id: string; name: string; email: string }>
   >([]);
   const [kitchenStaff, setKitchenStaff] = React.useState<
     Array<{
@@ -178,7 +167,6 @@ export function EmployeeEditPage({
     setLoadingHierarchy(true);
     Promise.all([
       fetchSupervisors(form.locationId).catch(() => ({ supervisors: [] })),
-      fetchManagers(form.locationId).catch(() => ({ managers: [] })),
       fetchEmployees({
         locationId: form.locationId,
         role: "employee",
@@ -186,10 +174,9 @@ export function EmployeeEditPage({
         limit: 100,
       }).catch(() => ({ employees: [] })),
     ])
-      .then(([supervisorResult, managerResult, kitchenResult]) => {
+      .then(([supervisorResult, kitchenResult]) => {
         if (cancelled) return;
         setSupervisors(supervisorResult.supervisors.filter((s) => s.id !== id));
-        setManagers(managerResult.managers.filter((m) => m.id !== id));
         const kitchenById = new Map<
           string,
           {
@@ -272,12 +259,6 @@ export function EmployeeEditPage({
     locationId: form.locationId,
     roles,
     stations: allStations,
-    initialStations: form.stationIds.map((id) => {
-      const station = allStations.find((s) => s.id === id);
-      return station
-        ? { id: station.id, name: station.name }
-        : { id, name: "" };
-    }),
     setStationIds,
     needRoleMessage: "Select a role first",
     stationsEmptyMessage: "No stations available for selected roles",
@@ -336,7 +317,7 @@ export function EmployeeEditPage({
         ? { jobIds: form.roleIds, stationIds: form.stationIds }
         : {}),
       ...(form.accessLevel === "employee"
-        ? { supervisorIds: form.supervisorIds }
+        ? { supervisorIds: form.supervisorIds, managerIds: form.managerIds }
         : {}),
       ...(form.accessLevel === "supervisor"
         ? { managerIds: form.managerIds }
@@ -349,7 +330,7 @@ export function EmployeeEditPage({
 
     setPending(true);
     updateEmployee(id, payload)
-      .then((res) => {
+      .then(() => {
         queryClient.invalidateQueries({ queryKey: EMPLOYEES_QUERY_KEY });
         queryClient.invalidateQueries({ queryKey: ["employee", id] });
         toast.success(t("saved") || "Changes saved successfully");
@@ -435,7 +416,15 @@ export function EmployeeEditPage({
             ) {
               setPendingLocationId(id);
             } else {
-              update("locationId", id);
+              setForm((f) => ({
+                ...f,
+                locationId: id,
+                supervisorIds: [],
+                managerIds: [],
+                subordinateIds: [],
+              }));
+              setFieldErrors({});
+              setError(null);
             }
           }}
         />
@@ -470,8 +459,14 @@ export function EmployeeEditPage({
           }}
           onRolesChange={(ids) => setRoleIds(ids)}
           onStationsChange={setStationIds}
-          onSupervisorsChange={(ids) => update("supervisorIds", ids)}
-          onManagersChange={(ids) => update("managerIds", ids)}
+          onSupervisorsChange={(ids) => {
+            update("supervisorIds", ids);
+            if (ids.length > 0) update("managerIds", []);
+          }}
+          onManagersChange={(ids) => {
+            update("managerIds", ids);
+            if (ids.length > 0) update("supervisorIds", []);
+          }}
           onSubordinatesChange={(ids) => update("subordinateIds", ids)}
         />
         {error ? (

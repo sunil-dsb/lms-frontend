@@ -21,6 +21,7 @@ interface ProcedureValidationInput {
   titleRequiredMessage: string;
   purposeRequiredMessage: string;
   stationsSection: HTMLElement | null;
+  isGeneral?: boolean;
 }
 
 export function validateProcedureForm({
@@ -34,6 +35,7 @@ export function validateProcedureForm({
   titleRequiredMessage,
   purposeRequiredMessage,
   stationsSection,
+  isGeneral,
 }: ProcedureValidationInput): ValidationErrorResult | null {
   // 1. Details validation (Title, Purpose, Content Blocks)
   if (scope === "details" || scope === "all") {
@@ -209,8 +211,12 @@ export function validateProcedureForm({
   }
 
   // 2. Access validation on publish — every procedure needs at least
-  // one station assigned before going live.
-  if ((scope === "access" || scope === "all") && status === "published") {
+  // one station assigned before going live (unless it's a general category).
+  if (
+    (scope === "access" || scope === "all") &&
+    status === "published" &&
+    !isGeneral
+  ) {
     if (audience.stationIds.length === 0) {
       return {
         message: isEs

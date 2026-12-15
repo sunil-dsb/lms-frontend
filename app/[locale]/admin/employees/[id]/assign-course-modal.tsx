@@ -3,7 +3,6 @@
 import * as React from "react";
 import { useState, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
   LuBookOpen,
@@ -11,8 +10,6 @@ import {
   LuCheck,
   LuLoader,
   LuSearch,
-  LuSquareCheck,
-  LuSquare,
   LuTriangleAlert,
 } from "react-icons/lu";
 import {
@@ -48,7 +45,6 @@ export function AssignCourseModal({
   locale,
   onAssigned,
 }: AssignCourseModalProps): React.ReactElement {
-  const router = useRouter();
   const isEs = locale === "es";
   const [search, setSearch] = useState("");
   const [selectedCourseIds, setSelectedCourseIds] = useState<string[]>([]);

@@ -411,31 +411,74 @@ export function EmployeeAccessSection({
         {/* Dynamic Reporting Hierarchy Selector */}
         {form.accessLevel === "employee" ? (
           <div className="space-y-2 rounded-xl border border-[var(--color-line-2)] bg-[var(--color-field)]/40 p-4">
-            <MultiSelectChips
-              id="reportingSupervisors"
-              label="Reporting Supervisor(s)"
-              hint="Assign one or more supervisors overseeing this employee across shifts and kitchen stations."
-              value={form.supervisorIds}
-              onChange={onSupervisorsChange}
-              options={supervisors.map((s) => ({
-                value: s.id,
-                label: s.name,
-              }))}
-              disabled={
-                isPending || (supervisors.length === 0 && !isLoadingSupervisors)
-              }
-              isLoading={isLoadingSupervisors}
-              loadingText="Loading supervisors..."
-              addLabel="Add Supervisor"
-              emptyText="No supervisors registered for this location yet"
-            />
-            {fieldErrors.supervisorIds ? (
-              <p
-                role="alert"
-                className="text-xs font-medium text-[var(--color-bad)]"
-              >
-                {fieldErrors.supervisorIds}
-              </p>
+            {form.managerIds.length === 0 ? (
+              <div className="space-y-2">
+                <MultiSelectChips
+                  id="reportingSupervisors"
+                  label="Reporting Supervisor(s)"
+                  hint="Assign one or more supervisors overseeing this employee across shifts and kitchen stations."
+                  value={form.supervisorIds}
+                  onChange={onSupervisorsChange}
+                  options={supervisors.map((s) => ({
+                    value: s.id,
+                    label: s.name,
+                  }))}
+                  disabled={
+                    isPending ||
+                    (supervisors.length === 0 && !isLoadingSupervisors)
+                  }
+                  isLoading={isLoadingSupervisors}
+                  loadingText="Loading supervisors..."
+                  addLabel="Add Supervisor"
+                  emptyText="No supervisors registered for this location yet"
+                />
+                {fieldErrors.supervisorIds ? (
+                  <p
+                    role="alert"
+                    className="text-xs font-medium text-[var(--color-bad)]"
+                  >
+                    {fieldErrors.supervisorIds}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+            {form.supervisorIds.length === 0 ? (
+              <div className="space-y-2">
+                {form.managerIds.length === 0 ? (
+                  <div className="relative flex items-center py-2">
+                    <div className="flex-grow border-t border-[var(--color-line-2)]" />
+                    <span className="mx-3 shrink-0 rounded-full bg-[var(--color-field)] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-ink-3)]">
+                      OR
+                    </span>
+                    <div className="flex-grow border-t border-[var(--color-line-2)]" />
+                  </div>
+                ) : null}
+                <MultiSelectChips
+                  id="directReportingManagers"
+                  label="Reporting Manager(s) (Direct)"
+                  hint="If this employee has no supervisor, assign one or more managers they report to directly."
+                  value={form.managerIds}
+                  onChange={onManagersChange}
+                  options={managers
+                    .filter((m) => m.id !== excludeManagerId)
+                    .map((m) => ({ value: m.id, label: m.name }))}
+                  disabled={
+                    isPending || (managers.length === 0 && !isLoadingManagers)
+                  }
+                  isLoading={isLoadingManagers}
+                  loadingText="Loading managers..."
+                  addLabel="Add Manager"
+                  emptyText="No managers registered for this location yet"
+                />
+                {fieldErrors.managerIds ? (
+                  <p
+                    role="alert"
+                    className="text-xs font-medium text-[var(--color-bad)]"
+                  >
+                    {fieldErrors.managerIds}
+                  </p>
+                ) : null}
+              </div>
             ) : null}
           </div>
         ) : null}
