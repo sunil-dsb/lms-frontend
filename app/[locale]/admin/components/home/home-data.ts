@@ -39,6 +39,15 @@ export function coverOf(
   p: Procedure,
   locale: string,
 ): { src: string; alt: string } | undefined {
+  const usable = (url?: string | null): url is string =>
+    typeof url === "string" && url.length > 0 && !url.startsWith("blob:");
+  // Explicit cover picked on the procedure, then the body's first image
+  // (returned by the backend even on list responses without bodies).
+  const explicit = p.procedureImage ?? p.iconImageUrl;
+  if (usable(explicit)) return { src: explicit, alt: titleOf(p, locale) };
+  if (usable(p.coverImage))
+    return { src: p.coverImage, alt: titleOf(p, locale) };
+
   const body = (p.bodyEn?.blocks?.length ?? 0) > 0 ? p.bodyEn : p.bodyEs;
   if (!body?.blocks) return undefined;
   for (const b of body.blocks) {
@@ -50,6 +59,14 @@ export function coverOf(
             ? b.alt?.es || b.alt?.en || ""
             : b.alt?.en || b.alt?.es || "",
       };
+  }
+  for (const b of body.blocks) {
+    if ((b.kind !== "recipe" && b.kind !== "method") || !b.steps) continue;
+    for (const s of b.steps) {
+      if (s.imageSrc) return { src: s.imageSrc, alt: titleOf(p, locale) };
+      if (s.images?.[0]?.src)
+        return { src: s.images[0].src, alt: titleOf(p, locale) };
+    }
   }
   return undefined;
 }

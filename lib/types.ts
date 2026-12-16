@@ -635,6 +635,9 @@ export interface Procedure {
   station?: { id: string; name: string } | null;
   /** Procedure cover/thumbnail image from backend */
   procedureImage?: string | null;
+  /** First image from the procedure body, derived by the backend for list
+   *  responses that omit the body payload. */
+  coverImage?: string | null;
   /** Employee ids this procedure is directly assigned to (backend
    *  `assign_users`). Drives the "Assigned to you" section on the
    *  employee home and the matching browse filter. */
