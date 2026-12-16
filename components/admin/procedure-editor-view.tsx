@@ -31,6 +31,8 @@ import { Cover, DocHead, DocPurpose } from "@/components/doc";
 import { NotionBlockList } from "@/app/[locale]/admin/library/new/notion-block-list";
 
 import { cn } from "@/lib/utils";
+import { MAX_LINEAGE_VERSIONS } from "@/lib/version-limit";
+import { useProcedureVersions } from "@/services/library/hooks";
 
 import {
   Modal,
@@ -202,6 +204,26 @@ export function ProcedureEditorView({
   const [changeSummary, setChangeSummary] = React.useState("");
   const [changeSummaryError, setChangeSummaryError] = React.useState(false);
   const [bumpLinkedCourses, setBumpLinkedCourses] = React.useState(false);
+
+  // Real family size (current + archived snapshots). The `version` number
+  // alone cannot tell how many rows are kept after older versions are pruned.
+  const { data: versions = [] } = useProcedureVersions(model.initial?.id);
+  const oldestArchivedVersion = React.useMemo(() => {
+    return (
+      [...versions]
+        .filter((v) => v.status === "archived" || Boolean(v.isArchived))
+        .sort((a, b) => (a.version ?? 1) - (b.version ?? 1))[0] ?? null
+    );
+  }, [versions]);
+  const versionLimitReached =
+    createNewVersion &&
+    versions.length >= MAX_LINEAGE_VERSIONS &&
+    Boolean(oldestArchivedVersion);
+  const nextVersion =
+    Math.max(
+      model.initial?.version ?? 1,
+      ...versions.map((v) => v.version ?? 1),
+    ) + 1;
 
   const handlePublishClick = () => {
     const hasPublishedHistory =
@@ -960,12 +982,8 @@ export function ProcedureEditorView({
               <div className="space-y-1">
                 <span className="font-semibold text-sm text-[var(--color-ink)]">
                   {isEs
-                    ? "Crear nueva versión (v" +
-                      ((model.initial?.version || 1) + 1) +
-                      ") "
-                    : "Create New Version (v" +
-                      ((model.initial?.version || 1) + 1) +
-                      ") "}
+                    ? `Crear nueva versión (v${nextVersion}) `
+                    : `Create New Version (v${nextVersion}) `}
                 </span>
                 <p className="text-[var(--color-ink-3)] text-xs leading-relaxed">
                   {isEs
@@ -997,6 +1015,39 @@ export function ProcedureEditorView({
               </div>
             </label>
           </div>
+
+          {versionLimitReached && (
+            <div className="flex items-start gap-3 rounded-xl border border-[var(--color-warn)] bg-[var(--color-warn-tint)] p-4 text-xs text-[var(--color-warn-ink)]">
+              <LuTriangleAlert className="mt-0.5 size-5 shrink-0 text-[var(--color-warn)]" />
+              <div className="min-w-0 flex-1 space-y-1">
+                <span className="block text-sm font-semibold text-[var(--color-ink)]">
+                  {isEs
+                    ? `Límite de versiones alcanzado (${MAX_LINEAGE_VERSIONS}/${MAX_LINEAGE_VERSIONS})`
+                    : `Version limit reached (${MAX_LINEAGE_VERSIONS}/${MAX_LINEAGE_VERSIONS})`}
+                </span>
+                <p className="leading-relaxed">
+                  {isEs
+                    ? `Al crear v${nextVersion} se eliminará permanentemente ${
+                        oldestArchivedVersion
+                          ? `la versión v${oldestArchivedVersion.version}`
+                          : "la versión más antigua"
+                      } para mantener un máximo de ${MAX_LINEAGE_VERSIONS}. Las versiones eliminadas no se pueden recuperar.`
+                    : `Creating v${nextVersion} will permanently delete ${
+                        oldestArchivedVersion
+                          ? `version v${oldestArchivedVersion.version}`
+                          : "the oldest version"
+                      } to keep the ${MAX_LINEAGE_VERSIONS}-version maximum. Deleted versions cannot be restored.`}
+                </p>
+                {bumpLinkedCourses ? (
+                  <p className="leading-relaxed">
+                    {isEs
+                      ? `Los cursos vinculados que ya tengan ${MAX_LINEAGE_VERSIONS} versiones también eliminarán su versión más antigua.`
+                      : `Linked courses that already have ${MAX_LINEAGE_VERSIONS} versions will also lose their oldest version.`}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          )}
 
           <div className="space-y-2">
             <label className="block text-xs font-semibold text-[var(--color-ink)]">
