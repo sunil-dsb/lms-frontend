@@ -31,7 +31,7 @@ interface CourseChaptersViewProps {
  * - Back link ("< Training")
  * - Course Title & Subtitle (No "Required" or "Everyone" tags)
  * - Metadata badges: [Due in 2 days] [â± About 8 min left]
- * - Brand terracotta Progress bar ("3 of 5 Â· 60%")
+ * - Brand terracotta Progress bar ("3 of 5 · 60%")
  * - Connected timeline of chapters with complete checkmark, active terracotta number, and locked states
  * - Fixed bottom CTA ("Continue chapter 4")
  */
@@ -118,6 +118,8 @@ export function CourseChaptersView({
   // Determine sticky button label and target href
   let ctaLabel: string;
   let ctaHref: string;
+  // Loading label matches the action: "Starting…" only for a first start.
+  let ctaIsStart = false;
 
   if (effectiveAllComplete) {
     ctaLabel = t("reviewCourse");
@@ -127,12 +129,22 @@ export function CourseChaptersView({
       ctaLabel = t("continueChapterN", { n: effectiveNextNumber });
     } else {
       ctaLabel = t("startChapterN", { n: effectiveNextNumber });
+      ctaIsStart = true;
     }
     ctaHref = `${effectiveBasePath}?chapter=${effectiveNextNumber}`;
   } else {
     ctaLabel = t("startChapterN", { n: 1 });
     ctaHref = `${effectiveBasePath}?chapter=1`;
+    ctaIsStart = true;
   }
+  const isEs = locale === "es";
+  const ctaPendingLabel = ctaIsStart
+    ? isEs
+      ? "Iniciando…"
+      : "Starting…"
+    : isEs
+      ? "Abriendo…"
+      : "Opening…";
 
   return (
     <ContentProtection
@@ -320,6 +332,7 @@ export function CourseChaptersView({
         <StickyContinueButton
           label={ctaLabel}
           href={ctaHref}
+          pendingLabel={ctaPendingLabel}
           sidebarOffsetPx={sidebarOffsetPx}
         />
       </div>

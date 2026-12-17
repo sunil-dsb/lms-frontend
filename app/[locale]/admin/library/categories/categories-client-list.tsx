@@ -16,20 +16,9 @@ import { EmptyState } from "@/components/ui/empty-state";
 /**
  * Categories library — single flat page.
  *
- *   ┌─ General (kind === 'general') ──────┐
- *   │  Onboarding · Food Safety · Cleaning │
- *   └──────────────────────────────────────┘
- *   ┌─ Station-specific (kind === 'station-tied') ─┐
- *   │  Hot Line · Grill · Cold Storage · Sanitation │
- *   └──────────────────────────────────────────────┘
- *   ┌─ Archived (isArchived) ────────────┐
- *   └──────────────────────────────────────┘
- *
- * Both kinds of category are immediately browseable from one scroll —
- * the previous two-panel flow asked the manager to pick a station before
- * any station-tied category would show. Now they live alongside the
- * general ones; the station filter moves to the drilldown where the
- * procedures are actually scoped by station.
+ * All categories now appear in one list; procedure scope (general vs station-specific)
+ * is controlled per-procedure via the station picker in the editor.
+ * Archived categories are shown in a separate section.
  */
 export function CategoriesClientList({
   initialCategories,
@@ -80,8 +69,6 @@ export function CategoriesClientList({
   );
   const active = validCategories.filter((c) => !c.isArchived);
   const archived = validCategories.filter((c) => c.isArchived);
-  const generalCategories = active.filter((c) => c.kind === "general");
-  const stationTiedCategories = active.filter((c) => c.kind === "station-tied");
 
   return (
     <div className="space-y-6">

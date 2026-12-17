@@ -129,7 +129,6 @@ export function ProcedureEditorImportPanel({
     isFirstStep,
     isLastStep,
     stationsReconciled,
-    prefilled,
     catalogReconciled,
     edit,
     applyImportedProcedure,

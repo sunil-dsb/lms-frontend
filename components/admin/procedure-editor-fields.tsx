@@ -319,7 +319,7 @@ export function AssignBlock({
           </label>
           <input
             id="assign-search"
-            type="search"
+            type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t("assignSearchPlaceholder")}
@@ -640,13 +640,10 @@ export function PromoSection({
   onChangePromoStartsAt,
   promoExpiresAt,
   onChangePromoExpiresAt,
-  promoEmployeeIds,
-  onChangePromoEmployeeIds,
   title,
   stations,
   stationIds,
   onChangeStationIds,
-  people,
   locale,
 }: {
   isPromo: boolean;
@@ -655,13 +652,10 @@ export function PromoSection({
   onChangePromoStartsAt: (val: string | null) => void;
   promoExpiresAt: string | null;
   onChangePromoExpiresAt: (val: string | null) => void;
-  promoEmployeeIds: string[];
-  onChangePromoEmployeeIds: (ids: string[]) => void;
   title?: string;
   stations?: Station[];
   stationIds?: string[];
   onChangeStationIds?: (ids: string[]) => void;
-  people: AdminEmployee[];
   locale: string;
 }): React.ReactElement {
   const t = useTranslations("admin.library.editor");
@@ -672,18 +666,14 @@ export function PromoSection({
     onChangeIsPromo(data.isPromo);
     onChangePromoStartsAt(data.promoStartsAt);
     onChangePromoExpiresAt(data.promoExpiresAt);
-    onChangePromoEmployeeIds(data.promoEmployeeIds);
     if (data.stationIds && onChangeStationIds) {
       onChangeStationIds(data.stationIds);
     }
   };
 
-  const selectedIds = React.useMemo(
-    () => new Set(promoEmployeeIds),
-    [promoEmployeeIds],
-  );
-  const allSelected =
-    people.length > 0 && people.every((p) => selectedIds.has(p.id));
+  const selectedStationCount = stationIds?.length ?? 0;
+  const allStationsSelected =
+    (stations?.length ?? 0) > 0 && selectedStationCount === stations?.length;
 
   return (
     <section
@@ -770,20 +760,20 @@ export function PromoSection({
 
             <div>
               <span className="font-semibold text-[var(--color-ink)] block">
-                {isEs ? "Audiencia asignada" : "Assigned audience"}
+                {isEs ? "Estaciones de la promoción" : "Promo stations"}
               </span>
               <span className="text-[var(--color-ink-2)] mt-0.5 block">
-                {allSelected
+                {allStationsSelected
                   ? isEs
-                    ? "Todos los empleados"
-                    : "All employees"
-                  : promoEmployeeIds.length > 0
+                    ? "Todas las estaciones"
+                    : "All stations"
+                  : selectedStationCount > 0
                     ? isEs
-                      ? `${promoEmployeeIds.length} empleados seleccionados`
-                      : `${promoEmployeeIds.length} employees selected`
+                      ? `${selectedStationCount} estaciones seleccionadas`
+                      : `${selectedStationCount} stations selected`
                     : isEs
-                      ? "Sin empleados específicos seleccionados"
-                      : "No specific employees selected"}
+                      ? "Visible para todo el personal"
+                      : "Visible to all staff"}
               </span>
             </div>
           </div>
@@ -816,10 +806,8 @@ export function PromoSection({
           isPromo,
           promoStartsAt,
           promoExpiresAt,
-          promoEmployeeIds,
           stationIds,
         }}
-        initialEmployees={people}
         initialStations={stations}
         onSave={handleSaveModal}
         locale={locale}

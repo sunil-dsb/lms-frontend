@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
+import { PendingNavButton } from "../../components/pending-nav";
 import { LuChevronLeft, LuClock } from "react-icons/lu";
 import { DueDateBadge } from "../../components/due-date-badge";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -63,13 +63,14 @@ export function CourseChaptersHeader({
     <header className="space-y-4">
       {/* Top navigation link & optional actions */}
       <div className="flex items-center justify-between gap-3">
-        <Link
+        <PendingNavButton
           href={backHref ?? `/${locale}/employee/training`}
-          className="inline-flex min-h-tap items-center gap-1 text-sm font-semibold text-[var(--color-ink-2)] hover:text-[var(--color-ink)] transition-colors active:translate-x-[-2px]"
+          spinnerPosition="none"
+          className="inline-flex min-h-tap items-center gap-1.5 text-sm font-semibold text-[var(--color-ink-2)] hover:text-[var(--color-ink)] transition-colors active:translate-x-[-2px]"
         >
           <LuChevronLeft className="text-lg" aria-hidden="true" />
           <span>{backLabel}</span>
-        </Link>
+        </PendingNavButton>
         {extraActions}
       </div>
 
@@ -129,7 +130,7 @@ export function CourseChaptersHeader({
             className="h-2 flex-1 rounded-full bg-[var(--color-panel-2)] overflow-hidden"
           >
             <div
-              className="h-full rounded-full bg-[var(--color-brand-600)] transition-all duration-[var(--dur)] ease-[var(--ease)]"
+              className="h-full rounded-full bg-[var(--color-ok)] transition-all duration-[var(--dur)] ease-[var(--ease)]"
               style={{ width: `${progressPercent}%` }}
             />
           </div>

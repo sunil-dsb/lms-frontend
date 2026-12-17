@@ -1,4 +1,7 @@
+"use client";
+
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
@@ -9,11 +12,16 @@ import { Skeleton } from "@/components/ui/skeleton";
  * then row cards (bottom padded for the tab bar).
  */
 export default function EmployeeHomeLoading(): React.ReactElement {
+  const t = useTranslations("employee.home");
+
   return (
     <main
       className="mx-auto w-full max-w-doc px-3 pt-4 sm:px-6 sm:pt-8"
       style={{ paddingBottom: "100px" }}
     >
+      <h1 className="mb-3 font-[family-name:var(--font-display)] text-xl sm:text-2xl font-bold tracking-tight text-[var(--color-ink)]">
+        {t("tabHome")}
+      </h1>
       <div aria-busy="true" aria-label="Loading home" className="space-y-3">
         {/* Profile card: avatar + name + role line */}
         <div

@@ -47,9 +47,9 @@ export function LibraryExplorerClient({
     enabled: !locationsQuery.isLoading,
   });
   // Supervisors have no stations: use the employee visibility endpoint so
-  // they get general/kitchen-wide rows, promos, explicitly assigned rows and
-  // procedures linked to courses they have completed. Managers/admins keep
-  // the full admin library.
+  // they get general/kitchen-wide rows, general rows assigned to them, promos
+  // and procedures linked to courses they have completed. Managers/admins
+  // keep the full admin library.
   const assignedProceduresQuery = useAssignedProcedures(
     { scope: "all", limit: 200 },
     isSupervisor,

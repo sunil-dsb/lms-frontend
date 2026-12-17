@@ -40,7 +40,7 @@ interface ProceduresClientListProps {
   stationId?: string | null;
   /** All of the reader's stations (preferred over stationId when present). */
   stationIds?: string[];
-  /** The reader's id: drives the "Assigned to me" filter (assignUsers). */
+  /** The reader's id: drives the "Assigned to me" filter. */
   employeeId?: string;
 }
 
@@ -206,9 +206,14 @@ export function ProceduresClientList({
           p.audience.stationIds.some((id) => myStationIds.includes(id)))))
       ? 1
       : 0;
+  // "Assigned to me" shows rows that are both directly assigned and visible to
+  // this employee. Assignment never grants visibility; station/course rules
+  // are enforced by the backend query and promo expiry is filtered above.
+  // Promo dishes are shown in the "Promo dishes" filter, not here.
   const assignedToMe = (p: Procedure): boolean =>
-    p.isDirectlyAssigned === true ||
-    Boolean(employeeId && p.assignUsers?.includes(employeeId));
+    !p.isPromo &&
+    (p.isDirectlyAssigned === true ||
+      Boolean(employeeId && p.assignUsers?.includes(employeeId)));
   const published = procedures.filter(
     (p) => p.status === "published" && !p.isArchived && !isPromoExpired(p),
   );
@@ -567,8 +572,8 @@ function EmptyProceduresCard({
     body = noneForText;
   } else if (hasScope) {
     body = isEs
-      ? "No tienes procedimientos asignados directamente de forma individual. Puedes explorar los procedimientos disponibles para tu estación con el botón de abajo."
-      : "You have no individual procedures directly assigned to you. You can browse all procedures available for your station.";
+      ? "Los procedimientos asignados directamente a ti aparecen aquí cuando están disponibles para tu estación y, si tienen un curso vinculado, después de completarlo."
+      : "Procedures directly assigned to you appear here once they are available to your station and, if linked to a course, after you complete it.";
   } else if (hasCategory) {
     body = isEs
       ? "Actualmente no hay procedimientos publicados bajo esta categoría para tu estación."

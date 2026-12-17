@@ -40,7 +40,11 @@ export function ConfirmModal({
 }: ConfirmModalProps): React.ReactElement | null {
   return (
     <Modal open={open} onClose={() => !isLoading && onClose()} size={size}>
-      <ModalHeader title={title} onClose={onClose} closeLabel={cancelLabel} />
+      <ModalHeader
+        title={title}
+        onClose={() => !isLoading && onClose()}
+        closeLabel={cancelLabel}
+      />
       <ModalBody className="space-y-3">
         {description ? (
           <p className="text-sm text-[var(--color-ink-2)] leading-relaxed">

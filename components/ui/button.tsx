@@ -31,9 +31,9 @@ import type { IconType } from "react-icons";
  * add/create trigger, default to `secondary`. Reserve `neutral` for true
  * cancel / dismiss / no-confirm.
  */
-type ButtonVariant =
+export type ButtonVariant =
   "primary" | "secondary" | "destructive" | "ghost" | "neutral" | "surface";
-type ButtonSize = "default" | "sm" | "lg" | "icon";
+export type ButtonSize = "default" | "sm" | "lg" | "icon";
 
 const BASE =
   "inline-flex items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap " +

@@ -151,9 +151,17 @@ export async function renderTrainingCoursePage({
   }));
   registerCourseChapters(backendCourse.id, chapterDefs);
 
-  const chapterIndex = backendCourse.chapters.findIndex(
+  const rawChapterIndex = backendCourse.chapters.findIndex(
     (item) => item.id === employeeTraining.assignment.currentChapterId,
   );
+  // Guard against stale currentChapterId (chapter deleted or reordered after
+  // assignment): if it no longer matches any chapter, treat the course as
+  // unstarted rather than leaving every chapter locked with no way forward.
+  const hasCurrentChapter = Boolean(
+    employeeTraining.assignment.currentChapterId,
+  );
+  const chapterIndex =
+    rawChapterIndex === -1 && hasCurrentChapter ? 0 : rawChapterIndex;
   const completedChapterIds = employeeTraining.assignment.courseCompletedAt
     ? backendCourse.chapters.map((item) => item.id)
     : backendCourse.chapters
@@ -199,7 +207,11 @@ export async function renderTrainingCoursePage({
     const chapterDetail = getChapterDetail(id, chapterNumber, locale);
     let chapterQuiz = chapterDetail.quiz;
 
-    if (chapterDetail.quizId) {
+    // Skip redundant fetchEmployeeQuiz when quiz questions are already in the course payload
+    if (
+      (!chapterQuiz || !chapterQuiz.questions?.length) &&
+      chapterDetail.quizId
+    ) {
       try {
         const loadedQuiz = await fetchEmployeeQuiz(
           chapterDetail.quizId,
@@ -225,8 +237,7 @@ export async function renderTrainingCoursePage({
 
       if (procId) {
         try {
-          const { fetchProcedureById } = await import("@/services/library/api");
-          const proc = await fetchProcedureById(procId, true);
+          const proc = await fetchProcedureById(procId, true, cookieHeader, id);
           if (proc?.quizId) {
             const loadedQuiz = await fetchEmployeeQuiz(
               proc.quizId,
@@ -243,8 +254,8 @@ export async function renderTrainingCoursePage({
               };
             }
           }
-        } catch {
-          // fallback
+        } catch (err) {
+          console.warn("Could not load linked procedure quiz:", err);
         }
       }
     }
@@ -255,12 +266,34 @@ export async function renderTrainingCoursePage({
         ? chapterQuiz.questions
         : [];
     if (questions.length === 0) {
-      // If chapter has no quiz questions, advance directly to next chapter or course overview
-      if (chapterNumber < chapterDetail.totalChapters) {
-        redirect(`${resolvedBasePath}?chapter=${chapterNumber + 1}`);
-      } else {
-        redirect(resolvedBasePath);
-      }
+      return (
+        <div className="mx-auto max-w-doc px-4 py-12 sm:px-6 text-center space-y-4">
+          <h2 className="text-lg font-semibold text-[var(--color-ink)]">
+            {locale === "es"
+              ? "Cuestionario no disponible"
+              : "Quiz unavailable"}
+          </h2>
+          <p className="text-sm text-[var(--color-ink-2)]">
+            {locale === "es"
+              ? "No pudimos cargar las preguntas de este capítulo. Intenta de nuevo o vuelve al capítulo."
+              : "We couldn't load the questions for this chapter. Please try again or return to the chapter."}
+          </p>
+          <div className="flex items-center justify-center gap-3 pt-2">
+            <a
+              href={`${resolvedBasePath}?chapter=${chapterNumber}`}
+              className="rounded-xl border border-[var(--color-line-2)] bg-[var(--color-surface)] px-4 py-2 text-sm font-medium text-[var(--color-ink)] hover:bg-[var(--color-panel)]"
+            >
+              {locale === "es" ? "Volver al capítulo" : "Back to chapter"}
+            </a>
+            <a
+              href={`${resolvedBasePath}?chapter=${chapterNumber}&mode=quiz`}
+              className="rounded-xl bg-[var(--color-brand-600)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--color-brand-700)]"
+            >
+              {locale === "es" ? "Reintentar" : "Retry"}
+            </a>
+          </div>
+        </div>
+      );
     }
 
     const minCorrectAnswers =

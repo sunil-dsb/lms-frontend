@@ -160,7 +160,7 @@ export function AssignMainModalView({
         : `${selectedPeopleCount} people selected`
       : scope === "everyone"
         ? `${everyoneRoleFilter === "supervisors" ? (isEs ? "Supervisores" : "Supervisors") : isEs ? "Todos" : "Everyone"}${locationSuffix}`
-        : `${selectedRuleLabels.length > 0 ? selectedRuleLabels.join(" or ") : isEs ? "Todos los roles, cualquier estaciÃ³n" : "All roles, any station"}${locationSuffix}`;
+        : `${selectedRuleLabels.length > 0 ? selectedRuleLabels.join(" or ") : isEs ? "Todos los roles, cualquier estación" : "All roles, any station"}${locationSuffix}`;
 
   const summaryStrip = (
     <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-line)] bg-[var(--color-wash)]/50 px-3 py-3">

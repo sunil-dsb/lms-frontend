@@ -32,6 +32,10 @@ export function PromoSection({
   loading?: boolean;
   all?: { href: string; label: string } | null;
 }): React.ReactElement | null {
+  if (!loading && rows.length === 0) {
+    return null;
+  }
+
   return (
     <section aria-labelledby="promo-h" style={{ marginTop: "24px" }}>
       {/* Bordered card wrapping heading + rows */}

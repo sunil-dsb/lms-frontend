@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 import { LuX } from "react-icons/lu";
 
@@ -51,6 +52,8 @@ export function Drawer({
   const rootRef = React.useRef<HTMLDivElement>(null);
   const panelRef = React.useRef<HTMLDivElement>(null);
   const triggerRef = React.useRef<HTMLElement | null>(null);
+  const onCloseRef = React.useRef(onClose);
+  onCloseRef.current = onClose;
 
   // Remember which element opened the drawer so we can return focus
   // to it when the drawer closes.
@@ -73,7 +76,7 @@ export function Drawer({
       );
       const top = dialogs[dialogs.length - 1];
       if (top && top !== rootRef.current) return;
-      onClose();
+      onCloseRef.current();
     };
     document.addEventListener("keydown", onKey);
     const prevOverflow = document.body.style.overflow;
@@ -93,23 +96,22 @@ export function Drawer({
         trigger.focus();
       }
     };
-  }, [open, onClose]);
+  }, [open]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div
       ref={rootRef}
-      className="fixed inset-0 z-backdrop"
+      className="fixed inset-0 z-modal"
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
-      <button
-        type="button"
-        aria-label={closeLabel}
+      <div
+        aria-hidden="true"
         onClick={onClose}
-        className="absolute inset-0 cursor-default bg-scrim"
+        className="absolute inset-0 bg-[var(--color-scrim)]"
       />
       <div
         ref={panelRef}
@@ -149,6 +151,7 @@ export function Drawer({
           </div>
         ) : null}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

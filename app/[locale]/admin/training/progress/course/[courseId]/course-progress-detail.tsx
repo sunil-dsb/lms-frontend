@@ -4,7 +4,6 @@ import * as React from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import {
-  LuArrowLeft,
   LuGraduationCap,
   LuCircleCheck,
   LuCalendarDays,
@@ -13,6 +12,7 @@ import {
   LuUserPlus,
   LuLoader,
 } from "react-icons/lu";
+import { BackLink } from "@/components/admin/back-link";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
@@ -171,13 +171,9 @@ export function CourseProgressDetail({
 
   return (
     <div className="space-y-6">
-      <Link
-        href={`/${locale}/admin/training/progress`}
-        className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--color-ink-2)] transition-colors hover:text-[var(--color-ink)]"
-      >
-        <LuArrowLeft className="size-4" aria-hidden="true" />
-        <span>{t("backToProgress")}</span>
-      </Link>
+      <BackLink href={`/${locale}/admin/training/progress`}>
+        {t("backToProgress")}
+      </BackLink>
 
       {/* Course meta — responsive padding and typography */}
       <Card>

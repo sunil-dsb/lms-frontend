@@ -411,19 +411,19 @@ function buildProcedurePayload(
   // categories (applies to all stations). Backend also defaults omission
   // to null, but sending it states the intent.
   payload.stationId = stationId;
-  // Full station allocation. General categories send every station id;
-  // station-specific ones the single pick. Resolution chain: explicit
-  // `stationIds` → stationScope → audience. The live backend is
-  // non-strict zod, so the array is stripped today and applied the
-  // moment the API accepts multi-station.
-  const stationIds = (
-    Array.isArray(input.stationIds) && input.stationIds.length > 0
-      ? input.stationIds
-      : input.stationScope?.stationIds?.length
-        ? input.stationScope.stationIds
-        : (input.audience?.stationIds ?? [])
-  ).filter(isUuid);
-  if (stationIds.length > 0) payload.stationIds = stationIds;
+  // Full station allocation. General procedures send an explicit empty
+  // array (applies to all stations); station-specific ones send the picked
+  // station ids. Resolution chain: explicit `stationIds` → stationScope →
+  // audience.
+  const stationIdsInput = Array.isArray(input.stationIds)
+    ? input.stationIds
+    : Array.isArray(input.stationScope?.stationIds)
+      ? input.stationScope.stationIds
+      : Array.isArray(input.audience?.stationIds)
+        ? input.audience.stationIds
+        : undefined;
+  const stationIds = (stationIdsInput ?? []).filter(isUuid);
+  if (stationIdsInput !== undefined) payload.stationIds = stationIds;
   if (quizId) payload.quizId = quizId;
   if (procedureImage) {
     payload.procedureImage = procedureImage;
@@ -499,12 +499,6 @@ function normalizeWrittenProcedure(
       "promoStartsAt" in input
         ? (input.promoStartsAt ?? null)
         : (apiProcedure.promoStartsAt ?? null),
-    promoEmployeeIds:
-      "promoEmployeeIds" in input
-        ? (input.promoEmployeeIds ?? [])
-        : (apiProcedure.assignUsers?.map((u) =>
-            typeof u === "string" ? u : (u as { id: string }).id,
-          ) ?? []),
     promoAudience:
       input.promoAudience ?? apiProcedure.promoAudience ?? "station",
   };
@@ -594,7 +588,6 @@ export interface UpdateProcedurePromoInput {
   promoStartsAt?: string | null;
   promoExpiresAt?: string | null;
   promoAudience?: "station" | "everyone";
-  assignUsers?: string[];
   stationIds?: string[];
 }
 

@@ -1,13 +1,12 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { BackLink } from "./back-link";
 import { useTranslations } from "next-intl";
 import {
   LuArchive,
   LuArchiveRestore,
-  LuArrowLeft,
   LuCircleCheck,
   LuPencil,
   LuLoader,
@@ -72,7 +71,6 @@ export function AdminProcedureView({
         promoStartsAt: data.promoStartsAt,
         promoExpiresAt: data.promoExpiresAt,
         promoAudience: data.promoAudience,
-        assignUsers: data.promoEmployeeIds,
         stationIds: data.stationIds,
       });
       setProc(updated);
@@ -228,20 +226,7 @@ export function AdminProcedureView({
       {/* Top chrome bar: back arrow + breadcrumb on the left, Edit + kebab on the right */}
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         <div className="flex items-center gap-2 sm:gap-2 shrink-0">
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={t("back")}
-            onClick={() => router.push(`/${locale}/admin/library`)}
-          >
-            <LuArrowLeft aria-hidden="true" />
-          </Button>
-          <Link
-            href={`/${locale}/admin/library`}
-            className="hidden sm:inline text-sm font-semibold text-[var(--color-ink-2)] hover:text-[var(--color-ink)]"
-          >
-            {t("eyebrow")}
-          </Link>
+          <BackLink href={`/${locale}/admin/library`}>{t("back")}</BackLink>
 
           <VersionSelector
             currentId={proc.id}
