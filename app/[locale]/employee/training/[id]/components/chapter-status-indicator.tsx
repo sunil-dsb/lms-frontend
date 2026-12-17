@@ -69,7 +69,9 @@ export function ChapterStatusIndicator({
     <div
       className={`flex items-center gap-2 text-xs font-medium ${textColorClass} ${className}`}
     >
-      <IconComp className="w-4 h-4 shrink-0 mr-1" aria-hidden="true" />
+      {IconComp !== LuCheck && (
+        <IconComp className="w-4 h-4 shrink-0 mr-1" aria-hidden="true" />
+      )}
       <span>{subtitle}</span>
     </div>
   );

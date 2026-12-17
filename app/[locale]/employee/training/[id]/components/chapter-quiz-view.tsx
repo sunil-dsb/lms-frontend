@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import * as React from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -111,6 +111,9 @@ export function ChapterQuizView({
   const [answers, setAnswers] = React.useState<Record<number, string>>({});
   const [sequenceAnswers, setSequenceAnswers] = React.useState<
     Record<number, string[]>
+  >({});
+  const [touchedSequence, setTouchedSequence] = React.useState<
+    Record<number, boolean>
   >({});
   const [isSubmitted, setIsSubmitted] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -288,6 +291,10 @@ export function ChapterQuizView({
       ...prev,
       [currentIndex]: newOrder,
     }));
+    setTouchedSequence((prev) => ({
+      ...prev,
+      [currentIndex]: true,
+    }));
     flashSaved();
   };
 
@@ -303,6 +310,9 @@ export function ChapterQuizView({
     if (isSubmitting) return;
     if (currentIndex + 1 >= totalQuestions) return;
     if (!isCompleted && !isQuestionAnswered(currentIndex)) return;
+    if (questions[currentIndex]?.type === "sequence") {
+      setTouchedSequence((prev) => ({ ...prev, [currentIndex]: true }));
+    }
     setCurrentIndex((i) => i + 1);
   };
 
@@ -693,9 +703,7 @@ export function ChapterQuizView({
               {Array.from({ length: totalQuestions }).map((_, i) => {
                 const answered =
                   questions[i]?.type === "sequence"
-                    ? Boolean(
-                        sequenceAnswers[i] && sequenceAnswers[i].length > 0,
-                      )
+                    ? Boolean(touchedSequence[i])
                     : Boolean(answers[i]);
                 const isCurrent = i === currentIndex;
 
@@ -894,8 +902,10 @@ export function ChapterQuizView({
           open={leaveConfirmOpen}
           onClose={handleStayInQuiz}
           title={isEs ? "¿Salir del cuestionario?" : "Leave this quiz?"}
-          size="lg"
+          size="md"
           placement="bottom"
+          unblurred
+          overlayClassName={sidebarOffsetPx > 0 ? "lg:pl-[280px]" : undefined}
         >
           <div className="space-y-5 p-6">
             <div className="space-y-2">

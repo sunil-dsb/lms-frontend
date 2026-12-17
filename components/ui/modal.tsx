@@ -30,6 +30,10 @@ interface ModalProps {
    * behind stays readable. Default "center".
    */
   placement?: "center" | "bottom";
+  /** Light unblurred backdrop (keeps underlying content readable). */
+  unblurred?: boolean;
+  /** Optional classes for the outer overlay container (e.g. sidebar offset). */
+  overlayClassName?: string;
 }
 
 const sizeClasses: Record<NonNullable<ModalProps["size"]>, string> = {
@@ -49,6 +53,8 @@ export function Modal({
   size = "md",
   fullHeight = false,
   placement = "center",
+  unblurred = false,
+  overlayClassName,
 }: ModalProps): React.ReactElement | null {
   const isBottom = placement === "bottom";
   const modalRef = React.useRef<HTMLDivElement>(null);
@@ -147,6 +153,7 @@ export function Modal({
       className={cn(
         "fixed inset-0 z-modal flex justify-center p-3 sm:p-4 md:p-6 overflow-y-auto",
         isBottom ? "items-end" : "items-center",
+        overlayClassName,
       )}
       style={
         isBottom
@@ -172,7 +179,7 @@ export function Modal({
         // all. These two are ours.
         className={cn(
           "scrim-in fixed inset-0 bg-scrim",
-          isBottom ? "opacity-60" : "backdrop-blur-sm",
+          isBottom || unblurred ? "opacity-60" : "backdrop-blur-sm",
         )}
       />
 
