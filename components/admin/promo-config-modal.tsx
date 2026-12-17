@@ -6,20 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { StatusPill } from "@/components/ui/status-pill";
-import { fetchEmployees } from "@/services/employees/api";
 import { fetchStations } from "@/services/stations/api";
-import type { Procedure, AdminEmployee } from "@/lib/types";
+import type { Procedure } from "@/lib/types";
 import type { Station } from "@/services/stations/types";
-import {
-  LuSparkles,
-  LuCheck,
-  LuSearch,
-  LuUsers,
-  LuCalendar,
-  LuInfo,
-  LuUtensils,
-  LuX,
-} from "react-icons/lu";
+import { LuSparkles, LuCheck, LuInfo, LuUtensils } from "react-icons/lu";
 import { cn } from "@/lib/utils";
 
 export interface PromoData {
@@ -27,7 +17,6 @@ export interface PromoData {
   promoStartsAt: string | null;
   promoExpiresAt: string | null;
   promoAudience: "station" | "everyone";
-  promoEmployeeIds: string[];
   stationIds?: string[];
 }
 
@@ -37,7 +26,6 @@ interface PromoConfigModalProps {
   procedure?: Procedure | null;
   procedureTitle?: string;
   initialValues?: Partial<PromoData>;
-  initialEmployees?: AdminEmployee[];
   initialStations?: Station[];
   onSave: (data: PromoData) => Promise<void> | void;
   locale: string;
@@ -51,7 +39,6 @@ export function PromoConfigModal({
   procedure,
   procedureTitle,
   initialValues,
-  initialEmployees,
   initialStations,
   onSave,
   locale,
@@ -59,13 +46,9 @@ export function PromoConfigModal({
   const isEs = locale === "es";
 
   // Data fetching states
-  const [employees, setEmployees] = React.useState<AdminEmployee[]>(
-    initialEmployees ?? [],
-  );
   const [stations, setStations] = React.useState<Station[]>(
     initialStations ?? [],
   );
-  const [isLoading, setIsLoading] = React.useState(false);
   const [isSaving, setIsSaving] = React.useState(false);
 
   // Form states
@@ -74,13 +57,9 @@ export function PromoConfigModal({
   const [promoExpiresAt, setPromoExpiresAt] = React.useState<string | null>(
     null,
   );
-  const [selectedEmployeeIds, setSelectedEmployeeIds] = React.useState<
-    Set<string>
-  >(new Set());
   const [selectedStationIds, setSelectedStationIds] = React.useState<
     Set<string>
   >(new Set());
-  const [employeeSearch, setEmployeeSearch] = React.useState("");
   const [validationError, setValidationError] = React.useState<string | null>(
     null,
   );
@@ -101,61 +80,14 @@ export function PromoConfigModal({
   React.useEffect(() => {
     if (!open) return;
 
-    if (initialEmployees && initialEmployees.length > 0) {
-      setEmployees(initialEmployees.filter((e) => e.role === "employee"));
-    }
     if (initialStations && initialStations.length > 0) {
       setStations(initialStations);
     }
 
-    // Initial employee IDs: default to ALL employees selected
-    const extractIds = (list: unknown[]): string[] =>
-      list
-        .map((u: any) => (typeof u === "string" ? u : u?.id))
-        .filter((id): id is string => typeof id === "string" && id.length > 0);
-
-    const initialRawIds =
-      initialValues?.promoEmployeeIds &&
-      initialValues.promoEmployeeIds.length > 0
-        ? extractIds(initialValues.promoEmployeeIds)
-        : Array.isArray(procedure?.assignUsers) &&
-            procedure.assignUsers.length > 0
-          ? extractIds(procedure.assignUsers)
-          : null;
-
-    if (initialRawIds !== null) {
-      setSelectedEmployeeIds(new Set(initialRawIds));
-    } else {
-      const list =
-        initialEmployees && initialEmployees.length > 0
-          ? initialEmployees.filter((e) => e.role === "employee")
-          : [];
-      if (list.length > 0) {
-        setSelectedEmployeeIds(new Set(list.map((e) => e.id)));
-      }
-    }
-
-    if (!initialEmployees || !initialStations) {
-      setIsLoading(true);
-      Promise.all([
-        fetchEmployees().catch(() => ({ employees: [] })),
-        fetchStations().catch(() => ({ stations: [] })),
-      ])
-        .then(([empRes, stRes]) => {
-          if (!initialEmployees) {
-            const fetched = (empRes.employees || []).filter(
-              (e) => e.role === "employee",
-            );
-            setEmployees(fetched);
-            if (initialRawIds === null && fetched.length > 0) {
-              setSelectedEmployeeIds(new Set(fetched.map((e) => e.id)));
-            }
-          }
-          if (!initialStations) setStations(stRes.stations || []);
-        })
-        .finally(() => {
-          setIsLoading(false);
-        });
+    if (!initialStations) {
+      fetchStations()
+        .then((stRes) => setStations(stRes.stations || []))
+        .catch(() => {});
     }
 
     // Populate initial values:
@@ -192,10 +124,9 @@ export function PromoConfigModal({
     const stIds = initialValues?.stationIds ?? procStations;
     setSelectedStationIds(new Set(stIds));
 
-    setEmployeeSearch("");
     setValidationError(null);
     setIsSaving(false);
-  }, [open, procedure, initialValues, initialEmployees, initialStations]);
+  }, [open, procedure, initialValues, initialStations]);
 
   if (!open) return null;
 
@@ -206,105 +137,26 @@ export function PromoConfigModal({
     procedure?.titleEs ||
     "Dish";
 
-  const allEmployeesSelected =
-    employees.length > 0 &&
-    employees.every((e) => selectedEmployeeIds.has(e.id));
-
   const allStationsSelected =
     stations.length > 0 &&
     stations.every((st) => selectedStationIds.has(st.id));
-
-  const handleToggleAllEmployees = () => {
-    if (allEmployeesSelected) {
-      setSelectedEmployeeIds(new Set());
-    } else {
-      setSelectedEmployeeIds(new Set(employees.map((e) => e.id)));
-    }
-  };
-
-  const empHasStation = (e: AdminEmployee, sId: string): boolean => {
-    if ((e as { stationId?: string }).stationId === sId) return true;
-    if (Array.isArray(e.stationIds) && e.stationIds.includes(sId)) return true;
-    if (Array.isArray(e.stations)) {
-      return e.stations.some((st) =>
-        typeof st === "string" ? st === sId : st.id === sId,
-      );
-    }
-    return false;
-  };
 
   const handleToggleAllStations = () => {
     if (allStationsSelected) {
       setSelectedStationIds(new Set());
     } else {
       setSelectedStationIds(new Set(stations.map((st) => st.id)));
-      // Automatically select employees belonging to all stations
-      const stationEmps = employees.filter((e) =>
-        stations.some((st) => empHasStation(e, st.id)),
-      );
-      if (stationEmps.length > 0) {
-        setSelectedEmployeeIds((prev) => {
-          const next = new Set(prev);
-          stationEmps.forEach((e) => next.add(e.id));
-          return next;
-        });
-      }
     }
   };
 
   const handleToggleStation = (stationId: string) => {
-    const nextStations = new Set(selectedStationIds);
-    const willSelect = !nextStations.has(stationId);
-    if (willSelect) {
-      nextStations.add(stationId);
-    } else {
-      nextStations.delete(stationId);
-    }
-    setSelectedStationIds(nextStations);
-
-    // Automatically toggle employees belonging to this station
-    const stationEmps = employees.filter((e) => empHasStation(e, stationId));
-    if (stationEmps.length > 0) {
-      setSelectedEmployeeIds((prev) => {
-        const next = new Set(prev);
-        for (const emp of stationEmps) {
-          if (willSelect) {
-            next.add(emp.id);
-          } else {
-            // Only uncheck if employee has no other currently selected stations
-            const otherSelected = employees.some(
-              (o) =>
-                o.id === emp.id &&
-                Array.from(nextStations).some((otherStId) =>
-                  empHasStation(o, otherStId),
-                ),
-            );
-            if (!otherSelected) {
-              next.delete(emp.id);
-            }
-          }
-        }
-        return next;
-      });
-    }
-  };
-
-  const handleToggleEmployee = (empId: string) => {
-    setSelectedEmployeeIds((prev) => {
+    setSelectedStationIds((prev) => {
       const next = new Set(prev);
-      if (next.has(empId)) next.delete(empId);
-      else next.add(empId);
+      if (next.has(stationId)) next.delete(stationId);
+      else next.add(stationId);
       return next;
     });
   };
-
-  const filteredEmployees = employeeSearch.trim()
-    ? employees.filter((e) =>
-        `${e.name} ${e.employeeCode ?? ""}`
-          .toLowerCase()
-          .includes(employeeSearch.trim().toLowerCase()),
-      )
-    : employees;
 
   const handleSubmit = async () => {
     if (isSaving) return;
@@ -326,8 +178,7 @@ export function PromoConfigModal({
         isPromo,
         promoStartsAt: isPromo ? promoStartsAt : null,
         promoExpiresAt: isPromo ? promoExpiresAt : null,
-        promoAudience: allEmployeesSelected ? "everyone" : "station",
-        promoEmployeeIds: isPromo ? Array.from(selectedEmployeeIds) : [],
+        promoAudience: selectedStationIds.size > 0 ? "station" : "everyone",
         stationIds: isPromo ? Array.from(selectedStationIds) : [],
       });
       onClose();
@@ -524,9 +375,9 @@ export function PromoConfigModal({
             </div>
           </div>
 
-          <div className="border-t border-[var(--color-line)] pt-4 space-y-4">
-            {/* Stations Selection */}
-            {stations.length > 0 && (
+          {stations.length > 0 && (
+            <div className="border-t border-[var(--color-line)] pt-4 space-y-4">
+              {/* Stations Selection */}
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center" style={{ gap: "8px" }}>
@@ -598,120 +449,8 @@ export function PromoConfigModal({
                   })}
                 </div>
               </div>
-            )}
-
-            {/* Assign to Employees */}
-            <div className="space-y-3 pt-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center" style={{ gap: "8px" }}>
-                  <LuUsers className="size-4 text-[var(--color-ink-2)]" />
-                  <Label className="text-xs font-semibold text-[var(--color-ink)]">
-                    {isEs ? "Asignar a empleados" : "Assign to employees"}
-                  </Label>
-                  <StatusPill
-                    tone={
-                      allEmployeesSelected
-                        ? "ok"
-                        : selectedEmployeeIds.size > 0
-                          ? "info"
-                          : "neutral"
-                    }
-                    className="text-[11px]"
-                  >
-                    {selectedEmployeeIds.size}{" "}
-                    {isEs ? "seleccionados" : "selected"}
-                  </StatusPill>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleToggleAllEmployees}
-                  className={cn(
-                    "inline-flex items-center rounded-full text-xs font-semibold border transition-all cursor-pointer",
-                    allEmployeesSelected
-                      ? "bg-[var(--color-brand-tint)] text-[var(--color-brand-700)] border-[var(--color-brand-600)] shadow-2xs"
-                      : "bg-[var(--color-surface)] text-[var(--color-ink-2)] border-[var(--color-line-2)] hover:border-[var(--color-ink-3)]",
-                  )}
-                  style={{ padding: "4px 12px", gap: "6px" }}
-                >
-                  <LuCheck className="text-xs" />
-                  <span>
-                    {allEmployeesSelected
-                      ? isEs
-                        ? "Deseleccionar todos"
-                        : "Deselect all"
-                      : isEs
-                        ? "Todos los empleados"
-                        : "All employees"}
-                  </span>
-                </button>
-              </div>
-
-              <p className="text-xs text-[var(--color-ink-3)]">
-                {isEs
-                  ? "Solo los empleados seleccionados verán este platillo en su sección de Promoción."
-                  : "Only selected employees see this dish in their Promo section."}
-              </p>
-
-              {/* Employee search */}
-              <div className="relative">
-                <LuSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--color-ink-3)]" />
-                <Input
-                  type="text"
-                  placeholder={
-                    isEs ? "Buscar empleados..." : "Search employees..."
-                  }
-                  value={employeeSearch}
-                  onChange={(e) => setEmployeeSearch(e.target.value)}
-                  className="pl-8 h-8 text-xs bg-[var(--color-surface)] border-[var(--color-line-2)] rounded-[var(--radius-md)]"
-                />
-              </div>
-
-              {/* Employee list - scrollable block */}
-              <div
-                style={{ maxHeight: "190px" }}
-                className="overflow-y-auto divide-y divide-[var(--color-line-2)] rounded-[var(--radius-md)] border border-[var(--color-line-2)] bg-[var(--color-surface)] shadow-inner"
-              >
-                {filteredEmployees.length === 0 ? (
-                  <p className="p-3 text-center text-xs text-[var(--color-ink-3)]">
-                    {isEs
-                      ? "No se encontraron empleados"
-                      : "No employees found"}
-                  </p>
-                ) : (
-                  filteredEmployees.map((emp) => {
-                    const isChecked = selectedEmployeeIds.has(emp.id);
-                    return (
-                      <label
-                        key={emp.id}
-                        className={cn(
-                          "flex items-center gap-3 px-3 py-2 text-xs cursor-pointer transition-colors",
-                          isChecked
-                            ? "bg-[var(--color-brand-tint)]/30 text-[var(--color-ink)]"
-                            : "hover:bg-[var(--color-wash)] text-[var(--color-ink-2)]",
-                        )}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={isChecked}
-                          onChange={() => handleToggleEmployee(emp.id)}
-                          className="size-4 rounded accent-[var(--color-brand-600)] cursor-pointer"
-                        />
-                        <span className="font-medium text-[var(--color-ink)]">
-                          {emp.name}
-                        </span>
-                        {emp.role && (
-                          <span className="text-[10px] text-[var(--color-ink-3)] capitalize">
-                            • {emp.role}
-                          </span>
-                        )}
-                      </label>
-                    );
-                  })
-                )}
-              </div>
             </div>
-          </div>
+          )}
         </div>
 
         {validationError && (

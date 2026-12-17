@@ -59,10 +59,9 @@ interface ProcedureSaveDependencies {
   iconImageUrl: string | null;
   protection: ProcedureProtection;
   isPromo: boolean;
-  showInListing?: boolean;
+  isGeneral: boolean;
   promoExpiresAt: string | null;
   promoStartsAt: string | null;
-  promoEmployeeIds: string[];
   setDirty: Dispatch<SetStateAction<boolean>>;
   importedId: string | null;
   isEdit: boolean;
@@ -108,10 +107,9 @@ export function createProcedureSaveHandler(deps: ProcedureSaveDependencies): (
     iconImageUrl,
     protection,
     isPromo,
-    showInListing,
+    isGeneral,
     promoExpiresAt,
     promoStartsAt,
-    promoEmployeeIds,
     setDirty,
     importedId,
     isEdit,
@@ -273,34 +271,36 @@ export function createProcedureSaveHandler(deps: ProcedureSaveDependencies): (
           purposeEs: effectivePurposeEs,
           categoryId: categoryId || null,
           subcategoryId: liveSubcategoryId,
-          stationIds: audience.stationIds,
-          stationId: audience.stationIds[0] || null,
-          // Promo dishes use their dedicated employee picker; regular
-          // procedures keep the station audience assignment.
-          assignUsers: isPromo ? promoEmployeeIds : audience.employeeIds,
-          stationScope: {
-            mode: audience.stationIds.length ? "specific" : "all",
-            stationIds: audience.stationIds,
-          },
+          stationIds: isGeneral ? [] : audience.stationIds,
+          stationId: isGeneral ? null : audience.stationIds[0] || null,
+          // Assignment is independent from promo settings: general rows
+          // surface it under "Assigned to me", while station-specific rows keep
+          // it informational only. Promo visibility stays kitchen-wide.
+          assignUsers: audience.employeeIds,
+          stationScope: isGeneral
+            ? { mode: "all", stationIds: [] }
+            : { mode: "specific", stationIds: audience.stationIds },
           status,
           bodyEn: body,
           bodyEs: body,
           iconImageUrl,
           quizId,
-          audience: audience.mode === "everyone" ? null : audience,
+          audience: null,
           protection,
           isPromo,
-          showInListing: showInListing !== undefined ? showInListing : true,
+          showInListing: isGeneral,
           promoStartsAt:
             isPromo && promoStartsAt
               ? fromLocalDatetimeInput(promoStartsAt)
               : null,
-          promoEmployeeIds: isPromo ? promoEmployeeIds : [],
           promoExpiresAt:
             isPromo && promoExpiresAt
               ? fromLocalDatetimeInput(promoExpiresAt)
               : null,
-          promoAudience: "station",
+          promoAudience:
+            isGeneral || audience.stationIds.length === 0
+              ? "everyone"
+              : "station",
         };
         let publishedNow = false;
         if (initial) {

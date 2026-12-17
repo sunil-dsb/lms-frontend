@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import {
-  LuArrowLeft,
+  LuBriefcase,
   LuCalendar,
   LuCheck,
   LuClock,
@@ -15,15 +15,22 @@ import {
   LuPlus,
   LuShieldAlert,
   LuTrash2,
+  LuUser,
   LuUsers,
 } from "react-icons/lu";
+import { BackLink } from "@/components/admin/back-link";
 
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { Avatar } from "@/components/ui/avatar";
-import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
+import {
+  CountBadge,
+  StatusPill,
+  type StatusTone,
+} from "@/components/ui/status-pill";
 import { Meter } from "@/components/ui/meter";
+import { IconTile } from "@/components/ui/icon-tile";
 import { ChipStack } from "@/components/admin/chip-stack";
 import { FormSection } from "@/components/admin/form-section";
 import {
@@ -262,10 +269,14 @@ export function EmployeeDetailClient({
     setCopied(ok);
   }
 
+  const [emailCopied, setEmailCopied] = useState(false);
+
   async function copyEmailAddress(): Promise<void> {
     if (!employee?.email) return;
     try {
       await navigator.clipboard.writeText(employee.email);
+      setEmailCopied(true);
+      window.setTimeout(() => setEmailCopied(false), 2000);
       toast.success(isEs ? "Correo copiado." : "Email copied.");
     } catch {
       toast.error(
@@ -412,22 +423,41 @@ export function EmployeeDetailClient({
         : (employee.managers ?? [])
       : [];
 
-  const nextTrainingDueLabel = (() => {
+  const nextTrainingDue = (() => {
     const nextDue = trainingRows
       .filter((row) => row.effectiveStatus !== "complete")
       .map((row) => row.assignment.dueAt)
       .filter((due): due is string => Boolean(due))
       .sort((a, b) => new Date(a).getTime() - new Date(b).getTime())[0];
-    return nextDue
-      ? new Date(nextDue).toLocaleDateString(locale, {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        })
-      : "—";
+    if (!nextDue) {
+      return {
+        label: isEs ? "Sin fecha límite" : "None",
+        tone: "default" as const,
+      };
+    }
+    const diffDays =
+      (new Date(nextDue).getTime() - Date.now()) / (1000 * 60 * 60 * 24);
+    return {
+      label: new Date(nextDue).toLocaleDateString(locale, {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }),
+      tone:
+        diffDays < 0
+          ? ("bad" as const)
+          : diffDays <= 3
+            ? ("warn" as const)
+            : ("default" as const),
+    };
   })();
 
-  const headerStats: Array<{ label: string; value: string }> = [];
+  const headerStats: Array<{
+    label: string;
+    value: string;
+    tone?: "default" | "warn" | "bad";
+    meterPercent?: number;
+  }> = [];
   if (employee) {
     if (employee.role === "manager") {
       headerStats.push({
@@ -438,10 +468,6 @@ export function EmployeeDetailClient({
         label: isEs ? "Empleados directos" : "Direct employees",
         value: String(managerDirectEmployeeCount),
       });
-      headerStats.push({
-        label: isEs ? "Se unió" : "Joined",
-        value: joinedLabel,
-      });
     } else if (employee.role === "supervisor") {
       headerStats.push({
         label: isEs ? "Empleados" : "Employees",
@@ -450,10 +476,8 @@ export function EmployeeDetailClient({
       headerStats.push({
         label: isEs ? "Progreso de capacitación" : "Training completion",
         value: trainingSummary.total > 0 ? `${trainingSummary.share}%` : "—",
-      });
-      headerStats.push({
-        label: isEs ? "Se unió" : "Joined",
-        value: joinedLabel,
+        meterPercent:
+          trainingSummary.total > 0 ? trainingSummary.share : undefined,
       });
     } else if (employee.role === "employee") {
       headerStats.push({
@@ -461,10 +485,7 @@ export function EmployeeDetailClient({
         value: isEs
           ? `${trainingSummary.complete} de ${trainingSummary.total} hechos`
           : `${trainingSummary.complete} of ${trainingSummary.total} done`,
-      });
-      headerStats.push({
-        label: isEs ? "Próximo vencimiento" : "Next due",
-        value: nextTrainingDueLabel,
+        meterPercent: trainingSummary.total > 0 ? trainingSummary.share : 0,
       });
       headerStats.push({
         label: isEs ? "Se unió" : "Joined",
@@ -474,19 +495,12 @@ export function EmployeeDetailClient({
       headerStats.push({
         label: isEs ? "Progreso de capacitación" : "Training completion",
         value: trainingSummary.total > 0 ? `${trainingSummary.share}%` : "—",
-      });
-      headerStats.push({
-        label: isEs ? "Se unió" : "Joined",
-        value: joinedLabel,
+        meterPercent:
+          trainingSummary.total > 0 ? trainingSummary.share : undefined,
       });
     }
   }
-  const headerStatsGridClass =
-    headerStats.length >= 4
-      ? "grid-cols-2 sm:grid-cols-4"
-      : headerStats.length === 3
-        ? "grid-cols-1 sm:grid-cols-3"
-        : "grid-cols-2";
+  const headerStatsGridClass = "grid-cols-2";
 
   if (employeeQuery.isError) {
     const errorMsg =
@@ -498,13 +512,9 @@ export function EmployeeDetailClient({
 
     return (
       <div className="mx-auto max-w-page space-y-6 pb-12">
-        <Link
-          href={`/${locale}/admin/employees`}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--color-ink-2)] transition-colors hover:text-[var(--color-ink)]"
-        >
-          <LuArrowLeft className="size-4" aria-hidden="true" />
-          <span>{t("backToList")}</span>
-        </Link>
+        <BackLink href={`/${locale}/admin/employees`}>
+          {t("backToList")}
+        </BackLink>
         <Card className="p-8 text-center max-w-md mx-auto">
           <div className="flex flex-col items-center gap-3">
             <div className="size-12 rounded-full bg-[var(--color-bad-tint)] flex items-center justify-center text-[var(--color-bad)]">
@@ -532,13 +542,9 @@ export function EmployeeDetailClient({
     <div className="mx-auto max-w-page space-y-6 pb-12">
       {/* Top navigation chrome: back link on the left, Assign Course on the right */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href={`/${locale}/admin/employees`}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--color-ink-2)] transition-colors hover:text-[var(--color-ink)]"
-        >
-          <LuArrowLeft className="size-4" aria-hidden="true" />
-          <span>{t("backToList")}</span>
-        </Link>
+        <BackLink href={`/${locale}/admin/employees`}>
+          {t("backToList")}
+        </BackLink>
         {canAssignToThisEmployee && (
           <Button
             type="button"
@@ -547,7 +553,7 @@ export function EmployeeDetailClient({
             icon={LuPlus}
             disabled={!employee}
           >
-            <span>{isEs ? "Asignar curso" : "Assign Course"}</span>
+            <span>{isEs ? "Asignar curso" : "Assign course"}</span>
           </Button>
         )}
       </div>
@@ -558,26 +564,26 @@ export function EmployeeDetailClient({
             <Avatar
               initials={employee?.name ? initials(employee.name) : "—"}
               size="md"
+              className="bg-[var(--color-brand-tint)] text-[var(--color-brand-700)]"
             />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-3">
-                <h1 className="min-h-[32px] font-[family-name:var(--font-display)] text-2xl font-bold leading-display tracking-tight text-[var(--color-ink)]">
+                <h1 className="font-[family-name:var(--font-ui)] text-xl font-semibold leading-heading tracking-tight text-[var(--color-ink)]">
                   {employee?.name ?? ""}
                 </h1>
-                {employee?.role && (
-                  <span className="inline-flex items-center rounded-full border border-[var(--color-line-2)] bg-[var(--color-panel)] px-2 py-1 text-xs font-semibold capitalize text-[var(--color-ink)]">
-                    {formatSystemRole(employee.role, isEs)}
-                  </span>
-                )}
                 {employee?.status && (
-                  <StatusPill tone={statusTone}>
+                  <StatusPill tone={statusTone} withDot>
                     {t(statusKey(employee.status))}
                   </StatusPill>
                 )}
               </div>
               <p className="mt-1 min-h-[20px] text-sm text-[var(--color-ink-2)]">
                 {employee
-                  ? [resolvedLocationName, employee.email]
+                  ? [
+                      formatSystemRole(employee.role, isEs),
+                      resolvedLocationName,
+                      employee.email,
+                    ]
                       .filter(Boolean)
                       .join(" · ") || "—"
                   : ""}
@@ -587,7 +593,7 @@ export function EmployeeDetailClient({
               {canEditThisEmployee ? (
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant="surface"
                   onClick={() => void openEdit()}
                   icon={LuPencil}
                   disabled={!employee}
@@ -609,13 +615,34 @@ export function EmployeeDetailClient({
               className={`mt-5 grid ${headerStatsGridClass} gap-4 border-t border-[var(--color-line)] pt-4`}
             >
               {headerStats.map((stat) => (
-                <div key={stat.label}>
-                  <dd className="font-[family-name:var(--font-display)] text-xl font-bold leading-display text-[var(--color-ink)]">
-                    {stat.value}
-                  </dd>
-                  <dt className="mt-1 text-xs font-medium text-[var(--color-ink-3)]">
-                    {stat.label}
-                  </dt>
+                <div
+                  key={stat.label}
+                  className="flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3"
+                >
+                  {typeof stat.meterPercent === "number" ? (
+                    <Meter
+                      value={stat.meterPercent}
+                      total={100}
+                      size={50}
+                      stroke={4}
+                      label={`${stat.meterPercent}%`}
+                    />
+                  ) : (
+                    <IconTile
+                      icon={LuCalendar}
+                      tone="neutral"
+                      size="md"
+                      className="bg-[var(--color-brand-tint)] text-[var(--color-brand-700)]"
+                    />
+                  )}
+                  <div className="min-w-0">
+                    <dt className="text-xs font-medium text-[var(--color-ink-3)]">
+                      {stat.label}
+                    </dt>
+                    <dd className="mt-0.5 font-[family-name:var(--font-ui)] text-base font-semibold leading-heading text-[var(--color-ink)]">
+                      {stat.value}
+                    </dd>
+                  </div>
                 </div>
               ))}
             </dl>
@@ -675,9 +702,7 @@ export function EmployeeDetailClient({
               }`}
             >
               <span>{isEs ? "Equipo" : "Team"}</span>
-              <span className="rounded-full bg-[var(--color-panel)] px-2 py-1 text-xs font-semibold text-[var(--color-ink-2)]">
-                {teamMemberCount}
-              </span>
+              <CountBadge tone="neutral">{teamMemberCount}</CountBadge>
             </button>
           )}
           {employee.role !== "manager" && (
@@ -692,9 +717,7 @@ export function EmployeeDetailClient({
             >
               <span>{isEs ? "Capacitación" : "Training"}</span>
               {trainingRows.length > 0 && (
-                <span className="rounded-full bg-[var(--color-panel)] px-2 py-1 text-xs font-semibold text-[var(--color-ink-2)]">
-                  {trainingRows.length}
-                </span>
+                <CountBadge tone="neutral">{trainingRows.length}</CountBadge>
               )}
             </button>
           )}
@@ -706,19 +729,33 @@ export function EmployeeDetailClient({
           {employee?.role === "employee" ? (
             <>
               <section className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4 sm:p-6">
-                <h2 className="font-[family-name:var(--font-ui)] text-lg font-semibold text-[var(--color-ink)]">
-                  {isEs ? "Trabajo" : "Work"}
-                </h2>
-                <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-3">
+                <div className="flex items-center gap-3">
+                  <IconTile
+                    icon={LuBriefcase}
+                    tone="quiet"
+                    size="sm"
+                    className="bg-[var(--color-brand-tint)] text-[var(--color-brand-700)]"
+                  />
+                  <h2 className="font-[family-name:var(--font-ui)] text-lg font-semibold text-[var(--color-ink)]">
+                    {isEs ? "Trabajo" : "Work"}
+                  </h2>
+                </div>
+                <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
                   <div>
                     <dt className="text-sm font-medium text-[var(--color-ink-3)]">
                       {t("detailFactJobRole")}
                     </dt>
                     <dd className="mt-1 min-w-0">
-                      <ChipStack
-                        items={roleLabels}
-                        emptyText={employee ? t("jobRolesEmpty") : "—"}
-                      />
+                      {roleLabels.length === 1 ? (
+                        <span className="text-sm font-semibold text-[var(--color-ink)]">
+                          {roleLabels[0]}
+                        </span>
+                      ) : (
+                        <ChipStack
+                          items={roleLabels}
+                          emptyText={employee ? t("jobRolesEmpty") : "—"}
+                        />
+                      )}
                     </dd>
                   </div>
                   <div>
@@ -726,35 +763,38 @@ export function EmployeeDetailClient({
                       {t("detailFactStation")}
                     </dt>
                     <dd className="mt-1 min-w-0">
-                      <ChipStack
-                        items={stationLabels}
-                        tone="station"
-                        emptyText={employee ? t("stationsEmpty") : "—"}
-                      />
+                      {stationLabels.length === 1 ? (
+                        <span className="text-sm font-semibold text-[var(--color-ink)]">
+                          {stationLabels[0]}
+                        </span>
+                      ) : (
+                        <ChipStack
+                          items={stationLabels}
+                          tone="station"
+                          emptyText={employee ? t("stationsEmpty") : "—"}
+                        />
+                      )}
                     </dd>
                   </div>
                   <DetailItem label={t("detailFactLocation")}>
-                    {resolvedLocationName || "—"}
+                    {resolvedLocationName ||
+                      (isEs ? "No establecido" : "Not set")}
                   </DetailItem>
-                  <div className="sm:col-span-3">
+                  <div>
                     <dt className="text-sm font-medium text-[var(--color-ink-3)]">
                       {isEs ? "Reporta a" : "Reports to"}
                     </dt>
                     <dd className="mt-1 min-w-0">
                       {reportTargets.length > 0 ? (
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-wrap gap-3">
                           {reportTargets.map((person) => (
-                            <span
+                            <Link
                               key={person.id}
-                              className="inline-flex items-center gap-2 rounded-full border border-[var(--color-line-2)] bg-[var(--color-panel)] py-1 pl-1 pr-3 text-xs font-medium text-[var(--color-ink)]"
+                              href={`/${locale}/admin/employees/${person.id}`}
+                              className="text-sm font-semibold text-[var(--color-ink)] underline decoration-[var(--color-line-hover)] underline-offset-2 hover:decoration-[var(--color-ink)]"
                             >
-                              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-brand-tint)] text-[10px] font-bold text-[var(--color-brand-600)]">
-                                {initials(person.name)}
-                              </span>
-                              <span className="font-semibold">
-                                {person.name}
-                              </span>
-                            </span>
+                              {person.name}
+                            </Link>
                           ))}
                         </div>
                       ) : (
@@ -768,34 +808,56 @@ export function EmployeeDetailClient({
               </section>
 
               <section className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4 sm:p-6">
-                <h2 className="font-[family-name:var(--font-ui)] text-lg font-semibold text-[var(--color-ink)]">
-                  {isEs ? "Cuenta" : "Account"}
-                </h2>
+                <div className="flex items-center gap-3">
+                  <IconTile
+                    icon={LuUser}
+                    tone="quiet"
+                    size="sm"
+                    className="bg-[var(--color-brand-tint)] text-[var(--color-brand-700)]"
+                  />
+                  <h2 className="font-[family-name:var(--font-ui)] text-lg font-semibold text-[var(--color-ink)]">
+                    {isEs ? "Cuenta" : "Account"}
+                  </h2>
+                </div>
                 <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
                   <div className="sm:col-span-2">
                     <dt className="text-sm font-medium text-[var(--color-ink-3)]">
                       {t("detailFactEmail")}
                     </dt>
-                    <dd className="mt-1 flex flex-wrap items-center gap-3">
+                    <dd className="mt-1 flex flex-wrap items-center gap-2">
                       {employee?.email ? (
                         <>
                           <a
                             href={`mailto:${employee.email}`}
-                            className="break-all text-sm font-semibold text-[var(--color-ink)] underline-offset-2 hover:underline"
+                            className="break-all text-sm font-semibold text-[var(--color-brand-600)] underline-offset-2 hover:underline"
                           >
                             {employee.email}
                           </a>
                           <button
                             type="button"
                             onClick={() => void copyEmailAddress()}
-                            className="text-xs font-medium text-[var(--color-ink-3)] transition-colors hover:text-[var(--color-ink)]"
+                            aria-label={isEs ? "Copiar correo" : "Copy email"}
+                            title={isEs ? "Copiar correo" : "Copy email"}
+                            className="inline-flex min-h-8 items-center gap-1 rounded-full px-2 text-xs font-medium text-[var(--color-ink-3)] transition-colors hover:bg-[var(--color-panel)] hover:text-[var(--color-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ring)] cursor-pointer"
                           >
-                            {isEs ? "Copiar" : "Copy"}
+                            {emailCopied ? (
+                              <>
+                                <LuCheck
+                                  aria-hidden="true"
+                                  className="size-4 text-[var(--color-ok)]"
+                                />
+                                <span className="text-[var(--color-ok)]">
+                                  {isEs ? "Copiado" : "Copied"}
+                                </span>
+                              </>
+                            ) : (
+                              <LuCopy aria-hidden="true" className="size-4" />
+                            )}
                           </button>
                         </>
                       ) : (
-                        <span className="text-sm font-semibold text-[var(--color-ink)]">
-                          —
+                        <span className="text-sm text-[var(--color-ink-3)]">
+                          {isEs ? "No establecido" : "Not set"}
                         </span>
                       )}
                     </dd>
@@ -813,9 +875,16 @@ export function EmployeeDetailClient({
                   <DetailItem
                     label={isEs ? "Código de empleado" : "Employee code"}
                   >
-                    <span className="font-mono">
-                      {employee?.employeeCode || "—"}
-                    </span>
+                    {employee?.employeeCode ? (
+                      <span className="font-mono">{employee.employeeCode}</span>
+                    ) : (
+                      <span className="font-normal text-[var(--color-ink-3)]">
+                        {isEs ? "No establecido" : "Not set"}
+                      </span>
+                    )}
+                  </DetailItem>
+                  <DetailItem label={isEs ? "Se unió" : "Joined"}>
+                    {joinedLabel}
                   </DetailItem>
                   <DetailItem label={isEs ? "Teléfono móvil" : "Phone"}>
                     {employee?.phoneNumber ? (
@@ -858,12 +927,23 @@ export function EmployeeDetailClient({
                 </DetailItem>
                 <DetailItem label={t("detailFactEmail")}>
                   {employee?.email ? (
-                    <a
-                      href={`mailto:${employee.email}`}
-                      className="text-[var(--color-brand-600)] underline-offset-2 hover:underline"
-                    >
-                      {employee.email}
-                    </a>
+                    <span className="flex flex-wrap items-center gap-3">
+                      <a
+                        href={`mailto:${employee.email}`}
+                        className="break-all text-[var(--color-brand-600)] underline-offset-2 hover:underline"
+                      >
+                        {employee.email}
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => void copyEmailAddress()}
+                        aria-label={isEs ? "Copiar correo" : "Copy email"}
+                        title={isEs ? "Copiar correo" : "Copy email"}
+                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--color-ink-3)] transition-colors hover:bg-[var(--color-panel)] hover:text-[var(--color-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-brand-600)]"
+                      >
+                        <LuCopy aria-hidden="true" className="size-4" />
+                      </button>
+                    </span>
                   ) : (
                     "—"
                   )}
@@ -886,22 +966,16 @@ export function EmployeeDetailClient({
                       {isEs ? "Gerente responsable" : "Responsible manager"}
                     </dt>
                     <dd className="mt-1 min-w-0">
-                      {employee.managers && employee.managers.length > 0 ? (
-                        <div className="flex flex-wrap gap-2">
-                          {employee.managers.map((manager) => (
-                            <span
+                      {(employee.managers ?? []).length > 0 ? (
+                        <div className="flex flex-wrap gap-3">
+                          {(employee.managers ?? []).map((manager) => (
+                            <Link
                               key={manager.id}
-                              className="inline-flex items-center gap-1 rounded-full border border-[var(--color-line-2)] bg-[var(--color-panel)] px-3 py-1 text-xs font-medium text-[var(--color-ink)] shadow-2xs"
+                              href={`/${locale}/admin/employees/${manager.id}`}
+                              className="text-sm font-semibold text-[var(--color-ink)] underline decoration-[var(--color-line-hover)] underline-offset-2 hover:decoration-[var(--color-ink)]"
                             >
-                              <span className="font-semibold">
-                                {manager.name}
-                              </span>
-                              {manager.email && (
-                                <span className="text-[var(--color-ink-3)]">
-                                  ({manager.email})
-                                </span>
-                              )}
-                            </span>
+                              {manager.name}
+                            </Link>
                           ))}
                         </div>
                       ) : (
@@ -918,9 +992,17 @@ export function EmployeeDetailClient({
 
           {canViewConfidential && (
             <section className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4 sm:p-6">
-              <h2 className="font-[family-name:var(--font-ui)] text-lg font-semibold text-[var(--color-ink)]">
-                {isEs ? "Datos personales" : "Personal details"}
-              </h2>
+              <div className="flex items-center gap-3">
+                <IconTile
+                  icon={LuShieldAlert}
+                  tone="quiet"
+                  size="sm"
+                  className="bg-[var(--color-brand-tint)] text-[var(--color-brand-700)]"
+                />
+                <h2 className="font-[family-name:var(--font-ui)] text-lg font-semibold text-[var(--color-ink)]">
+                  {isEs ? "Datos personales" : "Personal details"}
+                </h2>
+              </div>
               <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
                 <DetailItem
                   label={isEs ? "Fecha de nacimiento" : "Date of birth"}
@@ -1308,7 +1390,7 @@ export function EmployeeDetailClient({
                   onClick={() => setAssignCourseOpen(true)}
                   className="gap-2"
                 >
-                  <span>{isEs ? "Asignar curso" : "Assign Course"}</span>
+                  <span>{isEs ? "Asignar curso" : "Assign course"}</span>
                 </Button>
               ) : null
             }

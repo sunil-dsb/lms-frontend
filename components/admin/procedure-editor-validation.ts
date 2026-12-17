@@ -21,7 +21,7 @@ interface ProcedureValidationInput {
   titleRequiredMessage: string;
   purposeRequiredMessage: string;
   stationsSection: HTMLElement | null;
-  isGeneral?: boolean;
+  isGeneral: boolean;
 }
 
 export function validateProcedureForm({
@@ -210,8 +210,8 @@ export function validateProcedureForm({
     }
   }
 
-  // 2. Access validation on publish — every procedure needs at least
-  // one station assigned before going live (unless it's a general category).
+  // 2. Access validation on publish — station-specific procedures need at
+  // least one station; general procedures apply to every station.
   if (
     (scope === "access" || scope === "all") &&
     status === "published" &&

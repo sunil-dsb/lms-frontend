@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/admin/page-header";
-import { LuUserPlus, LuArrowLeft } from "react-icons/lu";
+import { LuUserPlus } from "react-icons/lu";
 import {
   createEmployee,
   fetchSupervisors,
@@ -323,7 +323,7 @@ export function NewEmployeeForm({
     setIsLoadingStations(true);
     try {
       const { stations: fetchedStations } = await fetchJobStations(nextRoleIds);
-      // A newer role change already fired â€” this response is stale, drop it.
+      // A newer role change already fired — this response is stale, drop it.
       if (seq !== roleFetchSeq.current) return;
       const newAvailableStations: Station[] = fetchedStations.map((s, idx) => ({
         id: s.id,
@@ -345,7 +345,7 @@ export function NewEmployeeForm({
         stationIds: f.stationIds.filter((id) => availableStationIdSet.has(id)),
       }));
     } catch (err) {
-      // Surface the backend message â€” a stuck "Loading stations..." with
+      // Surface the backend message — a stuck "Loading stations..." with
       // only a console line left the manager guessing.
       const msg =
         err instanceof ApiException && err.message
@@ -415,7 +415,7 @@ export function NewEmployeeForm({
 
     startTransition(async () => {
       try {
-        // Send EXACTLY what's checked â€” and only what's still offered for
+        // Send EXACTLY what's checked — and only what's still offered for
         // the current roles. Anything checked but no longer available (e.g.
         // roles changed while a stations fetch failed) is dropped rather
         // than silently persisted.
@@ -465,7 +465,7 @@ export function NewEmployeeForm({
         setResult(res);
       } catch (err) {
         // Surface the backend's own message field (ApiException.message is
-        // the server text) in both the inline alert and a toast â€” same
+        // the server text) in both the inline alert and a toast — same
         // pattern as the invite-accept flow. Falls back to generic strings
         // only when the server sent no text.
         const msg =
@@ -539,16 +539,12 @@ export function NewEmployeeForm({
 
   return (
     <div className="mx-auto max-w-[760px] w-full space-y-6">
-      <div>
-        <Link href={`/${locale}/admin/employees`}>
-          <Button type="button" variant="neutral">
-            <LuArrowLeft className="size-4" aria-hidden="true" />
-            <span>{t("cancel")}</span>
-          </Button>
-        </Link>
-      </div>
-
-      <PageHeader title={t("newHeading")} subtitle={t("newDescription")} />
+      <PageHeader
+        eyebrow={t("backToList")}
+        eyebrowHref={`/${locale}/admin/employees`}
+        title={t("newHeading")}
+        subtitle={t("newDescription")}
+      />
 
       <form onSubmit={onSubmit} noValidate className="space-y-6">
         <EmployeeDetailsSection

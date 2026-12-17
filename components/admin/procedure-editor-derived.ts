@@ -24,6 +24,7 @@ interface ProcedureEditorDerivedInput {
   yieldItems: ProcedureYieldItem[];
   quiz: ProcedureQuiz | null;
   audience: ProcedureAudience;
+  isGeneral: boolean;
 }
 
 export function useProcedureEditorDerivedData(
@@ -42,6 +43,7 @@ export function useProcedureEditorDerivedData(
     yieldItems,
     quiz,
     audience,
+    isGeneral,
   } = input;
   const category = categories.find((item) => item.id === categoryId);
   const subcategory = category?.subcategories?.find(
@@ -49,16 +51,11 @@ export function useProcedureEditorDerivedData(
   );
   const isRecipe = Boolean(
     category &&
-    ((category as any).categoryType === "recipe" ||
-      /recipe|receta/i.test(
-        `${category.slug ?? ""} ${category.nameEn ?? ""} ${category.nameEs ?? ""}`,
-      )),
+    /recipe|receta/i.test(
+      `${category.slug ?? ""} ${category.nameEn ?? ""} ${category.nameEs ?? ""}`,
+    ),
   );
 
-  // Category kind: "general" | "station-tied"
-  // "general" → kitchen-wide procedures (no station selection)
-  // "station-tied" → station-specific procedures
-  const isGeneralCategory = category?.kind === "general";
   const nameOf = (item: { nameEn: string; nameEs?: string }): string =>
     isEs ? item.nameEs || item.nameEn : item.nameEn;
   const titleValue = lang === "en" ? title.en : title.es;
@@ -82,10 +79,10 @@ export function useProcedureEditorDerivedData(
         blocks,
         quiz,
         subcategoryId,
-        categoryKind: category?.kind ?? "general",
+        isGeneral,
         audience,
       }),
-    [title, purpose, blocks, quiz, subcategoryId, category?.kind, audience],
+    [title, purpose, blocks, quiz, subcategoryId, isGeneral, audience],
   );
   const hasQuizContent = React.useMemo(() => {
     if (!quiz?.questions.length) return false;
@@ -149,7 +146,6 @@ export function useProcedureEditorDerivedData(
     category,
     subcategory,
     isRecipe,
-    isGeneralCategory,
     nameOf,
     titleValue,
     purposeValue,
