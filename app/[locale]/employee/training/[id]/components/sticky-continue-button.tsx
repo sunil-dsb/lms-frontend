@@ -30,16 +30,14 @@ export function StickyContinueButton({
   return (
     <div
       className={cn(
-        "fixed bottom-0 right-0 z-30 flex justify-center left-0",
+        "fixed bottom-0 right-0 z-30 flex justify-center left-0 border-t border-[var(--color-line)] bg-[var(--color-surface)]/95 backdrop-blur-sm",
         sidebarOffsetPx > 0 && "lg:left-[280px]",
       )}
     >
       <div
-        className="w-full max-w-doc px-4 sm:px-6 pt-4"
+        className="w-full max-w-doc px-4 sm:px-6 pt-3"
         style={{
-          paddingBottom: "max(1.5rem, env(safe-area-inset-bottom, 1.5rem))",
-          background:
-            "linear-gradient(to top, var(--color-bg) 60%, color-mix(in srgb, var(--color-bg) 95%, transparent) 80%, transparent 100%)",
+          paddingBottom: "max(1rem, env(safe-area-inset-bottom, 1rem))",
         }}
       >
         <PendingNavButton

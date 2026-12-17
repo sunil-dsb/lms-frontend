@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useTransition } from "react";
 import { useParams, useRouter } from "next/navigation";
 import axios from "axios";
 import { toast } from "sonner";
@@ -69,6 +69,7 @@ export default function CompleteProfilePage() {
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [navPending, startNavTransition] = useTransition();
 
   const [form, setForm] = useState({
     dateOfBirth: "",
@@ -501,14 +502,16 @@ export default function CompleteProfilePage() {
                     )}
                   </div>
 
-                  <button
+                  <LoadingButton
                     type="button"
-                    disabled={submitting}
+                    size="lg"
+                    loading={submitting}
+                    loadingLabel="Saving..."
                     onClick={handleSubmit}
-                    className="h-12 w-full rounded-full bg-[#d4472a] text-sm font-medium text-white hover:bg-[#b83b21] disabled:opacity-50"
+                    className="w-full"
                   >
-                    {submitting ? "Saving..." : "Complete profile"}
-                  </button>
+                    Complete profile
+                  </LoadingButton>
                 </div>
               )}
 
@@ -816,27 +819,32 @@ export default function CompleteProfilePage() {
                 >
                   Edit details
                 </button>
-                <button
+                <LoadingButton
                   type="button"
+                  size="lg"
+                  loading={navPending}
+                  loadingLabel="Opening..."
                   onClick={() => {
                     const isAdminRole =
                       me?.role === "manager" ||
                       me?.role === "supervisor" ||
                       me?.role === "super_admin";
-                    router.push(
-                      isAdminRole
-                        ? `/${locale}/admin`
-                        : `/${locale}/employee/home`,
-                    );
+                    startNavTransition(() => {
+                      router.push(
+                        isAdminRole
+                          ? `/${locale}/admin`
+                          : `/${locale}/employee/home`,
+                      );
+                    });
                   }}
-                  className="h-12 flex-1 rounded-full bg-[#d4472a] text-sm font-medium text-white hover:bg-[#b83b21]"
+                  className="flex-1"
                 >
                   {me?.role === "manager" ||
                   me?.role === "supervisor" ||
                   me?.role === "super_admin"
                     ? "Go to dashboard"
                     : "Go to training"}
-                </button>
+                </LoadingButton>
               </div>
             </div>
           )}
