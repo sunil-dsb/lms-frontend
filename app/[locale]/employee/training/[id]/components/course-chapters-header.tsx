@@ -130,7 +130,7 @@ export function CourseChaptersHeader({
             className="h-2 flex-1 rounded-full bg-[var(--color-panel-2)] overflow-hidden"
           >
             <div
-              className="h-full rounded-full bg-[var(--color-brand-600)] transition-all duration-[var(--dur)] ease-[var(--ease)]"
+              className="h-full rounded-full bg-[var(--color-ok)] transition-all duration-[var(--dur)] ease-[var(--ease)]"
               style={{ width: `${progressPercent}%` }}
             />
           </div>

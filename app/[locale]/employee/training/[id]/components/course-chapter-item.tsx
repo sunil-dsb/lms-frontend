@@ -166,19 +166,21 @@ export function CourseChapterItem({
         </h2>
 
         {/* Subtext with Icon & Green Color via Reusable Component */}
-        <ChapterStatusIndicator
-          status={chapter.status}
-          contentType={chapter.contentType}
-          subtitle={chapter.subtitle}
-          className="mt-1"
-        />
+        {!isComplete && (
+          <ChapterStatusIndicator
+            status={chapter.status}
+            contentType={chapter.contentType}
+            subtitle={chapter.subtitle}
+            className="mt-1"
+          />
+        )}
 
         {/* Chapter Metadata: Procedure, Video, Checklist, Recipe & Quiz — one
             badge chrome for all (same padding, radius, border), differing only
             in icon accent, so the row reads as a set rather than a grab bag. */}
         <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--color-ink-2)]">
-          {chapter.hasProcedure && (
-            <span className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-lg border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-3 py-[5px] font-medium text-[var(--color-brand-600)] shadow-2xs dark:border-[var(--color-brand-800)] dark:bg-[var(--color-brand-950)]">
+          {!isComplete && chapter.hasProcedure && (
+            <span className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-lg border border-[var(--color-line-2)] bg-[var(--color-wash)] px-3 py-[5px] font-medium text-[var(--color-ink-2)] shadow-2xs">
               <LuBookOpen className="h-4 w-4 shrink-0" />
               <span className="truncate" title={linkedProcedureLabel}>
                 {linkedProcedureLabel}
@@ -191,7 +193,7 @@ export function CourseChapterItem({
               <span>Video</span>
             </span>
           )}
-          {hasChecklist && (
+          {!isComplete && hasChecklist && (
             <span className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-[var(--color-line-2)] bg-[var(--color-wash)] px-3 py-[5px] font-medium text-[var(--color-ink-2)] shadow-2xs">
               <LuListChecks className="h-4 w-4 shrink-0 text-[var(--color-ok)]" />
               <span>{isEs ? "Lista de verificación" : "Checklist"}</span>
@@ -208,14 +210,24 @@ export function CourseChapterItem({
             <span className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-lg border border-[var(--color-line-2)] bg-[var(--color-wash)] px-3 py-[5px] font-medium text-[var(--color-ink-2)] shadow-2xs">
               <LuSparkles className="h-4 w-4 shrink-0 text-[var(--color-warn)]" />
               <span className="truncate">
-                {chapter.quizQuestionsCount}{" "}
-                {chapter.quizQuestionsCount === 1
-                  ? isEs
-                    ? "pregunta de cuestionario"
-                    : "quiz question"
-                  : isEs
-                    ? "preguntas de cuestionario"
-                    : "quiz questions"}
+                {isComplete ? (
+                  isEs ? (
+                    `Cuestionario ${chapter.quizQuestionsCount} de ${chapter.quizQuestionsCount}`
+                  ) : (
+                    `Quiz ${chapter.quizQuestionsCount} of ${chapter.quizQuestionsCount}`
+                  )
+                ) : (
+                  <>
+                    {chapter.quizQuestionsCount}{" "}
+                    {chapter.quizQuestionsCount === 1
+                      ? isEs
+                        ? "pregunta de cuestionario"
+                        : "quiz question"
+                      : isEs
+                        ? "preguntas de cuestionario"
+                        : "quiz questions"}
+                  </>
+                )}
               </span>
             </span>
           ) : (
@@ -231,10 +243,9 @@ export function CourseChapterItem({
           loading indicator per screen, not two. */}
       <div className="shrink-0 flex items-center justify-center">
         {isComplete ? (
-          <LuChevronRight
-            className="text-xl text-[var(--color-ink-3)]"
-            aria-hidden="true"
-          />
+          <span className="inline-flex items-center rounded-full border border-[var(--color-line-2)] px-4 py-2  text-sm font-semibold text-[var(--color-ink)]">
+            {isEs ? "Revisar" : "Review"}
+          </span>
         ) : isActive ? (
           <LuChevronRight
             className="text-xl text-[var(--color-brand-600)]"
@@ -284,8 +295,10 @@ export function CourseChapterItem({
            get the change instantly without animation. While any navigation
            is pending every card stops reacting (pointer-events-none: no
            hover, no press) but only the pressed card dims. */
-        style={{ transitionProperty: "opacity, box-shadow, border-color" }}
-        className={`group block w-full text-left rounded-2xl p-4 sm:p-5 duration-150 ease-[var(--ease)] focus-visible:outline-3 focus-visible:outline-[var(--color-brand-600)] focus-visible:outline-offset-2 motion-reduce:transition-none ${
+        style={{
+          transitionProperty: "opacity, box-shadow, border-color, transform",
+        }}
+        className={`group block w-full text-left rounded-2xl p-4 sm:p-5 duration-150 ease-[var(--ease)] focus-visible:outline-3 focus-visible:outline-[var(--color-brand-600)] focus-visible:outline-offset-2 motion-reduce:transition-none active:translate-y-0 motion-safe:hover:-translate-y-0.5 ${
           isPending
             ? "pointer-events-none opacity-70 motion-safe:[transition-delay:150ms]"
             : isAnyPending
@@ -294,7 +307,9 @@ export function CourseChapterItem({
         } ${
           isActive
             ? "border-2 border-[var(--color-brand-600)] bg-[var(--color-surface)] shadow-xs hover:shadow-sm "
-            : "border border-[var(--color-line-2)] bg-[var(--color-surface)] hover:border-[var(--color-line)] hover:shadow-xs"
+            : isComplete
+              ? "border border-[var(--color-ok)]/30 bg-[var(--color-surface)] hover:border-[var(--color-ok)]/60 hover:shadow-xs"
+              : "border border-[var(--color-line-2)] bg-[var(--color-surface)] hover:border-[var(--color-line)] hover:shadow-xs"
         }`}
       >
         {content}
