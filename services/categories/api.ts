@@ -19,14 +19,12 @@ export async function createCategory(
         id: string;
         nameEn: string;
         nameEs: string;
-        categoryType: string;
         categoryIcon: string;
       };
     };
   }>(CATEGORIES_ENDPOINTS.LIST, {
     nameEn: input.nameEn,
     nameEs: input.nameEs,
-    categoryType: input.kind === "station-tied" ? "station_based" : "general",
     categoryIcon: input.icon || "folder",
   });
   clearBackendCategoriesCache();
@@ -38,7 +36,6 @@ export async function createCategory(
     nameEs: category.nameEs,
     icon: category.categoryIcon,
     isArchived: false,
-    kind: /station/i.test(category.categoryType) ? "station-tied" : "general",
     subcategories: [],
   };
 }
@@ -60,10 +57,6 @@ export async function updateCategory(
   const payload: Record<string, string> = {};
   if (input.nameEn !== undefined) payload.nameEn = input.nameEn;
   if (input.nameEs !== undefined) payload.nameEs = input.nameEs;
-  if (input.kind !== undefined) {
-    payload.categoryType =
-      input.kind === "station-tied" ? "station_based" : "general";
-  }
   if (input.icon !== undefined) payload.categoryIcon = input.icon;
   if (Object.keys(payload).length === 0) {
     throw new ApiException(400, "INVALID_INPUT", "Nothing to update");
@@ -164,7 +157,6 @@ function mapBackendCategory(c: BackendCategoryRow): Category {
     isArchived: status === "archived",
     status,
     proceduresCount: c.proceduresCount ?? 0,
-    kind: /station/i.test(c.categoryType || "") ? "station-tied" : "general",
     subcategories: [],
   };
 }

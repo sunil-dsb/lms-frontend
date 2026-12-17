@@ -13,6 +13,7 @@ import {
 } from "react-icons/lu";
 
 import { Button } from "@/components/ui/button";
+import { LoadingButton } from "@/components/ui/loading-button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { MultiSelectChips } from "@/components/ui/multi-select-chips";
 import { Drawer } from "@/components/ui/drawer";
@@ -42,11 +43,7 @@ import {
 } from "@/components/ui/modal";
 import type { ProcedureBlock } from "@/lib/types";
 
-import {
-  AssignBlock,
-  CategoryAccordion,
-  PromoSection,
-} from "./procedure-editor-fields";
+import { AssignBlock, CategoryAccordion, PromoSection } from "./procedure-editor-fields";
 
 import type { ProcedureEditorModel } from "./procedure-editor-model";
 import { ProcedureEditorImportPanel } from "./procedure-editor-import-panel";
@@ -99,7 +96,8 @@ export function ProcedureEditorView({
     setBatch,
     iconImageUrl,
     setIconImageUrl,
-    isGeneralCategory,
+    isGeneral,
+    setIsGeneral,
     savedQuiz,
     quiz,
     setQuiz,
@@ -107,8 +105,6 @@ export function ProcedureEditorView({
     setAudience,
     protection,
     setProtection,
-    showInListing,
-    setShowInListing,
     previewOpen,
     setPreviewOpen,
     dirty,
@@ -156,7 +152,6 @@ export function ProcedureEditorView({
     isFirstStep,
     isLastStep,
     stationsReconciled,
-    prefilled,
     catalogReconciled,
     edit,
     applyImportedProcedure,
@@ -179,8 +174,6 @@ export function ProcedureEditorView({
     setPromoExpiresAt,
     promoStartsAt,
     setPromoStartsAt,
-    promoEmployeeIds,
-    setPromoEmployeeIds,
     nameOf,
     titleValue,
     purposeValue,
@@ -256,7 +249,13 @@ export function ProcedureEditorView({
   };
   return (
     <div>
-      <div className="mx-auto max-w-page">
+      <div
+        aria-busy={pending || undefined}
+        className={cn(
+          "mx-auto max-w-page transition-opacity duration-[var(--dur)]",
+          pending && "pointer-events-none select-none opacity-60",
+        )}
+      >
         {showEntryCards ? (
           /* On the choose screen the sidebar already leads back to Procedures,
              so there is no eyebrow: the page opens straight on its question. */
@@ -486,15 +485,11 @@ export function ProcedureEditorView({
               />
             </FormSection>
 
-            {/* Block 2 — Stations. Always shown: general procedures broadcast to
-                every station (chips come pre-selected), station-specific
-                ones start blank so the manager picks. The picker is the
-                place where exactly-one-station-attached is enforced at
-                publish time, so it has to be visible regardless of kind.
-                When publish-time validation fails, the section swaps to a
-                red border and renders an inline error here (not just in
-                the top banner) so the manager sees the problem next to
-                the control they need to touch. */}
+            {/* Block 2 — Scope & stations. Scope is controlled per procedure:
+                general procedures apply to every station (no station picker);
+                station-specific procedures require at least one station. When
+                publish-time validation fails, the section swaps to a red
+                border and renders an inline error here. */}
             {category ? (
               <section
                 ref={stationsSectionRef}
@@ -516,20 +511,62 @@ export function ProcedureEditorView({
                     tone={stationsError ? "bad" : "info"}
                     withDot={stationsError}
                   >
-                    {audience.stationIds.length === 0
+                    {isGeneral
                       ? t("stationsRowNone")
-                      : t("stationsRowCount", {
-                          count: audience.stationIds.length,
-                        })}
+                      : audience.stationIds.length === 0
+                        ? isEs
+                          ? "Sin estaciones"
+                          : "No stations"
+                        : t("stationsRowCount", {
+                            count: audience.stationIds.length,
+                          })}
                   </StatusPill>
                 </div>
-                {isGeneralCategory ? (
-                  <p className="mt-2 text-xs leading-meta text-[var(--color-ink-3)]">
+
+                <div className="mt-4 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-wash)] p-4">
+                  <label className="flex items-start gap-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isGeneral}
+                      onChange={(e) => {
+                        const next = e.target.checked;
+                        edit(setIsGeneral)(next);
+                        if (next) {
+                          edit(setAudience)({ ...audience, stationIds: [] });
+                          setStationsError(false);
+                        }
+                      }}
+                      className="mt-1 h-4 w-4 rounded border-[var(--color-line-2)] text-[var(--color-brand)] focus:ring-[var(--color-brand-tint)]"
+                    />
+                    <div>
+                      <span className="text-sm font-semibold text-[var(--color-ink)]">
+                        {isEs
+                          ? "Procedimiento general (aplica a todas las estaciones)"
+                          : "General procedure (applies to all stations)"}
+                      </span>
+                      <p className="text-xs text-[var(--color-ink-3)] leading-relaxed mt-1">
+                        {isEs
+                          ? "Los procedimientos generales son visibles para todos y no dependen de estación ni curso. Desmárcalo para restringirlo a estaciones concretas."
+                          : "General procedures are visible to everyone and are not blocked by station or course. Uncheck to restrict this procedure to selected stations."}
+                      </p>
+                    </div>
+                  </label>
+                </div>
+
+                {isGeneral ? (
+                  <p className="mt-3 text-xs leading-meta text-[var(--color-ink-3)]">
                     {t("stationsHintGeneral")}
                   </p>
                 ) : (
                   <>
-                    <p className="mt-2 text-xs leading-meta text-[var(--color-ink-3)]">
+                    <div className="relative my-4 flex items-center">
+                      <div className="flex-1 border-t border-[var(--color-line-2)]" />
+                      <span className="mx-3 shrink-0 rounded-full bg-[var(--color-panel)] px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-[var(--color-ink-3)]">
+                        {isEs ? "O" : "OR"}
+                      </span>
+                      <div className="flex-1 border-t border-[var(--color-line-2)]" />
+                    </div>
+                    <p className="text-xs leading-meta text-[var(--color-ink-3)]">
                       {t("stationsHintStationSpecific")}
                     </p>
                     {stationsError ? (
@@ -559,29 +596,6 @@ export function ProcedureEditorView({
                     </div>
                   </>
                 )}
-
-                <div className="mt-5 border-t border-[var(--color-line)] pt-4">
-                  <label className="flex items-start gap-3 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={showInListing}
-                      onChange={(e) => edit(setShowInListing)(e.target.checked)}
-                      className="mt-1 h-4 w-4 rounded border-[var(--color-line-2)] text-[var(--color-brand)] focus:ring-[var(--color-brand-tint)]"
-                    />
-                    <div>
-                      <span className="text-sm font-semibold text-[var(--color-ink)]">
-                        {isEs
-                          ? "Mostrar en el directorio general de procedimientos"
-                          : "Show in general procedure directory"}
-                      </span>
-                      <p className="text-xs text-[var(--color-ink-3)] leading-relaxed mt-1">
-                        {isEs
-                          ? "Si desmarcas esta opción, el procedimiento solo será visible cuando el empleado complete el capítulo del curso al que esté vinculado."
-                          : "If unchecked, this procedure will remain hidden from the standard directory until the employee completes the course chapter where it is taught."}
-                      </p>
-                    </div>
-                  </label>
-                </div>
               </section>
             ) : null}
 
@@ -594,8 +608,6 @@ export function ProcedureEditorView({
                 onChangePromoStartsAt={edit(setPromoStartsAt)}
                 promoExpiresAt={promoExpiresAt}
                 onChangePromoExpiresAt={edit(setPromoExpiresAt)}
-                promoEmployeeIds={promoEmployeeIds}
-                onChangePromoEmployeeIds={edit(setPromoEmployeeIds)}
                 title={
                   (locale === "es"
                     ? title.es || title.en
@@ -603,26 +615,24 @@ export function ProcedureEditorView({
                 }
                 stations={stations}
                 stationIds={audience.stationIds}
-                onChangeStationIds={(sIds) =>
-                  edit(setAudience)({ ...audience, stationIds: sIds })
-                }
-                people={people}
+                onChangeStationIds={(sIds) => {
+                  if (sIds.length > 0) edit(setIsGeneral)(false);
+                  edit(setAudience)({ ...audience, stationIds: sIds });
+                }}
                 locale={locale}
               />
             ) : null}
 
-            {/* Block 3 — Assign. Lists employees filtered by the chosen
-                stations (or everyone, when no stations are filtered).
-                The block supplies its own header bar (icon + title + picked
-                chip on the left, search on the right) so it sits in a plain
-                card instead of a FormSection — the header would otherwise
-                repeat itself. */}
+            {/* Block 3 — Assign. Always visible. For general procedures the
+                selected employees get it in their "Assigned to me" list; for
+                station-specific procedures the selection does not change
+                station/course visibility. */}
             <section
               id="proc-assign"
               className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-6"
             >
               <AssignBlock
-                people={people}
+                people={people.filter((p) => p.role === "employee")}
                 stations={stations}
                 roles={roles}
                 filterStationIds={
@@ -637,6 +647,15 @@ export function ProcedureEditorView({
                 }}
                 isEs={isEs}
               />
+              <p className="mt-4 text-xs leading-meta text-[var(--color-ink-3)]">
+                {isGeneral
+                  ? isEs
+                    ? "Los empleados seleccionados verán este procedimiento general en su sección “Asignados a mí”."
+                    : "Selected employees will see this general procedure in their “Assigned to me” section."
+                  : isEs
+                    ? "Asignar empleados aquí no cambia la visibilidad: solo lo verán los empleados de las estaciones seleccionadas (y, si hay un curso vinculado, después de completarlo)."
+                    : "Assigning employees here does not change visibility: only employees at the selected stations will see it (and, if a course is linked, after completing it)."}
+              </p>
             </section>
           </div>
         ) : null}
@@ -662,8 +681,9 @@ export function ProcedureEditorView({
             </p>
             <button
               type="button"
+              disabled={pending}
               onClick={() => setPreviewOpen(true)}
-              className="sm:hidden inline-flex items-center gap-2 rounded-full border border-[var(--color-line-2)] bg-[var(--color-surface)] px-4 py-2 text-xs font-semibold text-[var(--color-ink)] shadow-2xs hover:bg-[var(--color-panel)] hover:border-[var(--color-line-3)] transition-all shrink-0 cursor-pointer min-h-[32px]"
+              className="sm:hidden inline-flex items-center gap-2 rounded-full border border-[var(--color-line-2)] bg-[var(--color-surface)] px-4 py-2 text-xs font-semibold text-[var(--color-ink)] shadow-2xs hover:bg-[var(--color-panel)] hover:border-[var(--color-line-3)] transition-all shrink-0 cursor-pointer disabled:opacity-50 disabled:pointer-events-none min-h-[32px]"
             >
               <LuEye className="size-4 text-[var(--color-ink-2)]" />
               <span>{t("preview")}</span>
@@ -706,39 +726,45 @@ export function ProcedureEditorView({
 
             {/* When in edit mode for a published procedure, allow "Save changes" from intermediate steps */}
             {isEdit && published && !isLastStep ? (
-              <Button
+              <LoadingButton
                 type="button"
                 variant="surface"
-                disabled={pending || translating}
+                loading={pending}
+                loadingLabel={t("saving")}
+                disabled={translating}
                 onClick={handlePublishClick}
                 size="sm"
                 className="text-xs sm:text-sm h-8 sm:h-9"
               >
-                {pending ? t("saving") : t("saveChanges")}
-              </Button>
+                {t("saveChanges")}
+              </LoadingButton>
             ) : !published ? (
-              <Button
+              <LoadingButton
                 type="button"
                 variant="surface"
-                disabled={pending || translating}
+                loading={pending}
+                loadingLabel={t("saving")}
+                disabled={translating}
                 onClick={() => save("draft")}
                 size="sm"
                 className="text-xs sm:text-sm h-8 sm:h-9"
               >
                 {t("saveDraft")}
-              </Button>
+              </LoadingButton>
             ) : null}
 
             {isLastStep ? (
-              <Button
+              <LoadingButton
                 type="button"
-                disabled={pending || translating}
+                loading={pending}
+                loadingLabel={t("saving")}
+                disabled={translating}
                 onClick={handlePublishClick}
                 size="sm"
                 className="text-xs sm:text-sm h-8 sm:h-9"
               >
                 {published ? t("saveChanges") : t("publishNow")}
-              </Button>
+              </LoadingButton>
             ) : (
               <Button
                 type="button"

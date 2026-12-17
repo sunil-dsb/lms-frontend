@@ -8,10 +8,6 @@ export function getStored<T>(key: string, seed: T): T {
   }
 }
 
-/** Slugs of categories that should be `kind: 'general'` — they apply at
- *  every station and never ask the manager to pick one. Used by the local-
- *  Storage migration (and any future fixtures) to backfill `kind` on
- *  pre-existing records that predate the field. */
 export function setStored<T>(key: string, data: T): void {
   if (typeof window === "undefined") return;
   try {

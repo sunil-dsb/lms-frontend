@@ -151,33 +151,59 @@ export function useProcedureEditorModel({
       });
     }
   }, [initial?.quizId, savedQuiz]);
-  const [audience, setAudience] = React.useState<ProcedureAudience>(
-    initial?.audience ?? {
-      ...EVERYONE,
-      // On edit, surface the saved station scope so the Access step lands
-      // on the same chips the manager picked last time. New procedures
-      // default to EVERYONE until the URL prefill (opened from a
-      // station-tied category card) overrides `stationIds`.
-      stationIds: initial?.stationScope?.stationIds ?? [],
-    },
-  );
+  const [audience, setAudience] = React.useState<ProcedureAudience>(() => {
+    const base = initial?.audience ?? EVERYONE;
+    const savedStations =
+      base.stationIds?.length > 0
+        ? base.stationIds
+        : (initial?.stationScope?.stationIds ?? initial?.stationIds ?? []);
+    const savedEmployees =
+      base.employeeIds?.length > 0
+        ? base.employeeIds
+        : initial
+          ? (initial.assignUsers ?? [])
+          : [];
+    return {
+      ...base,
+      // On edit, surface the saved station and employee scope so the Access
+      // step lands on the same selections the manager picked last time.
+      // New procedures start empty until the manager picks.
+      stationIds: savedStations,
+      employeeIds: savedEmployees,
+    };
+  });
   const [protection, setProtection] = React.useState<ProcedureProtection>(
     initial?.protection ?? "standard",
   );
   const [isPromo, setIsPromo] = React.useState<boolean>(
     initial?.isPromo ?? false,
   );
-  const [showInListing, setShowInListing] = React.useState<boolean>(
-    initial?.showInListing ?? true,
-  );
+  const [isGeneral, setIsGeneral] = React.useState<boolean>(() => {
+    // Derive from the same source as audience.stationIds so initial render
+    // never shows a stale checkbox/picker combination.
+    const base = initial?.audience ?? EVERYONE;
+    const savedStations =
+      base.stationIds?.length > 0
+        ? base.stationIds
+        : (initial?.stationScope?.stationIds ?? initial?.stationIds ?? []);
+    if (savedStations.length > 0) return false;
+    // Preserve a station-specific draft that has no stations picked yet.
+    if (initial) return initial.showInListing !== false;
+    return false;
+  });
+
+  // If stations are picked, ensure isGeneral is turned off; never auto-check
+  // isGeneral just because stationIds is empty.
+  React.useEffect(() => {
+    if ((audience.stationIds?.length ?? 0) > 0) {
+      setIsGeneral(false);
+    }
+  }, [audience.stationIds]);
   const [promoStartsAt, setPromoStartsAt] = React.useState<string | null>(
     toLocalDatetimeInput(initial?.promoStartsAt),
   );
   const [promoExpiresAt, setPromoExpiresAt] = React.useState<string | null>(
     toLocalDatetimeInput(initial?.promoExpiresAt),
-  );
-  const [promoEmployeeIds, setPromoEmployeeIds] = React.useState<string[]>(
-    initial?.promoEmployeeIds ?? [],
   );
   const [previewOpen, setPreviewOpen] = React.useState(false);
   const [dirty, setDirty] = React.useState(false);
@@ -362,25 +388,6 @@ export function useProcedureEditorModel({
     });
   }, [initial, stations]);
 
-  // Opened from a category page ("Add procedure" on Cleaning → Dishwashing),
-  // the URL names where it goes: ?category=<slug>&subcategory=<slug>. Stations
-  // are no longer pre-filled from the categories page — the wizard's Access
-  // step is where the manager attaches them. The kind of the chosen category
-  // decides the default: general procedures broadcast to every station
-  // (all stationIds pre-selected), station-tied ones start blank so the
-  // manager picks.
-  const prefilled = React.useRef(false);
-  React.useEffect(() => {
-    if (prefilled.current || initial || !categories.length) return;
-    prefilled.current = true;
-    const q = new URLSearchParams(window.location.search);
-    const cat = categories.find((c) => c.slug === q.get("category"));
-    if (!cat) return;
-    setCategoryId(cat.id);
-    const sub = cat.subcategories?.find((s) => s.slug === q.get("subcategory"));
-    if (sub) setSubcategoryId(sub.id);
-  }, [categories, initial]);
-
   // Sync categoryId from initial or subcategoryId when categories load
   React.useEffect(() => {
     if (!categoryId && initial) {
@@ -448,6 +455,8 @@ export function useProcedureEditorModel({
     }
   }, [initial, categories, categoryId, subcategoryId]);
 
+  // Duplicate sync removed — handled above without forcing isGeneral = true on empty stations.
+
   // Every edit marks the page dirty; one wrapper instead of a line per field.
   const edit =
     <T,>(set: React.Dispatch<React.SetStateAction<T>>) =>
@@ -490,7 +499,6 @@ export function useProcedureEditorModel({
     category,
     subcategory,
     isRecipe,
-    isGeneralCategory,
     nameOf,
     titleValue,
     purposeValue,
@@ -512,6 +520,7 @@ export function useProcedureEditorModel({
     yieldItems,
     quiz,
     audience,
+    isGeneral,
   });
 
   const whoSummary = (() => {
@@ -545,7 +554,7 @@ export function useProcedureEditorModel({
       titleRequiredMessage: t("titleRequired"),
       purposeRequiredMessage: t("purposeRequired"),
       stationsSection: stationsSectionRef.current,
-      isGeneral: isGeneralCategory,
+      isGeneral,
     });
 
   /* ----------------------------------------------------------------- save -- */
@@ -593,10 +602,9 @@ export function useProcedureEditorModel({
     iconImageUrl,
     protection,
     isPromo,
-    showInListing,
+    isGeneral,
     promoExpiresAt,
     promoStartsAt,
-    promoEmployeeIds,
     setDirty,
     importedId,
     isEdit,
@@ -653,7 +661,8 @@ export function useProcedureEditorModel({
     setBatch,
     iconImageUrl,
     setIconImageUrl,
-    isGeneralCategory,
+    isGeneral,
+    setIsGeneral,
     savedQuiz,
     quiz,
     setQuiz,
@@ -661,16 +670,12 @@ export function useProcedureEditorModel({
     setAudience,
     protection,
     setProtection,
-    showInListing,
-    setShowInListing,
     isPromo,
     setIsPromo,
     promoExpiresAt,
     setPromoExpiresAt,
     promoStartsAt,
     setPromoStartsAt,
-    promoEmployeeIds,
-    setPromoEmployeeIds,
     previewOpen,
     setPreviewOpen,
     dirty,
@@ -718,7 +723,6 @@ export function useProcedureEditorModel({
     isFirstStep,
     isLastStep,
     stationsReconciled,
-    prefilled,
     catalogReconciled,
     edit,
     applyImportedProcedure,

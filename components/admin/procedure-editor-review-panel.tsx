@@ -30,6 +30,7 @@ export function ProcedureEditorReviewPanel({
 }: {
   model: ProcedureEditorModel;
 }): React.ReactElement {
+  const [showAllAssigned, setShowAllAssigned] = React.useState(false);
   const {
     locale,
     initial,
@@ -77,10 +78,10 @@ export function ProcedureEditorReviewPanel({
     setQuiz,
     audience,
     setAudience,
+    isGeneral,
     isPromo,
     promoExpiresAt,
     promoStartsAt,
-    promoEmployeeIds,
     previewOpen,
     setPreviewOpen,
     dirty,
@@ -128,7 +129,6 @@ export function ProcedureEditorReviewPanel({
     isFirstStep,
     isLastStep,
     stationsReconciled,
-    prefilled,
     catalogReconciled,
     edit,
     applyImportedProcedure,
@@ -241,22 +241,9 @@ export function ProcedureEditorReviewPanel({
                         <p className="mt-2 text-sm text-[var(--color-ink-3)]">
                           {t("reviewWhereSubcategory")}
                         </p>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-sm font-semibold text-[var(--color-ink)]">
-                            {nameOf(subcategory)}
-                          </p>
-                          <StatusPill
-                            tone={
-                              category?.kind === "station-tied"
-                                ? "info"
-                                : "neutral"
-                            }
-                          >
-                            {category?.kind === "station-tied"
-                              ? t("reviewStationsStationSpecific")
-                              : t("reviewStationsGeneral")}
-                          </StatusPill>
-                        </div>
+                        <p className="text-sm font-semibold text-[var(--color-ink)]">
+                          {nameOf(subcategory)}
+                        </p>
                       </>
                     ) : null}
                   </div>
@@ -275,7 +262,11 @@ export function ProcedureEditorReviewPanel({
                     {t("reviewStationsLabel")}
                   </p>
                 </div>
-                {audience.stationIds.length > 0 ? (
+                {isGeneral ? (
+                  <p className="mt-2 text-sm text-[var(--color-ink-2)]">
+                    {t("stationsRowNone")}
+                  </p>
+                ) : audience.stationIds.length > 0 ? (
                   <ul className="mt-2 flex flex-wrap gap-2">
                     {audience.stationIds.map((id) => {
                       const station = stations.find((s) => s.id === id);
@@ -290,64 +281,78 @@ export function ProcedureEditorReviewPanel({
                   </ul>
                 ) : (
                   <p className="mt-2 text-sm text-[var(--color-ink-2)]">
-                    {t("reviewStationsNone")}
+                    {isEs
+                      ? "Aún no hay estaciones seleccionadas."
+                      : "No stations selected yet."}
                   </p>
                 )}
               </li>
 
-              {/* People assigned */}
+              {/* People assigned — visible selection; access still follows
+                  general/station/course scope, not this list. */}
               <li className="rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-wash)] p-4">
                 <div className="flex items-center gap-2">
                   <IconTile size="xs" icon={LuUsers} />
                   <p className="text-sm font-semibold text-[var(--color-ink-3)]">
                     {t("reviewAssignLabel")}
                   </p>
-                  {audience.mode === "everyone" ? null : (
+                  {audience.employeeIds.length > 0 ? (
                     <span className="text-sm font-normal text-[var(--color-ink-3)]">
                       {t("assignPicked", {
                         count: audience.employeeIds.length,
                       })}
                     </span>
-                  )}
+                  ) : null}
                 </div>
-                {audience.mode === "everyone" ? (
-                  <p className="mt-2 text-sm font-semibold text-[var(--color-ink)]">
-                    {t("reviewAssignEveryone")}
-                  </p>
-                ) : audience.employeeIds.length > 0 ? (
-                  <ul className="mt-2 flex flex-wrap gap-2">
-                    {audience.employeeIds.map((id) => {
-                      const person = people.find((p) => p.id === id);
-                      if (!person) return null;
-                      const personStationList = (person.stationIds ?? [])
-                        .map((sid) => stations.find((s) => s.id === sid)?.name)
-                        .filter(Boolean)
-                        .join(" · ");
-                      return (
-                        <li
-                          key={id}
-                          className="flex items-center gap-2 rounded-full border border-[var(--color-brand-600)] bg-[var(--color-brand-tint)] px-3 py-1"
-                        >
-                          <span className="flex size-5 items-center justify-center rounded-full bg-[var(--color-brand-600)] text-xs font-bold text-[var(--color-surface)]">
-                            {initialsOf(person.name)}
-                          </span>
-                          <span className="text-sm font-semibold text-[var(--color-brand-700)]">
+                {audience.employeeIds.length > 0 ? (
+                  <div className="mt-2 space-y-2">
+                    <ul className="flex flex-wrap gap-2">
+                      {(showAllAssigned
+                        ? audience.employeeIds
+                        : audience.employeeIds.slice(0, 5)
+                      ).map((id) => {
+                        const person = people.find((p) => p.id === id);
+                        if (!person) return null;
+                        return (
+                          <li
+                            key={id}
+                            className="inline-flex items-center rounded-[var(--radius-sm)] bg-[var(--color-panel-2)] px-2 py-1 text-xs font-semibold text-[var(--color-ink)]"
+                          >
                             {person.name}
-                          </span>
-                          {personStationList ? (
-                            <span className="text-xs font-normal text-[var(--color-brand-700)] opacity-80">
-                              · {personStationList}
-                            </span>
-                          ) : null}
-                        </li>
-                      );
-                    })}
-                  </ul>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    {audience.employeeIds.length > 5 ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllAssigned((v) => !v)}
+                        className="text-xs font-semibold text-[var(--color-brand-700)] hover:underline cursor-pointer"
+                      >
+                        {showAllAssigned
+                          ? isEs
+                            ? "Mostrar menos"
+                            : "Show less"
+                          : isEs
+                            ? `Ver ${audience.employeeIds.length - 5} más`
+                            : `+${audience.employeeIds.length - 5} more`}
+                      </button>
+                    ) : null}
+                  </div>
                 ) : (
                   <p className="mt-2 text-sm text-[var(--color-ink-2)]">
                     {t("reviewAssignEmpty")}
                   </p>
                 )}
+                <p className="mt-2 text-xs text-[var(--color-ink-3)]">
+                  {isGeneral
+                    ? isEs
+                      ? "Aparecerá en “Asignados a mí” para estas personas; el procedimiento sigue siendo visible para todos."
+                      : "Shown in “Assigned to me” for these people; the general procedure remains visible to everyone."
+                    : isEs
+                      ? "Solo informativo: la visibilidad depende de la estación y del curso vinculado."
+                      : "Informational only: visibility depends on station and linked-course completion."}
+                </p>
               </li>
 
               {/* Quiz */}
@@ -399,20 +404,10 @@ export function ProcedureEditorReviewPanel({
                       }).format(new Date(promoExpiresAt))}
                     </p>
                   ) : null}
-                  {promoEmployeeIds.length > 0 ? (
-                    <p className="mt-2 text-sm font-semibold text-[var(--color-ink)]">
-                      {t("promoEmployeesTitle")}:{" "}
-                      {t("promoEmployeesCount", {
-                        count: promoEmployeeIds.length,
-                      })}
-                    </p>
-                  ) : (
-                    <p className="mt-2 text-sm font-semibold text-[var(--color-ink)]">
-                      {t("promoNoneSelected")}
-                    </p>
-                  )}
-                  <p className="mt-1 text-sm text-[var(--color-ink-2)]">
-                    {t("promoEmployeesHint")}
+                  <p className="mt-2 text-sm text-[var(--color-ink-2)]">
+                    {isEs
+                      ? "Los platillos en promoción son visibles para todo el personal durante el periodo activo."
+                      : "Promo dishes are visible to all staff during the active window."}
                   </p>
                 </li>
               ) : null}
@@ -464,13 +459,11 @@ export function ProcedureEditorReviewPanel({
                 className="mt-0.5 size-4 shrink-0 text-[var(--color-ink-3)]"
               />
               <p>
-                {audience.mode === "everyone"
+                {isGeneral
                   ? t("reviewReadyNotifyEveryone")
-                  : audience.employeeIds.length > 0
-                    ? t("reviewReadyNotify", {
-                        count: audience.employeeIds.length,
-                      })
-                    : t("reviewReadyNotifyNobody")}
+                  : isEs
+                    ? "Solo lo verán los empleados asignados a las estaciones seleccionadas; si está vinculado a un curso, después de completarlo."
+                    : "Only employees assigned to the selected stations will see it; if it is linked to a course, after completing that course."}
               </p>
             </div>
           </section>

@@ -250,11 +250,6 @@ export interface Category {
   /** Real-time procedure count from the backend (procedures assigned to
    *  subcategories under this category). */
   proceduresCount?: number;
-  /** Whether the category applies to every station or is station-tied.
-   *  `general` → subcategory procedures save with `stationScope: null`.
-   *  `station-tied` → the procedure wizard's Access step pre-fills with the
-   *  station the manager picked on the categories page. */
-  kind: "general" | "station-tied";
   subcategories?: Subcategory[];
 }
 
@@ -629,6 +624,8 @@ export interface Procedure {
    *  creates a `Quiz` row via `createQuiz()` and stamps its id here. The
    *  backend persists this as `quiz_id text` (nullable). */
   quizId?: string | null;
+  /** Every station this procedure is allocated to (general = empty). */
+  stationIds?: string[];
   /** Station id this procedure is scoped to */
   stationId?: string | null;
   /** Denormalised station returned by backend */
@@ -680,12 +677,11 @@ export interface Procedure {
   createNewVersion?: boolean;
   bumpLinkedCourses?: boolean;
   rootProcedureId?: string | null;
-  /** Employees selected in the promo editor. Persisted via `assignUsers`. */
-  promoEmployeeIds?: string[] | null;
   /** Start timestamp of the promo run window. Before this instant the dish
    *  doesn't surface in the Promo section (null = active immediately). */
   promoStartsAt?: string | null;
-  /** Who sees this promo: 'station' (only employees on this procedure's station) or 'everyone'. */
+  /** Promo notification audience: station-specific or all staff. Promo
+   *  visibility itself is kitchen-wide. */
   promoAudience?: "station" | "everyone";
 }
 
@@ -772,14 +768,11 @@ export interface CreateProcedureInput {
   createNewVersion?: boolean;
   bumpLinkedCourses?: boolean;
   rootProcedureId?: string | null;
-  /** Employee IDs selected for this promo; the API persists them in assignUsers. */
-  promoEmployeeIds?: string[];
   /** Start timestamp of the promo run window. Before this instant the dish
-   *  doesn't surface in the Promo section (null = active immediately). For
-   *  promo dishes the promo audience reuses `assignUsers` — only listed
-   *  employees see the dish in their Promo section. */
+   *  doesn't surface in the Promo section (null = active immediately). Promo
+   *  dishes are visible kitchen-wide; promoAudience only targets notifications. */
   promoStartsAt?: string | null;
-  /** Who sees this promo: 'station' (only employees on this procedure's station) or 'everyone'. */
+  /** Promo notification audience: station-specific or all staff. */
   promoAudience?: "station" | "everyone";
   /** Acknowledgement statement shown on read; null/undefined disables.
    *  Legacy training-course shape. */

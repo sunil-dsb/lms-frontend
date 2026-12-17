@@ -130,11 +130,11 @@ export function CategoryActions({
         label: t("archive"),
         icon: LuArchive,
         destructive: true,
-        confirmTitle: isEs ? "Archivar categorÃ­a" : "Archive category",
+        confirmTitle: isEs ? "Archivar categoría" : "Archive category",
         confirmDescription: isEs
-          ? `"${category.nameEs || category.nameEn}" se archivarÃ¡. Puedes restaurarla mÃ¡s tarde.`
+          ? `"${category.nameEs || category.nameEn}" se archivará. Puedes restaurarla más tarde.`
           : `"${category.nameEn}" will be archived. You can restore it later.`,
-        confirmLabel: isEs ? "SÃ­, archivar" : "Yes, archive",
+        confirmLabel: isEs ? "Sí, archivar" : "Yes, archive",
         onSelect: () => {
           void runArchive(category);
         },
@@ -288,14 +288,6 @@ function CategoryForm({
   });
   const [icon, setIcon] = React.useState(category?.icon ?? "onboarding");
   const [showIconPicker, setShowIconPicker] = React.useState(false);
-  // `kind` is structural — it gates the Access step in the wizard and
-  // decides whether the category lives under "By station" on the
-  // categories page. Once a category exists with procedures, flipping
-  // it would orphan those procedures, so the picker only appears at
-  // create time; rename mode preserves the existing `kind`.
-  const [kind, setKind] = React.useState<"general" | "station-tied">(
-    category?.kind ?? "general",
-  );
 
   const createMutation = useCreateCategory();
   const updateMutation = useUpdateCategory();
@@ -318,7 +310,6 @@ function CategoryForm({
         await createMutation.mutateAsync({
           nameEn: finalEn,
           nameEs: finalEs,
-          kind: "general", // Station selection is now handled flexibly per procedure; default to 'general'
           icon,
         });
       } else if (category) {
@@ -527,53 +518,5 @@ function CategoryForm({
         </div>
       </ModalFooter>
     </form>
-  );
-}
-
-interface KindOptionProps {
-  value: "general" | "station-tied";
-  current: "general" | "station-tied";
-  onChange: (v: "general" | "station-tied") => void;
-  title: string;
-  description: string;
-}
-
-/** Single radio card for the kind picker. Uses a real <input type="radio">
- *  inside a <label> so keyboard / screen-reader / click-target semantics
- *  are free, and the surrounding label paints the selected-state chrome. */
-function KindOption({
-  value,
-  current,
-  onChange,
-  title,
-  description,
-}: KindOptionProps): React.ReactElement {
-  const checked = value === current;
-  return (
-    <label
-      className={cn(
-        "flex items-start gap-3 rounded-[var(--radius-md)] border p-3 cursor-pointer transition-colors",
-        checked
-          ? "border-[var(--color-ring)] bg-[var(--color-brand-tint)]"
-          : "border-[var(--color-line-2)] bg-[var(--color-surface)] hover:bg-[var(--color-panel)]",
-      )}
-    >
-      <input
-        type="radio"
-        name="category-kind"
-        value={value}
-        checked={checked}
-        onChange={() => onChange(value)}
-        className="mt-0.5 accent-[var(--color-brand-600)]"
-      />
-      <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-sm font-semibold text-[var(--color-ink)]">
-          {title}
-        </span>
-        <span className="text-xs text-[var(--color-ink-2)] leading-snug">
-          {description}
-        </span>
-      </span>
-    </label>
   );
 }
