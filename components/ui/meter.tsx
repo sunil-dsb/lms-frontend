@@ -74,7 +74,7 @@ export function Meter({
       style={{ width: size, height: size }}
     >
       {ring}
-      <span className="absolute text-md font-semibold leading-display tracking-tight text-[var(--color-ink)]">
+      <span className="absolute text-sm font-semibold leading-display tracking-tight text-[var(--color-ink)]">
         {label}
       </span>
     </span>

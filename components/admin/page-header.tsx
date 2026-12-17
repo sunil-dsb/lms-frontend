@@ -1,6 +1,5 @@
 import * as React from "react";
-import Link from "next/link";
-import { LuArrowLeft } from "react-icons/lu";
+import { BackLink } from "./back-link";
 
 export function PageHeader({
   eyebrow,
@@ -21,34 +20,15 @@ export function PageHeader({
     <header className="flex flex-wrap items-start justify-between gap-4 pb-2">
       <div className="min-w-0">
         {eyebrow ? (
-          <p className="mb-1 text-sm font-semibold text-[var(--color-ink-2)]">
+          <div className="mb-1 text-sm font-semibold text-[var(--color-ink-2)]">
             {onEyebrowClick ? (
-              <button
-                type="button"
-                onClick={onEyebrowClick}
-                className="inline-flex items-center gap-1.5 underline-offset-4 hover:text-[var(--color-ink)] hover:underline cursor-pointer group"
-              >
-                <LuArrowLeft
-                  className="size-4 shrink-0 transition-transform group-hover:-translate-x-0.5"
-                  aria-hidden="true"
-                />
-                <span>{eyebrow}</span>
-              </button>
+              <BackLink onClick={onEyebrowClick}>{eyebrow}</BackLink>
             ) : eyebrowHref ? (
-              <Link
-                href={eyebrowHref}
-                className="inline-flex items-center gap-1.5 underline-offset-4 hover:text-[var(--color-ink)] hover:underline group"
-              >
-                <LuArrowLeft
-                  className="size-4 shrink-0 transition-transform group-hover:-translate-x-0.5"
-                  aria-hidden="true"
-                />
-                <span>{eyebrow}</span>
-              </Link>
+              <BackLink href={eyebrowHref}>{eyebrow}</BackLink>
             ) : (
               eyebrow
             )}
-          </p>
+          </div>
         ) : null}
         <h1 className="font-[family-name:var(--font-display)] text-xl sm:text-2xl font-bold leading-snug sm:leading-display tracking-tight text-[var(--color-ink)]">
           {title}

@@ -24,6 +24,12 @@ interface ModalProps {
    * shape instead of restyling half of the card from outside.
    */
   fullHeight?: boolean;
+  /**
+   * "bottom" anchors the card near the bottom edge (a sheet over the screen,
+   * thumb-reachable on phones) with a light, unblurred scrim so the screen
+   * behind stays readable. Default "center".
+   */
+  placement?: "center" | "bottom";
 }
 
 const sizeClasses: Record<NonNullable<ModalProps["size"]>, string> = {
@@ -42,24 +48,93 @@ export function Modal({
   className,
   size = "md",
   fullHeight = false,
+  placement = "center",
 }: ModalProps): React.ReactElement | null {
+  const isBottom = placement === "bottom";
   const modalRef = React.useRef<HTMLDivElement>(null);
   const titleId = React.useId();
+  const onCloseRef = React.useRef(onClose);
+  onCloseRef.current = onClose;
 
   React.useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === "Escape") onClose();
+
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+
+    const getFocusable = (): HTMLElement[] => {
+      const root = modalRef.current;
+      if (!root) return [];
+      return Array.from(
+        root.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter(
+        (el) =>
+          !el.hasAttribute("disabled") &&
+          el.getAttribute("aria-hidden") !== "true" &&
+          (el.offsetParent !== null || el === document.activeElement),
+      );
     };
+
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== "Tab") return;
+
+      const root = modalRef.current;
+      if (!root) return;
+      const focusable = getFocusable();
+      if (focusable.length === 0) {
+        e.preventDefault();
+        root.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+
+      if (e.shiftKey) {
+        if (active === first || !root.contains(active)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (active === last || !root.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    // Move focus into the dialog unless content already focused itself.
+    const focusFrame = window.requestAnimationFrame(() => {
+      const root = modalRef.current;
+      if (!root) return;
+      if (root.contains(document.activeElement)) return;
+      const focusable = getFocusable();
+      const firstInput = focusable.find((el) =>
+        el.matches("input, textarea, select"),
+      );
+      (firstInput ?? focusable[0] ?? root).focus();
+    });
+
     document.addEventListener("keydown", onKey);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
     return () => {
+      window.cancelAnimationFrame(focusFrame);
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prevOverflow;
+      if (previouslyFocused && document.contains(previouslyFocused)) {
+        previouslyFocused.focus();
+      }
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -69,7 +144,18 @@ export function Modal({
   // category card) inherits that opacity and appears transparent.
   return createPortal(
     <div
-      className="fixed inset-0 z-modal flex items-center justify-center p-3 sm:p-4 md:p-6 overflow-y-auto"
+      className={cn(
+        "fixed inset-0 z-modal flex justify-center p-3 sm:p-4 md:p-6 overflow-y-auto",
+        isBottom ? "items-end" : "items-center",
+      )}
+      style={
+        isBottom
+          ? {
+              paddingBottom:
+                "max(1.5rem, calc(env(safe-area-inset-bottom) + 1rem))",
+            }
+          : undefined
+      }
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -84,7 +170,10 @@ export function Modal({
         // animate-in / fade-in came from tailwindcss-animate, which this project
         // does not install, so the dialog has been appearing with no animation at
         // all. These two are ours.
-        className="scrim-in fixed inset-0 bg-scrim"
+        className={cn(
+          "scrim-in fixed inset-0 bg-scrim",
+          isBottom ? "opacity-60" : "backdrop-blur-sm",
+        )}
       />
 
       {/* Modal Dialog Card */}
@@ -95,6 +184,7 @@ export function Modal({
           "dialog-in relative flex max-h-[calc(100vh-2.5rem)] w-full flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-e3 focus:outline-none sm:max-h-[calc(100vh-4rem)]",
           sizeClasses[size],
           fullHeight && "h-[88vh] max-h-[88vh] p-0",
+          isBottom && "rounded-2xl",
           className,
         )}
       >
