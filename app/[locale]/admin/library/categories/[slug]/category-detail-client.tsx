@@ -301,6 +301,7 @@ export function CategoryDetailClient({
     procedureId: string,
     next: Array<{ id: string; name: string }>,
   ): void {
+    if (next.length === 0) return;
     setStationOverrides((prev) => ({ ...prev, [procedureId]: next }));
     const validIds = next.map((s) => s.id).filter(isUuid);
     if (!isUuid(procedureId)) return;

@@ -104,10 +104,6 @@ export function SubcategoryAccordion({
   const panelId = `sub-panel-${subcategory.id || subcategory.slug}`;
   const SubIcon = getSubcategoryIcon(subcategory);
 
-  // General categories apply to every station — the header shows one
-  // "All stations" pill instead of per-station chips.
-  const isGeneral = category.kind === "general";
-
   const queryClient = useQueryClient();
   const [renameOpen, setRenameOpen] = React.useState(false);
   const [draft, setDraft] = React.useState<BilingualValue>({
@@ -311,7 +307,6 @@ export function SubcategoryAccordion({
                     procedure={proc}
                     stations={stations}
                     isEs={isEs}
-                    isGeneral={isGeneral}
                     onToggleStation={(next) => onToggleStation(proc.id, next)}
                     onOpenProcedure={() =>
                       router.push(`/${locale}/admin/library/${proc.slug}`)

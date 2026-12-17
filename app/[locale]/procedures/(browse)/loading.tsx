@@ -1,15 +1,22 @@
+"use client";
+
 import * as React from "react";
+import { useTranslations } from "next-intl";
 
 /** Skeleton shown while the procedures page resolves the session on
  *  the server; the list itself streams in behind its own skeleton
  *  once the client mounts. */
 export default function ProceduresLoading(): React.ReactElement {
+  const t = useTranslations("employee.home");
+
   return (
     <div
       className="mx-auto w-full max-w-doc px-4 pt-6 sm:px-6 sm:pt-8"
-      aria-hidden="true"
+      aria-busy="true"
     >
-      <div className="animate-pulse h-8 w-44 rounded-[var(--radius-md)] bg-[var(--color-panel-2)]" />
+      <h1 className="font-[family-name:var(--font-display)] text-xl sm:text-2xl font-bold tracking-tight text-[var(--color-ink)]">
+        {t("tabProcedures")}
+      </h1>
       <div className="animate-pulse mt-4 h-10 w-full rounded-md border border-[var(--color-line-3)] bg-[var(--color-wash)]" />
       <div className="mt-4 flex flex-wrap gap-2">
         {[80, 110, 95, 120].map((w, i) => (

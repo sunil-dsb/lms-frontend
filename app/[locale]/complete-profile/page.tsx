@@ -5,6 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import axios from "axios";
 import { toast } from "sonner";
 import { LuCircleAlert } from "react-icons/lu";
+import { LoadingButton } from "@/components/ui/loading-button";
+import { ErrorState } from "@/components/ui/error-state";
 
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ||
@@ -295,13 +297,13 @@ export default function CompleteProfilePage() {
               </p>
 
               {serverError && (
-                <div
-                  role="alert"
-                  className="mt-4 flex items-center gap-2 rounded-xl border border-[var(--color-bad)]/30 bg-[var(--color-bad-tint)]/70 px-3 py-2 text-xs font-medium text-[var(--color-bad-hover)]"
-                >
-                  <LuCircleAlert className="shrink-0 text-sm text-[var(--color-bad)]" />
-                  <span>{serverError}</span>
-                </div>
+                <ErrorState
+                  title="Could not save profile"
+                  message={serverError}
+                  retryLabel="Try again"
+                  onRetry={handleSubmit}
+                  compact
+                />
               )}
 
               {/* STEP 1: ABOUT YOU */}
@@ -751,14 +753,17 @@ export default function CompleteProfilePage() {
                     >
                       Back
                     </button>
-                    <button
+                    <LoadingButton
                       type="button"
-                      disabled={submitting}
+                      loading={submitting}
+                      loadingLabel="Saving…"
                       onClick={handleSubmit}
-                      className="h-12 flex-1 rounded-full bg-[#d4472a] text-sm font-medium text-white hover:bg-[#b83b21] disabled:opacity-50"
+                      variant="primary"
+                      size="lg"
+                      className="h-12 flex-1"
                     >
-                      {submitting ? "Saving…" : "Complete profile"}
-                    </button>
+                      Complete profile
+                    </LoadingButton>
                   </div>
                 </div>
               )}

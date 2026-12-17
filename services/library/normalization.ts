@@ -587,6 +587,20 @@ export function normalizeBackendProcedure(raw: any): Procedure {
     : raw.station?.id || raw.stationId
       ? [raw.station?.id || raw.stationId]
       : [];
+  // Admin detail/list responses may return assigned users as `{ id, name }`
+  // summaries while writes expect UUID strings. Normalize once at the edge so
+  // the editor can round-trip the selection.
+  const assignUserIds: string[] | null = Array.isArray(raw.assignUsers)
+    ? raw.assignUsers
+        .map((user: unknown) =>
+          typeof user === "string"
+            ? user
+            : user && typeof user === "object" && "id" in user
+              ? (user as { id?: unknown }).id
+              : null,
+        )
+        .filter((id: unknown): id is string => typeof id === "string")
+    : null;
   const normalizeBodyAmounts = (body: any): any => {
     if (!body || !Array.isArray(body.blocks)) return body;
     return {
@@ -637,6 +651,7 @@ export function normalizeBackendProcedure(raw: any): Procedure {
     status,
     stationIds,
     stationId: stationIds[0] ?? null,
+    assignUsers: assignUserIds,
     isDirectlyAssigned: Boolean(raw.isDirectlyAssigned),
     isStationProcedure: Boolean(raw.isStationProcedure),
     subcategoryId: raw.subcategory?.id ?? raw.subcategoryId ?? null,
@@ -659,8 +674,6 @@ export function normalizeBackendProcedure(raw: any): Procedure {
     isPromo: Boolean(raw.isPromo),
     promoExpiresAt: raw.promoExpiresAt ?? null,
     promoStartsAt: raw.promoStartsAt ?? null,
-    promoEmployeeIds:
-      raw.promoEmployeeIds ?? (raw.isPromo ? (raw.assignUsers ?? []) : null),
     promoAudience: raw.promoAudience ?? "station",
   };
 }

@@ -62,16 +62,14 @@ export function updatedAgoLabel(updatedAt: string, isEs: boolean): string {
   return isEs ? "Actualizado hace más de 1 mes" : "Updated over 1 mo ago";
 }
 
-/** One procedure row. General categories show a static "All stations"
- *  label; station-tied rows show the station chip (or the "No station"
- *  pill) which opens the change-station picker — one procedure, one
- *  station, no separate Add affordance. Kebab holds View / Edit /
- *  Change station. */
+/** One procedure row. General procedures (no station ids) show a static
+ *  "All stations" label; station-specific rows show the station chip (or the
+ *  "No station" pill) which opens the change-station picker. Kebab holds
+ *  View / Edit / Change station. */
 export function ProcedureListItem({
   procedure,
   stations,
   isEs,
-  isGeneral: _isGeneral,
   onToggleStation,
   onOpenProcedure,
   onEditProcedure,
@@ -79,7 +77,6 @@ export function ProcedureListItem({
   procedure: ProcedureRow;
   stations: StationOption[];
   isEs: boolean;
-  isGeneral?: boolean;
   onToggleStation: (next: Array<{ id: string; name: string }>) => void;
   onOpenProcedure: () => void;
   onEditProcedure: () => void;
@@ -97,11 +94,13 @@ export function ProcedureListItem({
     const targetStations = stations.filter((s) =>
       draftStationIds.includes(s.id),
     );
+    if (targetStations.length === 0) return;
     setPickerOpen(false);
     onToggleStation(targetStations);
   };
 
   const canChangeStation = stations.length > 0;
+  const isGeneralProcedure = procedure.stationIds.length === 0;
   const assignedStations = procedure.stations;
   const isAllAssigned =
     stations.length > 0 && assignedStations.length === stations.length;
@@ -115,7 +114,7 @@ export function ProcedureListItem({
       label: isEs ? "Editar" : "Edit",
       onSelect: onEditProcedure,
     },
-    ...(canChangeStation
+    ...(canChangeStation && !isGeneralProcedure
       ? [
           {
             label: isEs ? "Asignar estaciones" : "Assign stations",
@@ -186,7 +185,11 @@ export function ProcedureListItem({
           onClick={(e) => e.stopPropagation()}
         >
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            {!canChangeStation ? (
+            {isGeneralProcedure ? (
+              <span className="inline-flex items-center rounded-lg border border-[var(--color-line-2)] bg-[var(--color-panel-2)] px-3 py-2 text-xs font-semibold leading-normal text-[var(--color-ink)]">
+                {isEs ? "Todas las estaciones" : "All stations"}
+              </span>
+            ) : !canChangeStation ? (
               assignedStations.length > 0 ? (
                 <div className="flex flex-wrap items-center gap-2">
                   {assignedStations.map((st) => (
@@ -230,23 +233,25 @@ export function ProcedureListItem({
                         className="group/chip inline-flex items-center gap-2 rounded-lg border border-[var(--color-line-2)] bg-[var(--color-panel-2)] px-3 py-2 text-xs font-semibold leading-normal text-[var(--color-ink)]"
                       >
                         <span>{st.name}</span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const next = assignedStations.filter(
-                              (s) => s.id !== st.id,
-                            );
-                            onToggleStation(next);
-                          }}
-                          aria-label={
-                            isEs
-                              ? `Eliminar estación ${st.name}`
-                              : `Remove station ${st.name}`
-                          }
-                          className="cursor-pointer rounded-full p-0.5 text-[var(--color-ink-3)] transition-colors hover:bg-[var(--color-panel)] hover:text-[var(--color-bad)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
-                        >
-                          <LuX className="text-xs" />
-                        </button>
+                        {assignedStations.length > 1 ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = assignedStations.filter(
+                                (s) => s.id !== st.id,
+                              );
+                              onToggleStation(next);
+                            }}
+                            aria-label={
+                              isEs
+                                ? `Eliminar estación ${st.name}`
+                                : `Remove station ${st.name}`
+                            }
+                            className="cursor-pointer rounded-full p-0.5 text-[var(--color-ink-3)] transition-colors hover:bg-[var(--color-panel)] hover:text-[var(--color-bad)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+                          >
+                            <LuX className="text-xs" />
+                          </button>
+                        ) : null}
                       </span>
                     ))}
                     {assignedStations.length > 2 && (
@@ -377,9 +382,13 @@ export function ProcedureListItem({
               })}
             </ul>
             <p className="px-2 text-xs text-[var(--color-ink-3)]">
-              {isEs
-                ? "Selecciona las estaciones correspondientes y guarda."
-                : "Select all applicable stations and save."}
+              {draftStationIds.length === 0
+                ? isEs
+                  ? "Selecciona al menos una estación para guardar. Para convertirla en general, cambia el alcance en el editor."
+                  : "Select at least one station to save. To make it general, change the scope in the editor."
+                : isEs
+                  ? "Selecciona las estaciones correspondientes y guarda."
+                  : "Select all applicable stations and save."}
             </p>
             <div className="flex items-center justify-end gap-2 border-t border-[var(--color-line)] px-2 py-2">
               <button
@@ -392,7 +401,8 @@ export function ProcedureListItem({
               <button
                 type="button"
                 onClick={savePicker}
-                className="rounded-[var(--radius-md)] bg-[var(--color-brand-600)] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--color-brand-700)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+                disabled={draftStationIds.length === 0}
+                className="rounded-[var(--radius-md)] bg-[var(--color-brand-600)] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--color-brand-700)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isEs ? "Guardar" : "Save"}
               </button>

@@ -98,7 +98,6 @@ export function ProcedureExplorerResults({
         promoStartsAt: data.promoStartsAt,
         promoExpiresAt: data.promoExpiresAt,
         promoAudience: data.promoAudience,
-        assignUsers: data.promoEmployeeIds,
         stationIds: data.stationIds,
       });
       clearLibraryListCache();

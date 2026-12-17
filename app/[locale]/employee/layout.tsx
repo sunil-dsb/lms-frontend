@@ -6,14 +6,13 @@ import { setRequestLocale } from "next-intl/server";
 import { logout } from "@/lib/api";
 import { canAccessAdminPortal } from "@/lib/rbac";
 import { EmployeeTopBarClient } from "@/components/employee/employee-top-bar-client";
+import { EmployeeTabBarFooter } from "@/components/employee/tab-bar-footer";
 
-export default async function EmployeeLayout({
-  children,
-  params,
-}: EmployeeLayoutProps): Promise<React.ReactElement> {
-  const { locale } = await params;
-  setRequestLocale(locale);
-
+async function EmployeeAuthGuard({
+  locale,
+}: {
+  locale: string;
+}): Promise<null> {
   const cookieStore = await cookies();
   const hasSession =
     cookieStore.get("lms_token") ??
@@ -54,6 +53,16 @@ export default async function EmployeeLayout({
     }
   }
 
+  return null;
+}
+
+export default async function EmployeeLayout({
+  children,
+  params,
+}: EmployeeLayoutProps): Promise<React.ReactElement> {
+  const { locale } = await params;
+  setRequestLocale(locale);
+
   async function signOut(): Promise<void> {
     "use server";
     await logout();
@@ -62,6 +71,9 @@ export default async function EmployeeLayout({
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--color-bg)]">
+      <React.Suspense fallback={null}>
+        <EmployeeAuthGuard locale={locale} />
+      </React.Suspense>
       <EmployeeTopBarClient
         locale={locale}
         signOutAction={signOut}
@@ -72,6 +84,7 @@ export default async function EmployeeLayout({
           has one main. The page also brings its own padding and its own reading
           column, so this one only has to fill the height. */}
       <div className="flex-1 w-full min-h-0">{children}</div>
+      <EmployeeTabBarFooter />
     </div>
   );
 }

@@ -43,7 +43,11 @@ import {
 } from "@/components/ui/modal";
 import type { ProcedureBlock } from "@/lib/types";
 
-import { AssignBlock, CategoryAccordion, PromoSection } from "./procedure-editor-fields";
+import {
+  AssignBlock,
+  CategoryAccordion,
+  PromoSection,
+} from "./procedure-editor-fields";
 
 import type { ProcedureEditorModel } from "./procedure-editor-model";
 import { ProcedureEditorImportPanel } from "./procedure-editor-import-panel";

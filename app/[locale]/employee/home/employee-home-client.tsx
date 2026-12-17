@@ -141,22 +141,7 @@ export function EmployeeHomeClient({
     isEs ? p.titleEs || p.titleEn : p.titleEn || p.titleEs;
 
   if (meLoading || meError || !employee) {
-    return (
-      <>
-        <EmployeeHomeLoading />
-        <TabBar
-          locale={locale}
-          active="home"
-          labels={{
-            home: t("tabHome"),
-            procedures: t("tabProcedures"),
-            training: t("tabTraining"),
-            soon: t("tabSoon"),
-            nav: t("tabsNav"),
-          }}
-        />
-      </>
-    );
+    return <EmployeeHomeLoading />;
   }
 
   return (
@@ -424,8 +409,10 @@ function HomeContent({
 
   const isGuac = (p: Procedure) =>
     p.id === "proc-guacamole-fresco" || p.slug === "guacamole-fresco";
-  // Directly assigned to this person — its own section above the station's.
-  // Assigned rows leave the station list so nothing appears twice.
+  // Directly assigned procedures the employee can already access appear in
+  // their own section. Assignment never grants visibility: station-specific
+  // assignments only surface once station + linked-course rules pass.
+  // Promo dishes are shown in their own section, not here.
   const assignedRows = activeProcedures
     .filter(
       (p) =>
@@ -518,18 +505,6 @@ function HomeContent({
           }}
         />
       </main>
-
-      <TabBar
-        locale={locale}
-        active="home"
-        labels={{
-          home: t("tabHome"),
-          procedures: t("tabProcedures"),
-          training: t("tabTraining"),
-          soon: t("tabSoon"),
-          nav: t("tabsNav"),
-        }}
-      />
     </>
   );
 }

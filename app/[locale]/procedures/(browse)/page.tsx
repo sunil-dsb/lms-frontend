@@ -135,20 +135,6 @@ export default async function ProceduresPage({
           employeeId={employee.id}
         />
       </main>
-
-      {isAdmin ? null : (
-        <TabBar
-          locale={locale}
-          active="procedures"
-          labels={{
-            home: t("tabHome"),
-            procedures: t("tabProcedures"),
-            training: t("tabTraining"),
-            soon: t("tabSoon"),
-            nav: t("tabsNav"),
-          }}
-        />
-      )}
     </>
   );
 }
