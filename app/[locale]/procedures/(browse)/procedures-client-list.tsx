@@ -235,6 +235,12 @@ export function ProceduresClientList({
     .map((p) => ({ p, score: query.trim() ? scoreProcedure(p, words) : 1 }))
     .filter((r) => r.score > 0)
     .sort((a, b) => {
+      // Anything waiting on this reader's review comes first — otherwise a
+      // changed procedure can sit on page 3 while a review is still owed.
+      const reviewA = a.p.hasUnreviewedChanges === true ? 1 : 0;
+      const reviewB = b.p.hasUnreviewedChanges === true ? 1 : 0;
+      if (reviewA !== reviewB) return reviewB - reviewA;
+
       // Prioritize Guacamole Fresco at the top when no specific text search is active
       const isGuacA =
         a.p.id === "proc-guacamole-fresco" || a.p.slug === "guacamole-fresco"

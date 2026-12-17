@@ -7,7 +7,13 @@ import {
   registerCourseChapters,
   type ChapterDefinition,
 } from "@/lib/course-chapters-data";
-import { useSaveCourse, useUpdateCourse } from "@/services/courses/hooks";
+import {
+  useSaveCourse,
+  useUpdateCourse,
+  useCourseVersions,
+} from "@/services/courses/hooks";
+import { MAX_LINEAGE_VERSIONS } from "@/lib/version-limit";
+import { LuTriangleAlert } from "react-icons/lu";
 import {
   useReorderChapters,
   useDeleteChapter,
@@ -165,6 +171,26 @@ export function CourseEditor({
   const [changeSummary, setChangeSummary] = React.useState("");
   const [changeSummaryError, setChangeSummaryError] = React.useState(false);
   const [reassignCompleted, setReassignCompleted] = React.useState(false);
+
+  // Real family size (current + archived snapshots). The `version` number
+  // alone cannot tell how many rows are kept after older versions are pruned.
+  const { data: courseVersions = [] } = useCourseVersions(courseId);
+  const oldestArchivedVersion = React.useMemo(() => {
+    return (
+      [...courseVersions]
+        .filter((v) => v.status === "archived")
+        .sort((a, b) => (a.version ?? 1) - (b.version ?? 1))[0] ?? null
+    );
+  }, [courseVersions]);
+  const versionLimitReached =
+    createNewVersion &&
+    courseVersions.length >= MAX_LINEAGE_VERSIONS &&
+    Boolean(oldestArchivedVersion);
+  const nextVersion =
+    Math.max(
+      initialCourse?.version ?? 1,
+      ...courseVersions.map((v) => v.version ?? 1),
+    ) + 1;
 
   // Merge availableSops and fetched procedures into a lookup map
   const proceduresMap = React.useMemo(() => {
@@ -743,8 +769,8 @@ export function CourseEditor({
               <div className="space-y-1">
                 <span className="font-semibold text-sm text-[var(--color-ink)]">
                   {isEs
-                    ? `Crear nueva versión (v${(initialCourse?.version || 1) + 1})`
-                    : `Create New Version (v${(initialCourse?.version || 1) + 1})`}
+                    ? `Crear nueva versión (v${nextVersion})`
+                    : `Create New Version (v${nextVersion})`}
                 </span>
                 <p className="text-[var(--color-ink-3)] text-xs leading-relaxed">
                   {isEs
@@ -776,6 +802,32 @@ export function CourseEditor({
               </div>
             </label>
           </div>
+
+          {versionLimitReached && (
+            <div className="flex items-start gap-3 rounded-xl border border-[var(--color-warn)] bg-[var(--color-warn-tint)] p-4 text-xs text-[var(--color-warn-ink)]">
+              <LuTriangleAlert className="mt-0.5 size-5 shrink-0 text-[var(--color-warn)]" />
+              <div className="min-w-0 flex-1 space-y-1">
+                <span className="block text-sm font-semibold text-[var(--color-ink)]">
+                  {isEs
+                    ? `Límite de versiones alcanzado (${MAX_LINEAGE_VERSIONS}/${MAX_LINEAGE_VERSIONS})`
+                    : `Version limit reached (${MAX_LINEAGE_VERSIONS}/${MAX_LINEAGE_VERSIONS})`}
+                </span>
+                <p className="leading-relaxed">
+                  {isEs
+                    ? `Al crear v${nextVersion} se eliminará permanentemente ${
+                        oldestArchivedVersion
+                          ? `la versión v${oldestArchivedVersion.version}`
+                          : "la versión más antigua"
+                      } para mantener un máximo de ${MAX_LINEAGE_VERSIONS}. Las versiones eliminadas no se pueden recuperar.`
+                    : `Creating v${nextVersion} will permanently delete ${
+                        oldestArchivedVersion
+                          ? `version v${oldestArchivedVersion.version}`
+                          : "the oldest version"
+                      } to keep the ${MAX_LINEAGE_VERSIONS}-version maximum. Deleted versions cannot be restored.`}
+                </p>
+              </div>
+            </div>
+          )}
 
           <div className="space-y-2">
             <label className="block text-xs font-semibold text-[var(--color-ink)]">
