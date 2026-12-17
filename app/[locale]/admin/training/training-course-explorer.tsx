@@ -86,7 +86,7 @@ export function TrainingCourseExplorer({
   }, [searchInput]);
 
   const options = React.useMemo(() => {
-    // "all"/"assigned"/"unassigned" look at non-archived courses only â€” the
+    // "all"/"assigned"/"unassigned" look at non-archived courses only — the
     // chips show archived as its own bucket, both server-side.
     const opts: CoursesFilterOptions = { limit: PAGE_SIZE, page };
     if (filter === "archived") {
@@ -211,7 +211,7 @@ export function TrainingCourseExplorer({
   }, [coursesData?.items, dummyCourses, isLocked]);
 
   // Chips read the server-computed bucket counts (GET /courses meta.counts)
-  // â€” they cover the whole table, not just the visible page/bucket.
+  // — they cover the whole table, not just the visible page/bucket.
   const filterCounts = isLocked ? dummyCourses.counts : coursesData?.counts;
 
   React.useEffect(() => {
@@ -282,7 +282,7 @@ export function TrainingCourseExplorer({
           : assigningCourse.titleEn || assigningCourse.titleEs) ||
         assigningCourse.slug;
       const message = isEs
-        ? `Se asignÃ³ correctamente a ${count} ${count === 1 ? "empleado" : "empleados"} a "${courseTitle}".`
+        ? `Se asignó correctamente a ${count} ${count === 1 ? "empleado" : "empleados"} a "${courseTitle}".`
         : `Successfully assigned ${count} ${count === 1 ? "employee" : "employees"} to "${courseTitle}".`;
       setSuccessToast(message);
     }
@@ -510,7 +510,7 @@ export function TrainingCourseExplorer({
                         <span aria-hidden="true">·</span>
                         <span>
                           {isEs
-                            ? `${row.course.chapterCount ?? 0} ${(row.course.chapterCount ?? 0) === 1 ? "capÃ­tulo" : "capÃ­tulos"}`
+                            ? `${row.course.chapterCount ?? 0} ${(row.course.chapterCount ?? 0) === 1 ? "capítulo" : "capítulos"}`
                             : `${row.course.chapterCount ?? 0} ${(row.course.chapterCount ?? 0) === 1 ? "chapter" : "chapters"}`}
                         </span>
                         <span aria-hidden="true">·</span>
@@ -521,9 +521,9 @@ export function TrainingCourseExplorer({
                     </div>
                     <div
                       onClick={(e) => e.stopPropagation()}
-                      className="flex shrink-0 items-center justify-between border-t border-[var(--color-line)] px-4 py-5"
+                      className="flex shrink-0 items-center justify-between px-4 py-5"
                     >
-                      {/* Assign Button â€” only for active courses */}
+                      {/* Assign Button — only for active courses */}
                       {!isArchived ? (
                         <Button
                           type="button"
@@ -560,7 +560,7 @@ export function TrainingCourseExplorer({
                                       ? "Eliminar curso"
                                       : "Delete course",
                                     confirmDescription: isEs
-                                      ? `\"${title}\" y su contenido se eliminarÃ¡n permanentemente. Est`
+                                      ? `\"${title}\" y su contenido se eliminarán permanentemente. Est`
                                       : `"${title}" and its contents will be permanently removed. Thi`,
                                     confirmLabel: isEs ? "Eliminar" : "Delete",
                                     onSelect: () => handleDelete(row.course.id),
@@ -583,7 +583,7 @@ export function TrainingCourseExplorer({
                                       ? "Archivar curso"
                                       : "Archive course",
                                     confirmDescription: isEs
-                                      ? `\"${title}\" se archivarÃ¡. Las personas asignadas ya no lo ver`
+                                      ? `\"${title}\" se archivará. Las personas asignadas ya no lo ver`
                                       : `"${title}" will be archived. Anyone assigned will see it as`,
                                     confirmLabel: isEs ? "Archivar" : "Archive",
                                     onSelect: () =>
@@ -601,7 +601,7 @@ export function TrainingCourseExplorer({
           </ul>
         )}
 
-        {/* Pagination â€” Prev / Next over the server pages (GET /courses
+        {/* Pagination — Prev / Next over the server pages (GET /courses
             page param). Only when the active bucket has more than one page. */}
         {canPage ? (
           <div className="flex items-center justify-between border-t border-[var(--color-line)] px-4 py-3">
@@ -613,7 +613,7 @@ export function TrainingCourseExplorer({
             </span>
             <div className="flex items-center gap-2 sm:gap-2">
               <button
-                aria-label={isEs ? "PÃ¡gina anterior" : "Previous page"}
+                aria-label={isEs ? "Página anterior" : "Previous page"}
                 type="button"
                 disabled={(coursesData?.meta.page ?? 1) <= 1 || isFetching}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
@@ -625,7 +625,7 @@ export function TrainingCourseExplorer({
                 {coursesData?.meta.page ?? 1}
               </span>
               <button
-                aria-label={isEs ? "PÃ¡gina siguiente" : "Next page"}
+                aria-label={isEs ? "Página siguiente" : "Next page"}
                 type="button"
                 disabled={
                   (coursesData?.meta.page ?? 1) >= totalPages || isFetching
