@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   LuChevronLeft,
@@ -11,6 +10,13 @@ import {
   LuArrowRight,
   LuLoader,
 } from "react-icons/lu";
+import { PendingNavButton, usePendingNav } from "../../components/pending-nav";
+
+// Same look as the other primary CTAs in this footer. Navigation goes through
+// PendingNavButton (client-side, locked, with a loading label) instead of a
+// plain <a href>, which caused a full page reload.
+const PRIMARY_LINK_CLASS =
+  "flex-1 flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[var(--color-brand-600)] px-6 py-3 text-center font-[family-name:var(--font-ui)] text-base font-semibold text-white shadow-lg transition-all duration-[var(--dur)] ease-[var(--ease)] hover:bg-[var(--color-brand-700)] active:scale-[0.99]";
 
 interface ChapterQuizFooterNavProps {
   isEs: boolean;
@@ -47,9 +53,13 @@ export function ChapterQuizFooterNav({
   onNext,
   onSubmit,
 }: ChapterQuizFooterNavProps) {
-  const router = useRouter();
   const t = useTranslations("employee.training");
   const isLastQuestion = currentIndex === totalQuestions - 1;
+  const { isAnyPending } = usePendingNav();
+  const isNavDisabled = isSubmitting || isAnyPending;
+  // Review mode (quiz already passed) can always move forward.
+  const canGoNext = (isCurrentAnswered || isCompleted) && !isNavDisabled;
+  const openingLabel = isEs ? "Abriendo…" : "Opening…";
 
   return (
     <div
@@ -71,7 +81,12 @@ export function ChapterQuizFooterNav({
           <button
             type="button"
             onClick={onPrev}
-            className="flex min-h-[50px] items-center justify-center gap-1 rounded-full border border-[var(--color-line-2)] bg-[var(--color-surface)] px-4 py-3 text-center font-[family-name:var(--font-ui)] text-sm font-semibold text-[var(--color-ink)] hover:bg-[var(--color-panel)] active:scale-[0.99] transition-all cursor-pointer"
+            disabled={isNavDisabled}
+            className={`flex min-h-[50px] items-center justify-center gap-1 rounded-full border border-[var(--color-line-2)] bg-[var(--color-surface)] px-4 py-3 text-center font-[family-name:var(--font-ui)] text-sm font-semibold text-[var(--color-ink)] transition-all ${
+              isNavDisabled
+                ? "opacity-70 cursor-not-allowed"
+                : "hover:bg-[var(--color-panel)] active:scale-[0.99] cursor-pointer"
+            }`}
           >
             <LuChevronLeft className="w-4 h-4" />
             <span>{isEs ? "Anterior" : "Previous"}</span>
@@ -84,21 +99,23 @@ export function ChapterQuizFooterNav({
             <button
               type="button"
               onClick={onNext}
-              className="flex-1 flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[var(--color-brand-600)] px-6 py-3 text-center font-[family-name:var(--font-ui)] text-base font-semibold text-white shadow-md hover:bg-[var(--color-brand-700)] active:scale-[0.99] transition-all cursor-pointer"
+              disabled={isNavDisabled}
+              className={`flex-1 flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[var(--color-brand-600)] px-6 py-3 text-center font-[family-name:var(--font-ui)] text-base font-semibold text-white transition-all ${
+                isNavDisabled
+                  ? "opacity-80 cursor-not-allowed"
+                  : "hover:bg-[var(--color-brand-700)] active:scale-[0.99] shadow-md cursor-pointer"
+              }`}
             >
               <span>{isEs ? "Siguiente pregunta" : "Next question"}</span>
               <LuChevronRight className="w-4 h-4" />
             </button>
           ) : chapterNumber < totalChapters ? (
-            <button
-              type="button"
-              onClick={() => {
-                router.push(
-                  `${effectiveBasePath}?chapter=${chapterNumber + 1}`,
-                );
-                router.refresh();
-              }}
-              className="flex-1 flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[var(--color-brand-600)] px-6 py-3 text-center font-[family-name:var(--font-ui)] text-base font-semibold text-white shadow-lg hover:bg-[var(--color-brand-700)] active:scale-[0.99] transition-all cursor-pointer"
+            <PendingNavButton
+              href={`${effectiveBasePath}?chapter=${chapterNumber + 1}`}
+              disabled={isSubmitting}
+              spinnerPosition="left"
+              pendingLabel={openingLabel}
+              className={PRIMARY_LINK_CLASS}
             >
               <span>
                 {isEs
@@ -106,26 +123,25 @@ export function ChapterQuizFooterNav({
                   : `Continue to Chapter ${chapterNumber + 1}`}
               </span>
               <LuArrowRight className="w-5 h-5" />
-            </button>
+            </PendingNavButton>
           ) : (
-            <button
-              type="button"
-              onClick={() => {
-                router.push(backHref ?? effectiveBasePath);
-                router.refresh();
-              }}
-              className="flex-1 flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[var(--color-brand-600)] px-6 py-3 text-center font-[family-name:var(--font-ui)] text-base font-semibold text-white shadow-lg hover:bg-[var(--color-brand-700)] active:scale-[0.99] transition-all cursor-pointer"
+            <PendingNavButton
+              href={backHref ?? effectiveBasePath}
+              disabled={isSubmitting}
+              spinnerPosition="left"
+              pendingLabel={openingLabel}
+              className={PRIMARY_LINK_CLASS}
             >
               <span>{isEs ? "Volver al curso" : "Back to course"}</span>
-            </button>
+            </PendingNavButton>
           )
         ) : !isLastQuestion ? (
           <button
             type="button"
             onClick={onNext}
-            disabled={!isCurrentAnswered && !isCompleted}
+            disabled={!canGoNext}
             className={`flex-1 flex min-h-[50px] items-center justify-center gap-2 rounded-full px-6 py-3 text-center font-[family-name:var(--font-ui)] text-base font-semibold transition-all duration-[var(--dur)] ease-[var(--ease)] ${
-              isCurrentAnswered || isCompleted
+              canGoNext
                 ? "bg-[var(--color-brand-600)] text-white hover:bg-[var(--color-brand-700)] active:scale-[0.99] shadow-md cursor-pointer"
                 : "bg-[var(--color-panel)] text-[var(--color-ink-3)] cursor-not-allowed"
             }`}
@@ -136,15 +152,12 @@ export function ChapterQuizFooterNav({
         ) : isCompleted ? (
           <>
             {chapterNumber < totalChapters ? (
-              <button
-                type="button"
-                onClick={() => {
-                  router.push(
-                    `${effectiveBasePath}?chapter=${chapterNumber + 1}`,
-                  );
-                  router.refresh();
-                }}
-                className="flex-1 flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[var(--color-brand-600)] px-6 py-3 text-center font-[family-name:var(--font-ui)] text-base font-semibold text-white shadow-lg transition-all duration-[var(--dur)] ease-[var(--ease)] hover:bg-[var(--color-brand-700)] active:scale-[0.99] cursor-pointer"
+              <PendingNavButton
+                href={`${effectiveBasePath}?chapter=${chapterNumber + 1}`}
+                disabled={isSubmitting}
+                spinnerPosition="left"
+                pendingLabel={openingLabel}
+                className={PRIMARY_LINK_CLASS}
               >
                 <span>
                   {isEs
@@ -152,27 +165,30 @@ export function ChapterQuizFooterNav({
                     : `Continue to Chapter ${chapterNumber + 1}`}
                 </span>
                 <LuArrowRight className="w-5 h-5" />
-              </button>
+              </PendingNavButton>
             ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  router.push(backHref ?? effectiveBasePath);
-                  router.refresh();
-                }}
-                className="flex-1 flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[var(--color-brand-600)] px-6 py-3 text-center font-[family-name:var(--font-ui)] text-base font-semibold text-white shadow-lg transition-all duration-[var(--dur)] ease-[var(--ease)] hover:bg-[var(--color-brand-700)] active:scale-[0.99] cursor-pointer"
+              <PendingNavButton
+                href={backHref ?? effectiveBasePath}
+                disabled={isSubmitting}
+                spinnerPosition="left"
+                pendingLabel={openingLabel}
+                className={PRIMARY_LINK_CLASS}
               >
                 <span>{t("backToChapters")}</span>
-              </button>
+              </PendingNavButton>
             )}
 
             {isCurrentAnswered && (
               <button
                 type="button"
                 onClick={onSubmit}
-                disabled={isSubmitting}
+                disabled={isSubmitting || isNavDisabled}
                 title={isEs ? "Revisar respuestas" : "Review score"}
-                className="flex min-h-[50px] items-center justify-center gap-2 rounded-full border border-[var(--color-line-2)] bg-[var(--color-surface)] px-4 py-3 text-center font-[family-name:var(--font-ui)] text-sm font-semibold text-[var(--color-ink)] hover:bg-[var(--color-panel)] active:scale-[0.99] transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                className={`flex min-h-[50px] items-center justify-center gap-2 rounded-full border border-[var(--color-line-2)] bg-[var(--color-surface)] px-4 py-3 text-center font-[family-name:var(--font-ui)] text-sm font-semibold text-[var(--color-ink)] transition-all ${
+                  isSubmitting || isNavDisabled
+                    ? "opacity-60 cursor-not-allowed"
+                    : "hover:bg-[var(--color-panel)] active:scale-[0.99] cursor-pointer"
+                }`}
               >
                 {isSubmitting ? (
                   <LuLoader className="w-4 h-4 animate-spin" />
@@ -195,11 +211,11 @@ export function ChapterQuizFooterNav({
           <button
             type="button"
             onClick={onSubmit}
-            disabled={!isCurrentAnswered || isSubmitting}
+            disabled={!isCurrentAnswered || isSubmitting || isNavDisabled}
             className={`flex-1 flex min-h-[50px] items-center justify-center gap-2 rounded-full px-6 py-3 text-center font-[family-name:var(--font-ui)] text-base font-semibold transition-all duration-[var(--dur)] ease-[var(--ease)] ${
-              isCurrentAnswered && !isSubmitting
+              isCurrentAnswered && !isSubmitting && !isNavDisabled
                 ? "bg-[var(--color-brand-600)] text-white hover:bg-[var(--color-brand-700)] active:scale-[0.99] shadow-lg cursor-pointer"
-                : isSubmitting
+                : isSubmitting || isNavDisabled
                   ? "bg-[var(--color-brand-600)] text-white opacity-80 cursor-wait shadow-lg"
                   : "bg-[var(--color-panel)] text-[var(--color-ink-3)] cursor-not-allowed"
             }`}
@@ -208,7 +224,7 @@ export function ChapterQuizFooterNav({
               <>
                 <LuLoader className="w-5 h-5 animate-spin" />
                 <span>
-                  {isEs ? "Calculando puntuación..." : "Calculating score..."}
+                  {isEs ? "Verificando respuestas…" : "Checking answers…"}
                 </span>
               </>
             ) : (

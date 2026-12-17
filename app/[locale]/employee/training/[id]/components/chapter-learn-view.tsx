@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   LuChevronLeft,
@@ -16,8 +15,17 @@ import { ProcedureArticleBody } from "@/components/doc/procedure-article-body";
 import { CookModeLauncher } from "@/components/doc/cook-mode-launcher";
 import { ContentProtection } from "@/components/security/content-protection";
 import { completeMyTrainingChapter } from "@/services/courses/api";
+import { ApiException } from "@/lib/api";
+import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
+import { PendingNavButton, usePendingNav } from "../../components/pending-nav";
 import type { Employee, Procedure, ProcedureBlock } from "@/lib/types";
+
+// Server refusals that mean "this chapter is already recorded", not a failure.
+const ALREADY_DONE_CODES = new Set([
+  "COURSE_ALREADY_COMPLETE",
+  "CHAPTER_NOT_IN_PROGRESS",
+]);
 
 interface ChapterLearnViewProps {
   courseId: string;
@@ -76,9 +84,10 @@ export function ChapterLearnView({
   isAdmin,
   isCourseCompleted,
 }: ChapterLearnViewProps): React.ReactElement {
-  const router = useRouter();
+  const { isPending: isNavPending, navigate } = usePendingNav();
   const t = useTranslations("employee.training");
   const [isAdvancing, setIsAdvancing] = React.useState(false);
+  const isAdvancingOrPending = isAdvancing || isNavPending;
   const effectiveBasePath =
     basePath ?? `/${locale}/employee/training/${courseId}`;
 
@@ -95,30 +104,48 @@ export function ChapterLearnView({
   const handleAdvance = React.useCallback(async () => {
     if (isAdvancing) return;
     setIsAdvancing(true);
-    try {
-      if (chapterId && !basePath?.includes("/admin/")) {
-        await completeMyTrainingChapter(courseId, chapterId).catch((err) => {
-          console.warn("Could not record chapter completion:", err);
-        });
+    // Reviewing a finished course has nothing to record.
+    if (
+      chapterId &&
+      !isCourseCompleted &&
+      !basePath?.includes("/admin/training")
+    ) {
+      try {
+        await completeMyTrainingChapter(courseId, chapterId);
+      } catch (err) {
+        // The server already has this chapter done (re-opened an earlier
+        // chapter, or the course finished meanwhile): safe to move on.
+        const alreadyDone =
+          err instanceof ApiException && ALREADY_DONE_CODES.has(err.code);
+        if (!alreadyDone) {
+          toast.error(
+            locale === "es"
+              ? "No se pudo guardar tu progreso. Inténtalo de nuevo."
+              : "Could not save your progress. Please try again.",
+          );
+          setIsAdvancing(false);
+          return;
+        }
       }
-      if (chapterNumber < totalChapters) {
-        router.push(`${effectiveBasePath}?chapter=${chapterNumber + 1}`);
-      } else {
-        router.push(backHref ?? effectiveBasePath);
-      }
-    } finally {
-      setIsAdvancing(false);
     }
+    navigate(
+      chapterNumber < totalChapters
+        ? `${effectiveBasePath}?chapter=${chapterNumber + 1}`
+        : (backHref ?? effectiveBasePath),
+    );
+    setIsAdvancing(false);
   }, [
     isAdvancing,
     chapterId,
+    isCourseCompleted,
     basePath,
     courseId,
+    locale,
     chapterNumber,
     totalChapters,
     effectiveBasePath,
     backHref,
-    router,
+    navigate,
   ]);
 
   const hasLinkedProceduresBlock = React.useMemo(
@@ -232,8 +259,10 @@ export function ChapterLearnView({
         >
           {/* Top Back Header */}
           <div>
-            <Link
+            <PendingNavButton
               href={backHref ?? effectiveBasePath}
+              spinnerPosition="none"
+              disabled={isAdvancing}
               className="inline-flex min-h-tap items-center gap-2 text-sm font-semibold text-[var(--color-ink-2)] hover:text-[var(--color-ink)] transition-colors active:translate-x-[-2px]"
             >
               <LuChevronLeft className="text-lg" aria-hidden="true" />
@@ -244,7 +273,7 @@ export function ChapterLearnView({
                   total: totalChapters,
                 })}
               </span>
-            </Link>
+            </PendingNavButton>
           </div>
 
           {/* Progress Bar (2-Segment if quiz exists, 1-segment if no quiz) */}
@@ -377,21 +406,37 @@ export function ChapterLearnView({
             }}
           >
             {hasQuiz && !isCourseCompleted ? (
-              <Link
+              <PendingNavButton
                 href={`${effectiveBasePath}?chapter=${chapterNumber}&mode=quiz`}
-                className="flex w-full min-h-[52px] items-center justify-center rounded-2xl bg-[var(--color-brand-600)] px-6 py-3 text-center font-[family-name:var(--font-ui)] text-base font-semibold text-white shadow-lg transition-all duration-[var(--dur)] ease-[var(--ease)] hover:bg-[var(--color-brand-700)] active:scale-[0.99] focus-visible:outline-3 focus-visible:outline-[var(--color-brand-600)] focus-visible:outline-offset-2"
+                spinnerPosition="left"
+                className="flex w-full min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-[var(--color-brand-600)] px-6 py-3 text-center font-[family-name:var(--font-ui)] text-base font-semibold text-white shadow-lg transition-all duration-[var(--dur)] ease-[var(--ease)] hover:bg-[var(--color-brand-700)] active:scale-[0.99] focus-visible:outline-3 focus-visible:outline-[var(--color-brand-600)] focus-visible:outline-offset-2"
               >
                 {t("continueToQuiz")}
-              </Link>
+              </PendingNavButton>
             ) : (
               <button
                 type="button"
                 onClick={handleAdvance}
-                disabled={isAdvancing}
-                className="flex w-full min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-[var(--color-brand-600)] px-6 py-3 text-center font-[family-name:var(--font-ui)] text-base font-semibold text-white shadow-lg transition-all duration-[var(--dur)] ease-[var(--ease)] hover:bg-[var(--color-brand-700)] active:scale-[0.99] disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-3 focus-visible:outline-[var(--color-brand-600)] focus-visible:outline-offset-2"
+                disabled={isAdvancingOrPending}
+                aria-busy={isAdvancingOrPending || undefined}
+                className="flex w-full min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-[var(--color-brand-600)] px-6 py-3 text-center font-[family-name:var(--font-ui)] text-base font-semibold text-white shadow-lg transition-all duration-[var(--dur)] ease-[var(--ease)] hover:bg-[var(--color-brand-700)] active:scale-[0.99] disabled:pointer-events-none cursor-pointer focus-visible:outline-3 focus-visible:outline-[var(--color-brand-600)] focus-visible:outline-offset-2"
               >
-                {isAdvancing ? (
-                  <LuLoader className="animate-spin text-xl" />
+                {isAdvancingOrPending ? (
+                  <>
+                    <LuLoader
+                      className="animate-spin text-lg"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {isAdvancing && !isCourseCompleted
+                        ? locale === "es"
+                          ? "Guardando…"
+                          : "Saving…"
+                        : locale === "es"
+                          ? "Abriendo…"
+                          : "Opening…"}
+                    </span>
+                  </>
                 ) : (
                   <>
                     <span>

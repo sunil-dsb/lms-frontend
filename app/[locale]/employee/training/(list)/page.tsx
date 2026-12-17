@@ -62,24 +62,10 @@ async function EmployeeTrainingContent({
   );
 
   return (
-    <>
-      <EmployeeTrainingView
-        pendingItems={pending}
-        completedItems={completed}
-        locale={locale}
-      />
-
-      <TabBar
-        locale={locale}
-        active="training"
-        labels={{
-          home: t("tabHome"),
-          procedures: t("tabProcedures"),
-          training: t("tabTraining"),
-          soon: t("tabSoon"),
-          nav: t("tabsNav"),
-        }}
-      />
-    </>
+    <EmployeeTrainingView
+      pendingItems={pending}
+      completedItems={completed}
+      locale={locale}
+    />
   );
 }

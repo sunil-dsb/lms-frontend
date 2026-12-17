@@ -13,6 +13,7 @@ import {
   LuBookOpen,
   LuRotateCcw,
 } from "react-icons/lu";
+import { PendingNavButton } from "../../components/pending-nav";
 
 interface ChapterQuizPassedScreenProps {
   score: number;
@@ -44,7 +45,7 @@ export function ChapterQuizPassedScreen({
 
   return (
     <div className="relative min-h-screen bg-[var(--color-bg)] flex flex-col justify-between">
-      <main className="mx-auto w-full max-w-doc space-y-6 px-4 pt-12 text-center sm:px-6">
+      <main className="mx-auto w-full max-w-doc space-y-6 px-4 pt-12 pb-[192px] text-center sm:px-6">
         {/* Celebration icon */}
         <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-[var(--color-ok)] text-white shadow-lg animate-in zoom-in-90 duration-300">
           <LuSparkles className="text-4xl" aria-hidden="true" />
@@ -120,15 +121,10 @@ export function ChapterQuizPassedScreen({
           }}
         >
           {nextChapterNumber ? (
-            <button
-              type="button"
-              onClick={() => {
-                router.push(
-                  `${effectiveBasePath}?chapter=${nextChapterNumber}`,
-                );
-                router.refresh();
-              }}
-              className="flex w-full min-h-[50px] items-center justify-center gap-2 rounded-full bg-[var(--color-brand-600)] px-6 py-3 text-center font-[family-name:var(--font-ui)] text-base font-semibold text-white shadow-md transition-all duration-[var(--dur)] ease-[var(--ease)] hover:bg-[var(--color-brand-700)] active:scale-[0.99] cursor-pointer"
+            <PendingNavButton
+              href={`${effectiveBasePath}?chapter=${nextChapterNumber}`}
+              spinnerPosition="left"
+              className="flex w-full min-h-[50px] items-center justify-center gap-2 rounded-full bg-[var(--color-brand-600)] px-6 py-3 text-center font-[family-name:var(--font-ui)] text-base font-semibold text-white shadow-md transition-all duration-[var(--dur)] ease-[var(--ease)] hover:bg-[var(--color-brand-700)] active:scale-[0.99]"
             >
               <span>
                 {isEs
@@ -136,23 +132,20 @@ export function ChapterQuizPassedScreen({
                   : `Continue to Chapter ${nextChapterNumber}`}
               </span>
               <LuArrowRight className="w-5 h-5" />
-            </button>
+            </PendingNavButton>
           ) : null}
 
-          <button
-            type="button"
-            onClick={() => {
-              router.push(backHref ?? effectiveBasePath);
-              router.refresh();
-            }}
-            className={`flex w-full min-h-[46px] items-center justify-center rounded-full px-6 py-3 text-center font-[family-name:var(--font-ui)] text-sm font-semibold transition-all cursor-pointer ${
+          <PendingNavButton
+            href={backHref ?? effectiveBasePath}
+            spinnerPosition="left"
+            className={`flex w-full min-h-[46px] items-center justify-center gap-2 rounded-full px-6 py-3 text-center font-[family-name:var(--font-ui)] text-sm font-semibold transition-all ${
               nextChapterNumber
                 ? "bg-[var(--color-panel)] text-[var(--color-ink)] hover:bg-[var(--color-panel-2)]"
                 : "bg-[var(--color-brand-600)] text-white hover:bg-[var(--color-brand-700)] shadow-md"
             }`}
           >
             {t("backToChapters")}
-          </button>
+          </PendingNavButton>
         </div>
       </div>
     </div>
@@ -184,7 +177,7 @@ export function ChapterQuizFailedScreen({
 
   return (
     <div className="relative min-h-screen bg-[var(--color-bg)] flex flex-col justify-between">
-      <main className="mx-auto w-full max-w-doc space-y-6 px-4 pt-12 text-center sm:px-6">
+      <main className="mx-auto w-full max-w-doc space-y-6 px-4 pt-12 pb-[192px] text-center sm:px-6">
         <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-[var(--color-warn)] text-white shadow-lg animate-in zoom-in-90 duration-300">
           <LuCircleAlert className="text-4xl" aria-hidden="true" />
         </div>
@@ -241,16 +234,13 @@ export function ChapterQuizFailedScreen({
             <span>{isEs ? "Reintentar cuestionario" : "Retry quiz"}</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              router.push(`${effectiveBasePath}?chapter=${chapterNumber}`);
-              router.refresh();
-            }}
-            className="flex w-full min-h-[46px] items-center justify-center rounded-full bg-[var(--color-panel)] px-6 py-3 text-center font-[family-name:var(--font-ui)] text-sm font-semibold text-[var(--color-ink)] hover:bg-[var(--color-panel-2)] transition-all cursor-pointer"
+          <PendingNavButton
+            href={`${effectiveBasePath}?chapter=${chapterNumber}`}
+            spinnerPosition="left"
+            className="flex w-full min-h-[46px] items-center justify-center gap-2 rounded-full bg-[var(--color-panel)] px-6 py-3 text-center font-[family-name:var(--font-ui)] text-sm font-semibold text-[var(--color-ink)] hover:bg-[var(--color-panel-2)] transition-all"
           >
             {isEs ? "Repasar contenido del capítulo" : "Review chapter content"}
-          </button>
+          </PendingNavButton>
         </div>
       </div>
     </div>

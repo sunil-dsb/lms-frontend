@@ -14,7 +14,7 @@ import {
 } from "react-icons/lu";
 import type { CourseChapter } from "@/lib/course-chapters-data";
 import { ChapterStatusIndicator } from "./chapter-status-indicator";
-import { getCachedProcedure } from "@/services/library/api";
+import { usePendingNav } from "../../components/pending-nav";
 
 interface CourseChapterItemProps {
   chapter: CourseChapter;
@@ -39,15 +39,24 @@ export function CourseChapterItem({
   courseId,
   basePath,
 }: CourseChapterItemProps): React.ReactElement {
+  const { isAnyPending, isPendingHref, navigate } = usePendingNav();
   const isEs = locale === "es";
   const isComplete = chapter.status === "complete";
   const isActive = chapter.status === "active";
   const isLocked = chapter.status === "locked";
+  // Shared pending state: this card is "pending" whenever ANY control is
+  // navigating to the same destination URL (so pressing either this card or
+  // the sticky "Start chapter N" CTA lights both up).
+  const chapterHref = `${basePath ?? `/${locale}/employee/training/${courseId}`}?chapter=${chapter.number}`;
+  const isPending = isPendingHref(chapterHref);
   const blocks = chapter.blocks ?? [];
-  const hasVideoDirect =
+  // Badges come from the chapter's own content only. The card no longer
+  // fetches each linked procedure on mount: that fired a procedure + a
+  // categories request per card before anything was clicked.
+  const hasVideo =
     chapter.contentType === "video" ||
     blocks.some((block) => block.kind === "video");
-  const hasChecklistDirect =
+  const hasChecklist =
     chapter.contentType === "checklist" ||
     blocks.some(
       (block) =>
@@ -55,184 +64,18 @@ export function CourseChapterItem({
         Array.isArray((block as any).items) &&
         (block as any).items.length > 0,
     );
-  const hasRecipeDirect = blocks.some(
+  const hasRecipe = blocks.some(
     (block) => block.kind === "ingredients" || block.kind === "recipe",
   );
 
-  // Collect all procedure IDs linked to this chapter (from procedureId, procedureSlug, and linked_procedures blocks)
-  const linkedProcedureIds = React.useMemo(() => {
-    const ids: string[] = [];
-    if (chapter.procedureId && !ids.includes(chapter.procedureId)) {
-      ids.push(chapter.procedureId);
-    }
-    if (chapter.procedureSlug && !ids.includes(chapter.procedureSlug)) {
-      ids.push(chapter.procedureSlug);
-    }
-    for (const b of chapter.blocks ?? []) {
-      if (b.kind === "linked_procedures" && Array.isArray(b.procedureIds)) {
-        for (const pid of b.procedureIds) {
-          if (pid && !ids.includes(pid)) ids.push(pid);
-        }
-      }
-    }
-    return ids;
-  }, [chapter.procedureId, chapter.procedureSlug, chapter.blocks]);
-
-  // Synchronously inspect any already-cached procedures
-  const initialLinkedInspection = React.useMemo(() => {
-    let checklist = false;
-    let video = false;
-    let recipe = false;
-    let title: string | null = null;
-
-    for (const pid of linkedProcedureIds) {
-      const cached = getCachedProcedure(pid);
-      if (cached) {
-        if (
-          !title &&
-          (linkedProcedureIds.length === 1 || chapter.hasProcedure)
-        ) {
-          title = isEs
-            ? cached.titleEs || cached.titleEn
-            : cached.titleEn || cached.titleEs;
-        }
-        const allBlocks = [
-          ...(cached.bodyEn?.blocks ?? []),
-          ...(cached.bodyEs?.blocks ?? []),
-        ];
-        if (
-          allBlocks.some(
-            (b) =>
-              b.kind === "checklist" &&
-              Array.isArray((b as any).items) &&
-              (b as any).items.length > 0,
-          )
-        ) {
-          checklist = true;
-        }
-        if (allBlocks.some((b) => b.kind === "video")) {
-          video = true;
-        }
-        if (
-          allBlocks.some((b) => b.kind === "ingredients" || b.kind === "recipe")
-        ) {
-          recipe = true;
-        }
-      }
-    }
-    return { checklist, video, recipe, title };
-  }, [linkedProcedureIds, chapter.hasProcedure, isEs]);
-
-  const [singleProcTitle, setSingleProcTitle] = React.useState<string | null>(
-    () => initialLinkedInspection.title,
-  );
-  const [linkedHasChecklist, setLinkedHasChecklist] = React.useState(
-    () => initialLinkedInspection.checklist,
-  );
-  const [linkedHasVideo, setLinkedHasVideo] = React.useState(
-    () => initialLinkedInspection.video,
-  );
-  const [linkedHasRecipe, setLinkedHasRecipe] = React.useState(
-    () => initialLinkedInspection.recipe,
-  );
-
-  React.useEffect(() => {
-    if (linkedProcedureIds.length === 0) return;
-
-    let isMounted = true;
-
-    import("@/services/library/api")
-      .then(async ({ getCachedProcedure: getCached, fetchProcedureById }) => {
-        let foundChecklist = initialLinkedInspection.checklist;
-        let foundVideo = initialLinkedInspection.video;
-        let foundRecipe = initialLinkedInspection.recipe;
-        let resolvedTitle = initialLinkedInspection.title;
-
-        for (const procId of linkedProcedureIds) {
-          try {
-            let proc = getCached(procId);
-            const needsFetch =
-              !proc ||
-              ((proc.bodyEn?.blocks?.length ?? 0) === 0 &&
-                (proc.bodyEs?.blocks?.length ?? 0) === 0);
-
-            if (needsFetch) {
-              proc = await fetchProcedureById(
-                procId,
-                true,
-                undefined,
-                courseId,
-              );
-            }
-            if (!proc) continue;
-
-            if (
-              !resolvedTitle &&
-              (linkedProcedureIds.length === 1 || chapter.hasProcedure)
-            ) {
-              resolvedTitle = isEs
-                ? proc.titleEs || proc.titleEn
-                : proc.titleEn || proc.titleEs;
-            }
-
-            const procBlocks = [
-              ...(proc.bodyEn?.blocks ?? []),
-              ...(proc.bodyEs?.blocks ?? []),
-            ];
-            if (
-              procBlocks.some(
-                (b) =>
-                  b.kind === "checklist" &&
-                  Array.isArray((b as any).items) &&
-                  (b as any).items.length > 0,
-              )
-            ) {
-              foundChecklist = true;
-            }
-            if (procBlocks.some((b) => b.kind === "video")) {
-              foundVideo = true;
-            }
-            if (
-              procBlocks.some(
-                (b) => b.kind === "ingredients" || b.kind === "recipe",
-              )
-            ) {
-              foundRecipe = true;
-            }
-          } catch {
-            // Ignore fetch errors
-          }
-        }
-
-        if (isMounted) {
-          if (resolvedTitle) setSingleProcTitle(resolvedTitle);
-          setLinkedHasChecklist(foundChecklist);
-          setLinkedHasVideo(foundVideo);
-          setLinkedHasRecipe(foundRecipe);
-        }
-      })
-      .catch(() => {});
-
-    return () => {
-      isMounted = false;
-    };
-  }, [linkedProcedureIds, chapter.hasProcedure, isEs, initialLinkedInspection]);
-
-  const hasVideo = hasVideoDirect || linkedHasVideo;
-  const hasChecklist = hasChecklistDirect || linkedHasChecklist;
-  const hasRecipe = hasRecipeDirect || linkedHasRecipe;
-
-  const linkedProcedureLabel = React.useMemo(() => {
-    if (chapter.linkedProceduresCount && chapter.linkedProceduresCount > 1) {
-      return `${chapter.linkedProceduresCount} ${
-        isEs ? "procedimientos vinculados" : "linked procedures"
-      }`;
-    }
-    if (singleProcTitle) {
-      return singleProcTitle;
-    }
-    return isEs ? "Procedimiento vinculado" : "Linked procedure";
-  }, [chapter.linkedProceduresCount, singleProcTitle, isEs]);
+  const linkedProcedureLabel =
+    chapter.linkedProceduresCount && chapter.linkedProceduresCount > 1
+      ? `${chapter.linkedProceduresCount} ${
+          isEs ? "procedimientos vinculados" : "linked procedures"
+        }`
+      : isEs
+        ? "Procedimiento vinculado"
+        : "Linked procedure";
 
   const content = (
     <div className="flex items-center justify-between gap-4">
@@ -335,9 +178,11 @@ export function CourseChapterItem({
             in icon accent, so the row reads as a set rather than a grab bag. */}
         <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--color-ink-2)]">
           {chapter.hasProcedure && (
-            <span className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-3 py-[5px] font-medium text-[var(--color-brand-600)] shadow-2xs dark:border-[var(--color-brand-800)] dark:bg-[var(--color-brand-950)]">
+            <span className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-lg border border-[var(--color-brand-200)] bg-[var(--color-brand-50)] px-3 py-[5px] font-medium text-[var(--color-brand-600)] shadow-2xs dark:border-[var(--color-brand-800)] dark:bg-[var(--color-brand-950)]">
               <LuBookOpen className="h-4 w-4 shrink-0" />
-              <span>{linkedProcedureLabel}</span>
+              <span className="truncate" title={linkedProcedureLabel}>
+                {linkedProcedureLabel}
+              </span>
             </span>
           )}
           {hasVideo && (
@@ -360,9 +205,9 @@ export function CourseChapterItem({
           )}
           {typeof chapter.quizQuestionsCount === "number" &&
           chapter.quizQuestionsCount > 0 ? (
-            <span className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-[var(--color-line-2)] bg-[var(--color-wash)] px-3 py-[5px] font-medium text-[var(--color-ink-2)] shadow-2xs">
+            <span className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-lg border border-[var(--color-line-2)] bg-[var(--color-wash)] px-3 py-[5px] font-medium text-[var(--color-ink-2)] shadow-2xs">
               <LuSparkles className="h-4 w-4 shrink-0 text-[var(--color-warn)]" />
-              <span>
+              <span className="truncate">
                 {chapter.quizQuestionsCount}{" "}
                 {chapter.quizQuestionsCount === 1
                   ? isEs
@@ -381,7 +226,9 @@ export function CourseChapterItem({
         </div>
       </div>
 
-      {/* Trailing chevron or status glyph */}
+      {/* Trailing chevron or status glyph. No spinner here: when pressed,
+          the sticky "Start chapter N" CTA carries the loading label — one
+          loading indicator per screen, not two. */}
       <div className="shrink-0 flex items-center justify-center">
         {isComplete ? (
           <LuChevronRight
@@ -418,23 +265,40 @@ export function CourseChapterItem({
     );
   }
 
-  // Active or Complete: clickable link to open chapter content
+  // Active or Complete: clickable button with pending spinner.
+  // Disabled whenever ANY nav is pending (not just this card's) so the user
+  // can't fire a second navigation on top of one in flight.
   return (
     <li
       id={`course-chapter-${chapter.id}`}
       className="list-none"
       data-updated-course-chapter={chapter.isUpdated ? "true" : undefined}
     >
-      <Link
-        href={`${basePath ?? `/${locale}/employee/training/${courseId}`}?chapter=${chapter.number}`}
-        className={`group block rounded-2xl p-4 sm:p-5 transition-all duration-[var(--dur)] ease-[var(--ease)] focus-visible:outline-3 focus-visible:outline-[var(--color-brand-600)] focus-visible:outline-offset-2 ${
+      <button
+        type="button"
+        disabled={isAnyPending}
+        aria-busy={isPending || undefined}
+        onClick={() => navigate(chapterHref)}
+        /* motion-safe:[transition-delay:150ms] waits 150ms before applying
+           opacity — fast navigations never flash a dim. motion-reduce users
+           get the change instantly without animation. While any navigation
+           is pending every card stops reacting (pointer-events-none: no
+           hover, no press) but only the pressed card dims. */
+        style={{ transitionProperty: "opacity, box-shadow, border-color" }}
+        className={`group block w-full text-left rounded-2xl p-4 sm:p-5 duration-150 ease-[var(--ease)] focus-visible:outline-3 focus-visible:outline-[var(--color-brand-600)] focus-visible:outline-offset-2 motion-reduce:transition-none ${
+          isPending
+            ? "pointer-events-none opacity-70 motion-safe:[transition-delay:150ms]"
+            : isAnyPending
+              ? "pointer-events-none"
+              : "cursor-pointer"
+        } ${
           isActive
             ? "border-2 border-[var(--color-brand-600)] bg-[var(--color-surface)] shadow-xs hover:shadow-sm "
             : "border border-[var(--color-line-2)] bg-[var(--color-surface)] hover:border-[var(--color-line)] hover:shadow-xs"
         }`}
       >
         {content}
-      </Link>
+      </button>
     </li>
   );
 }

@@ -1,12 +1,14 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { PendingNavButton } from "../../components/pending-nav";
 
 interface StickyContinueButtonProps {
   label: string;
   href: string;
+  /** Label to show while the navigation is in flight (e.g. "Starting…"). */
+  pendingLabel?: string;
   /**
    * On desktop (>= lg), the admin shell has a persistent sidebar on the left.
    * On mobile (< lg), the sidebar is a drawer and the button spans the full width.
@@ -22,6 +24,7 @@ interface StickyContinueButtonProps {
 export function StickyContinueButton({
   label,
   href,
+  pendingLabel,
   sidebarOffsetPx = 0,
 }: StickyContinueButtonProps): React.ReactElement {
   return (
@@ -39,12 +42,14 @@ export function StickyContinueButton({
             "linear-gradient(to top, var(--color-bg) 60%, color-mix(in srgb, var(--color-bg) 95%, transparent) 80%, transparent 100%)",
         }}
       >
-        <Link
+        <PendingNavButton
           href={href}
-          className="flex w-full min-h-[52px] items-center justify-center rounded-2xl bg-[var(--color-brand-600)] px-6 py-3 text-center font-[family-name:var(--font-ui)] text-base font-semibold text-white shadow-lg transition-all duration-[var(--dur)] ease-[var(--ease)] hover:bg-[var(--color-brand-700)] active:scale-[0.99] focus-visible:outline-3 focus-visible:outline-[var(--color-brand-600)] focus-visible:outline-offset-2 cursor-pointer"
+          spinnerPosition="left"
+          pendingLabel={pendingLabel}
+          className="flex w-full min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-[var(--color-brand-600)] px-6 py-3 text-center font-[family-name:var(--font-ui)] text-base font-semibold text-white shadow-lg transition-all duration-[var(--dur)] ease-[var(--ease)] hover:bg-[var(--color-brand-700)] active:scale-[0.99] focus-visible:outline-3 focus-visible:outline-[var(--color-brand-600)] focus-visible:outline-offset-2"
         >
           {label}
-        </Link>
+        </PendingNavButton>
       </div>
     </div>
   );

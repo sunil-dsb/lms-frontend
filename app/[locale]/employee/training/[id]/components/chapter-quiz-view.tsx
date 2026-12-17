@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -20,12 +20,15 @@ import { MY_TRAINING_QUERY_KEY } from "@/services/courses/hooks";
 import { ApiException, checkQuizBatchAnswersApi } from "@/lib/api";
 import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
+import { Modal } from "@/components/ui/modal";
+import { Button } from "@/components/ui/button";
 import {
   ChapterQuizPassedScreen,
   ChapterQuizFailedScreen,
 } from "./chapter-quiz-results";
 import { ChapterQuizFooterNav } from "./chapter-quiz-footer-nav";
 import { ContentProtection } from "@/components/security/content-protection";
+import { PendingNavButton, usePendingNav } from "../../components/pending-nav";
 import {
   SequenceSortableList,
   shuffleSequence,
@@ -77,11 +80,13 @@ export function ChapterQuizView({
   employee,
 }: ChapterQuizViewProps): React.ReactElement {
   const router = useRouter();
+  const { navigate: navigateWithLock } = usePendingNav();
   const queryClient = useQueryClient();
   const t = useTranslations("employee.training");
   const isEs = locale === "es";
   const effectiveBasePath =
     basePath ?? `/${locale}/employee/training/${courseId}`;
+  const leaveHref = backHref ?? `${effectiveBasePath}?chapter=${chapterNumber}`;
 
   const isAdministrator =
     isAdmin ||
@@ -113,6 +118,44 @@ export function ChapterQuizView({
   const [hasPassed, setHasPassed] = React.useState(false);
   const [submissionError, setSubmissionError] = React.useState(false);
 
+  // Local draft: persisted per browser session so "Your answers are saved" in
+  // the leave dialog is truthful. This is UI state only; scoring still runs
+  // through the existing batch-check API on submit.
+  const draftKey = React.useMemo(() => {
+    if (isCompleted) return null;
+    const owner = employee?.id ?? "me";
+    return `lms:quiz-draft:${owner}:${courseId}:${chapterId ?? quizId ?? chapterNumber}`;
+  }, [chapterId, chapterNumber, courseId, employee?.id, isCompleted, quizId]);
+  const [draftHydrated, setDraftHydrated] = React.useState(false);
+  const [draftCanSave, setDraftCanSave] = React.useState(true);
+  const [showSaved, setShowSaved] = React.useState(false);
+  const [leaveConfirmOpen, setLeaveConfirmOpen] = React.useState(false);
+  const savedTimerRef = React.useRef<number | null>(null);
+  const hydratedDraftKeyRef = React.useRef<string | null>(null);
+  const leaveAllowedRef = React.useRef(false);
+  const liveStateRef = React.useRef({ currentIndex: 0, isSubmitting: false });
+
+  liveStateRef.current = { currentIndex, isSubmitting };
+
+  const flashSaved = React.useCallback(() => {
+    setShowSaved(true);
+    if (savedTimerRef.current !== null) {
+      window.clearTimeout(savedTimerRef.current);
+    }
+    savedTimerRef.current = window.setTimeout(() => {
+      setShowSaved(false);
+      savedTimerRef.current = null;
+    }, 1600);
+  }, []);
+
+  React.useEffect(() => {
+    return () => {
+      if (savedTimerRef.current !== null) {
+        window.clearTimeout(savedTimerRef.current);
+      }
+    };
+  }, []);
+
   // Initialize sequence questions with shuffled items on mount
   React.useEffect(() => {
     const initial: Record<number, string[]> = {};
@@ -127,6 +170,91 @@ export function ChapterQuizView({
     });
     setSequenceAnswers(initial);
   }, [questions]);
+
+  // Restore a saved attempt once per draft key (after hydration).
+  React.useEffect(() => {
+    if (hydratedDraftKeyRef.current === draftKey) return;
+    hydratedDraftKeyRef.current = draftKey;
+
+    if (!draftKey) {
+      setDraftHydrated(true);
+      return;
+    }
+
+    try {
+      const raw = window.sessionStorage.getItem(draftKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          answers?: Record<string, string>;
+          sequenceAnswers?: Record<string, string[]>;
+          currentIndex?: number;
+        };
+
+        const restoredAnswers: Record<number, string> = {};
+        if (parsed.answers && typeof parsed.answers === "object") {
+          for (const [key, value] of Object.entries(parsed.answers)) {
+            const idx = Number(key);
+            const validChoice =
+              Number.isInteger(idx) &&
+              idx >= 0 &&
+              idx < questions.length &&
+              typeof value === "string" &&
+              questions[idx]?.choices?.some((choice) => choice.id === value);
+            if (validChoice) restoredAnswers[idx] = value;
+          }
+        }
+
+        const restoredSequence: Record<number, string[]> = {};
+        questions.forEach((q, idx) => {
+          if (q.type !== "sequence") return;
+          const itemIds = (q.sequenceItems ?? []).map((item) => item.id);
+          const saved = parsed.sequenceAnswers?.[String(idx)];
+          const validSaved =
+            Array.isArray(saved) &&
+            saved.length === itemIds.length &&
+            itemIds.every((id) => saved.includes(id));
+          if (validSaved) {
+            restoredSequence[idx] = saved.map(String);
+          } else if (q.sequenceItems && q.sequenceItems.length > 0) {
+            restoredSequence[idx] = shuffleSequence(q.sequenceItems);
+          }
+        });
+
+        setAnswers(restoredAnswers);
+        if (Object.keys(restoredSequence).length > 0) {
+          setSequenceAnswers(restoredSequence);
+        }
+        if (
+          typeof parsed.currentIndex === "number" &&
+          Number.isInteger(parsed.currentIndex)
+        ) {
+          setCurrentIndex(
+            Math.min(
+              Math.max(parsed.currentIndex, 0),
+              Math.max(questions.length - 1, 0),
+            ),
+          );
+        }
+      }
+    } catch {
+      setDraftCanSave(false);
+    }
+    setDraftHydrated(true);
+  }, [draftKey, questions]);
+
+  // Persist the local draft after every selection / reorder / question move.
+  React.useEffect(() => {
+    if (!draftHydrated || !draftKey) return;
+    try {
+      window.sessionStorage.setItem(
+        draftKey,
+        JSON.stringify({ answers, sequenceAnswers, currentIndex }),
+      );
+      setDraftCanSave(true);
+    } catch {
+      setDraftCanSave(false);
+    }
+  }, [answers, currentIndex, draftHydrated, draftKey, sequenceAnswers]);
 
   const currentQuestion = questions[currentIndex] || questions[0];
 
@@ -146,30 +274,113 @@ export function ChapterQuizView({
   const selectedChoiceId = answers[currentIndex] ?? null;
 
   const handleSelectOption = (choiceId: string): void => {
+    if (isSubmitting || isCompleted) return;
     setAnswers((prev) => ({
       ...prev,
       [currentIndex]: choiceId,
     }));
+    flashSaved();
   };
 
   const handleSequenceChange = (newOrder: string[]): void => {
+    if (isSubmitting || isCompleted) return;
     setSequenceAnswers((prev) => ({
       ...prev,
       [currentIndex]: newOrder,
     }));
+    flashSaved();
+  };
+
+  const isQuestionAnswered = (index: number): boolean => {
+    const question = questions[index];
+    if (!question) return false;
+    return question.type === "sequence"
+      ? Boolean(sequenceAnswers[index]?.length)
+      : Boolean(answers[index]);
   };
 
   const handleNext = (): void => {
-    if (currentIndex + 1 < totalQuestions) {
-      setCurrentIndex((i) => i + 1);
-    }
+    if (isSubmitting) return;
+    if (currentIndex + 1 >= totalQuestions) return;
+    if (!isCompleted && !isQuestionAnswered(currentIndex)) return;
+    setCurrentIndex((i) => i + 1);
   };
 
   const handlePrev = (): void => {
+    if (isSubmitting) return;
     if (currentIndex > 0) {
       setCurrentIndex((i) => i - 1);
     }
   };
+
+  const handleBackClick = (): void => {
+    if (isSubmitting) return;
+    if (currentIndex > 0) {
+      setCurrentIndex((i) => Math.max(0, i - 1));
+      return;
+    }
+    // Reviewing an already-passed quiz: nothing to lose, so leave directly.
+    if (isCompleted) {
+      navigateWithLock(leaveHref);
+      return;
+    }
+    setLeaveConfirmOpen(true);
+  };
+
+  const handleStayInQuiz = (): void => {
+    setLeaveConfirmOpen(false);
+  };
+
+  const handleLeaveQuiz = (): void => {
+    leaveAllowedRef.current = true;
+    setLeaveConfirmOpen(false);
+    // Locked navigation: the chapter skeleton shows at once instead of the
+    // quiz sitting frozen while the server renders the chapter.
+    navigateWithLock(leaveHref);
+  };
+
+  // Browser / phone back behaves like the quiz back button: step back one
+  // question while possible, and ask for confirmation at question 1.
+  React.useEffect(() => {
+    if (typeof window === "undefined" || isCompleted || isSubmitted) return;
+
+    const pushGuard = (): void => {
+      try {
+        const currentState = window.history.state;
+        window.history.pushState(
+          {
+            ...(currentState && typeof currentState === "object"
+              ? currentState
+              : {}),
+            __lmsQuizGuard: true,
+          },
+          "",
+          window.location.href,
+        );
+      } catch {
+        // History may be unavailable in embedded/private contexts.
+      }
+    };
+
+    pushGuard();
+
+    const onPopState = (): void => {
+      if (leaveAllowedRef.current) return;
+      if (liveStateRef.current.isSubmitting) {
+        pushGuard();
+        return;
+      }
+      if (liveStateRef.current.currentIndex > 0) {
+        setCurrentIndex((i) => Math.max(0, i - 1));
+      } else {
+        setLeaveConfirmOpen(true);
+      }
+      pushGuard();
+    };
+
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [isCompleted, isSubmitted]);
 
   const handleSubmit = async (): Promise<void> => {
     if (isSubmitting) return;
@@ -202,21 +413,13 @@ export function ChapterQuizView({
           );
           calculatedScore = batchRes.score;
         } catch {
-          // fallback to client evaluation if endpoint is unreachable
-          calculatedScore = questions.filter((q, idx) => {
-            if (q.type === "sequence") {
-              const userOrder = sequenceAnswers[idx] || [];
-              const correctOrder = (q.sequenceItems || []).map(
-                (item) => item.id,
-              );
-              return (
-                userOrder.length === correctOrder.length &&
-                userOrder.length > 0 &&
-                userOrder.every((id, i) => id === correctOrder[i])
-              );
-            }
-            return Boolean(answers[idx] && answers[idx] === q.correctChoiceId);
-          }).length;
+          setSubmissionError(true);
+          toast.error(
+            isEs
+              ? "No se pudieron verificar las respuestas. Inténtalo de nuevo."
+              : "Could not check your answers. Please retry.",
+          );
+          return;
         }
       } else {
         calculatedScore = questions.filter((q, idx) => {
@@ -271,12 +474,28 @@ export function ChapterQuizView({
       setScore(calculatedScore);
       setHasPassed(passed);
       setIsSubmitted(true);
+      setShowSaved(false);
+      if (draftKey) {
+        try {
+          window.sessionStorage.removeItem(draftKey);
+        } catch {
+          // Session storage is optional; scoring already succeeded.
+        }
+      }
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleRetryQuiz = (): void => {
+    leaveAllowedRef.current = false;
+    if (draftKey) {
+      try {
+        window.sessionStorage.removeItem(draftKey);
+      } catch {
+        // Ignore storage cleanup failures on retry.
+      }
+    }
     setAnswers({});
     const reshuffled: Record<number, string[]> = {};
     questions.forEach((q, idx) => {
@@ -294,6 +513,8 @@ export function ChapterQuizView({
     setScore(0);
     setHasPassed(false);
     setSubmissionError(false);
+    setLeaveConfirmOpen(false);
+    setShowSaved(false);
   };
 
   // ---------------------------------------------------------------------------
@@ -363,9 +584,11 @@ export function ChapterQuizView({
 
           {/* Top Back Header */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Link
-              href={`${effectiveBasePath}?chapter=${chapterNumber}`}
-              className="inline-flex min-h-tap items-center gap-2 text-sm font-semibold text-[var(--color-ink-2)] hover:text-[var(--color-ink)] transition-colors active:translate-x-[-2px]"
+            <button
+              type="button"
+              onClick={handleBackClick}
+              disabled={isSubmitting}
+              className="inline-flex min-h-tap items-center gap-2 text-sm font-semibold text-[var(--color-ink-2)] hover:text-[var(--color-ink)] transition-colors active:translate-x-[-2px] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <LuChevronLeft className="text-lg" aria-hidden="true" />
               <span>
@@ -373,31 +596,48 @@ export function ChapterQuizView({
                   ? `Capítulo ${chapterNumber} · Pregunta ${currentIndex + 1} de ${totalQuestions}`
                   : `Chapter ${chapterNumber} · Question ${currentIndex + 1} of ${totalQuestions}`}
               </span>
-            </Link>
+            </button>
 
-            {/* Status pill: Admin preview vs Passed vs Passing requirement */}
-            {isAdmin ? (
-              <span className="inline-flex items-center gap-2 text-xs font-semibold rounded-[var(--radius-sm)] bg-[var(--color-wash)] border border-[var(--color-line-2)] text-[var(--color-ink-2)] px-3 py-1 shadow-2xs">
-                <LuEye className="w-4 h-4 text-[var(--color-ink-2)]" />
-                <span>
-                  {isEs ? "Vista previa de preguntas" : "Questions preview"}
+            {/* Right-hand cluster: inline "Saved" indicator + status pill. */}
+            <div className="flex items-center gap-2">
+              {showSaved && (
+                <span
+                  role="status"
+                  aria-live="polite"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[var(--color-ok)] animate-in fade-in-80 duration-200"
+                >
+                  <LuCheck
+                    className="w-3.5 h-3.5 stroke-[3]"
+                    aria-hidden="true"
+                  />
+                  <span>{isEs ? "Guardado" : "Saved"}</span>
                 </span>
-              </span>
-            ) : isCompleted ? (
-              <span className="inline-flex items-center gap-2 text-xs font-bold rounded-[var(--radius-sm)] bg-[var(--color-ok-tint)] text-[var(--color-ok)] border border-[var(--color-ok-tint-2)] px-3 py-1 shadow-2xs">
-                <LuCheck className="w-4 h-4 stroke-[3]" />
-                <span>{isEs ? "Aprobado" : "Passed"}</span>
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-2 text-xs font-semibold rounded-[var(--radius-sm)] bg-[var(--color-surface)] border border-[var(--color-line-2)] text-[var(--color-ink-2)] px-3 py-1 shadow-2xs">
-                <LuTarget className="w-4 h-4 text-[var(--color-brand-600)] shrink-0" />
-                <span className="leading-none">
-                  {isEs
-                    ? `${passingRequirement} de ${totalQuestions} para aprobar`
-                    : `${passingRequirement} of ${totalQuestions} to pass`}
+              )}
+
+              {/* Status pill: Admin preview vs Passed vs Passing requirement */}
+              {isAdmin ? (
+                <span className="inline-flex items-center gap-2 text-xs font-semibold rounded-[var(--radius-sm)] bg-[var(--color-wash)] border border-[var(--color-line-2)] text-[var(--color-ink-2)] px-3 py-1 shadow-2xs">
+                  <LuEye className="w-4 h-4 text-[var(--color-ink-2)]" />
+                  <span>
+                    {isEs ? "Vista previa de preguntas" : "Questions preview"}
+                  </span>
                 </span>
-              </span>
-            )}
+              ) : isCompleted ? (
+                <span className="inline-flex items-center gap-2 text-xs font-bold rounded-[var(--radius-sm)] bg-[var(--color-ok-tint)] text-[var(--color-ok)] border border-[var(--color-ok-tint-2)] px-3 py-1 shadow-2xs">
+                  <LuCheck className="w-4 h-4 stroke-[3]" />
+                  <span>{isEs ? "Aprobado" : "Passed"}</span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-2 text-xs font-semibold rounded-[var(--radius-sm)] bg-[var(--color-surface)] border border-[var(--color-line-2)] text-[var(--color-ink-2)] px-3 py-1 shadow-2xs">
+                  <LuTarget className="w-4 h-4 text-[var(--color-brand-600)] shrink-0" />
+                  <span className="leading-none">
+                    {isEs
+                      ? `${passingRequirement} de ${totalQuestions} para aprobar`
+                      : `${passingRequirement} of ${totalQuestions} to pass`}
+                  </span>
+                </span>
+              )}
+            </div>
           </div>
 
           {/* Already Passed Banner */}
@@ -642,6 +882,52 @@ export function ChapterQuizView({
           onNext={handleNext}
           onSubmit={handleSubmit}
         />
+
+        {/* "Saved" indicator is rendered inline in the top header above,
+            next to the pass-requirement pill (less visually noisy than a
+            floating center pill competing with the sticky CTA). */}
+
+        {/* Leave quiz confirmation: staying is the main (orange) action and
+            gets focus first; leaving is the plain one below it. Full-width,
+            48px pills so both are easy to hit on a phone. */}
+        <Modal
+          open={leaveConfirmOpen}
+          onClose={handleStayInQuiz}
+          title={isEs ? "¿Salir del cuestionario?" : "Leave this quiz?"}
+          size="lg"
+          placement="bottom"
+        >
+          <div className="space-y-5 p-6">
+            <div className="space-y-2">
+              <h2 className="text-lg font-semibold text-[var(--color-ink)]">
+                {isEs ? "¿Salir del cuestionario?" : "Leave this quiz?"}
+              </h2>
+              <p className="text-base text-[var(--color-ink-2)]">
+                {isEs
+                  ? "Tus respuestas se han guardado. Puedes continuar donde lo dejaste."
+                  : "Your answers are saved. You can resume where you left off."}
+              </p>
+            </div>
+            <div className="flex flex-col gap-3">
+              <Button
+                variant="primary"
+                size="lg"
+                className="w-full"
+                onClick={handleStayInQuiz}
+              >
+                {isEs ? "Quedarme en el cuestionario" : "Stay in quiz"}
+              </Button>
+              <Button
+                variant="neutral"
+                size="lg"
+                className="w-full"
+                onClick={handleLeaveQuiz}
+              >
+                {isEs ? "Salir" : "Leave"}
+              </Button>
+            </div>
+          </div>
+        </Modal>
       </div>
     </ContentProtection>
   );
