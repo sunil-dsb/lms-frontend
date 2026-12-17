@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { BackLink } from "@/components/admin/back-link";
 import {
   LuArrowLeft,
   LuBookOpen,
@@ -360,14 +361,9 @@ export function ChapterContentEditor({
     <div className="mx-auto max-w-4xl space-y-6 pb-48 sm:pb-32 animate-in fade-in duration-200">
       {/* Top Header */}
       <div>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-[var(--color-ink-2)] hover:text-[var(--color-ink)] transition-colors cursor-pointer"
-        >
-          <LuArrowLeft className="w-4 h-4" />
-          <span>{isEs ? "Volver al curso" : "Back to course"}</span>
-        </button>
+        <BackLink onClick={onCancel}>
+          {isEs ? "Volver al curso" : "Back to course"}
+        </BackLink>
 
         <div className="mt-2 flex items-center justify-between gap-4">
           <div>

@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { LuTriangleAlert, LuArrowLeft } from "react-icons/lu";
+import { LuTriangleAlert } from "react-icons/lu";
+import { BackLink } from "@/components/admin/back-link";
 import { Button } from "@/components/ui/button";
 import {
   BilingualInput,
@@ -44,16 +45,9 @@ export function CourseDetailsStep({
     <div className="mx-auto max-w-2xl space-y-6 pb-16 animate-in fade-in duration-200">
       {/* Breadcrumbs */}
       <nav aria-label="Breadcrumb">
-        <Link
-          href={`/${locale}/admin/training`}
-          className="inline-flex items-center gap-2 text-sm font-medium text-[var(--color-ink-2)] hover:text-[var(--color-ink)] transition-colors group"
-        >
-          <LuArrowLeft
-            className="size-4 shrink-0 transition-transform group-hover:-translate-x-0.5"
-            aria-hidden="true"
-          />
-          <span>{isEs ? "Capacitación / Cursos" : "Training / Courses"}</span>
-        </Link>
+        <BackLink href={`/${locale}/admin/training`}>
+          {isEs ? "Capacitación / Cursos" : "Training / Courses"}
+        </BackLink>
       </nav>
 
       <div>

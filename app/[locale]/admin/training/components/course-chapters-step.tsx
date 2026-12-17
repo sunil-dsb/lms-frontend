@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { BackLink } from "@/components/admin/back-link";
 import {
-  LuArrowLeft,
   LuCheck,
   LuFileText,
   LuPencil,
@@ -212,18 +212,11 @@ export function CourseChaptersStep({
         {/* Breadcrumbs */}
         <nav
           aria-label="Breadcrumb"
-          className="flex items-center gap-2 text-xs sm:text-sm font-medium text-[var(--color-ink-2)]"
+          className="flex items-center gap-2 text-sm font-medium text-[var(--color-ink-2)]"
         >
-          <Link
-            href={`/${locale}/admin/training`}
-            className="inline-flex items-center gap-1.5 hover:text-[var(--color-ink)] transition-colors group"
-          >
-            <LuArrowLeft
-              className="size-3.5 shrink-0 transition-transform group-hover:-translate-x-0.5"
-              aria-hidden="true"
-            />
-            <span>{isEs ? "Capacitación" : "Training"}</span>
-          </Link>
+          <BackLink href={`/${locale}/admin/training`}>
+            {isEs ? "Capacitación" : "Training"}
+          </BackLink>
           {(courseId || propCourseId || initialCourseId) && (
             <>
               <span className="text-[var(--color-ink-3)] font-normal">/</span>
