@@ -1015,7 +1015,7 @@ export function RecentSection({
                     <img
                       src={c.cover.src}
                       alt=""
-                      className="size-full object-cover object-top"
+                      className="size-full object-cover object-center"
                     />
                   ) : (
                     <Icon
