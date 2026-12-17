@@ -155,10 +155,12 @@ const CLEARANCE_RANK: Record<ClearanceLevel, number> = {
  * the list and in the single lookup, so no screen has to remember to.
  *
  * Admins and managers read everything. Anyone else reads what is published,
- * not archived, meant for them (everyone, or one of the stations, roles or
- * people named), and within their clearance: a confidential recipe needs
- * confidential clearance, a master recipe needs master.
- */
+ * not archived, meant for them (everyone, a promo dish, or one of the
+ * procedure's stations), and within their clearance: a confidential recipe
+ * needs confidential clearance, a master recipe needs master.
+ *
+ * Linked-course completion is enforced by the backend list/direct endpoints;
+ * the viewer object here does not carry completion state. */
 export function canRead(p: Procedure, viewer: Employee): boolean {
   if (
     viewer.role === "admin" ||
@@ -169,13 +171,14 @@ export function canRead(p: Procedure, viewer: Employee): boolean {
     return true;
   if (p.status !== "published" || p.isArchived || isPromoExpired(p))
     return false;
-  const a = p.audience;
-  if (a && a.mode === "some") {
-    const meant =
-      a.employeeIds.includes(viewer.id) ||
-      a.stationIds.some((id) => viewer.stationIds.includes(id)) ||
-      a.roleIds.some((id) => viewer.roleIds.includes(id));
-    if (!meant) return false;
+  if (!p.isPromo) {
+    const stationIds = p.stationIds ?? [];
+    if (
+      stationIds.length > 0 &&
+      !stationIds.some((id) => viewer.stationIds.includes(id))
+    ) {
+      return false;
+    }
   }
   const needs: ClearanceLevel =
     p.protection === "master"
@@ -266,20 +269,21 @@ export async function getProcedureById(
   return { procedure: apiProc };
 }
 
-/** Publishing rule (multi-station): a procedure may go live only when it
- *  knows where it works — at least one station in `stationIds`. General
- *  procedures carry EVERY station id (the wizard allocates them at save),
- *  so they pass naturally; an unplaced row (empty / null) stays a draft
- *  until someone places it. Legacy single-station shapes (stationScope /
- *  stationId) still resolve for rows created before the array landed. */
+/** Publishing rule (per-procedure scope): general procedures (no stations)
+ *  go live without a station; station-specific procedures need at least one
+ *  station. A station-specific draft with no stations is represented by
+ *  `showInListing: false` and stays blocked until a station is picked. */
 export function canPublishProcedure(p: Procedure): boolean {
   const ids = (p as { stationIds?: string[] | null }).stationIds;
-  if (Array.isArray(ids)) return ids.length > 0;
-  if (!p.category && !p.subcategoryId) return true;
+  if (Array.isArray(ids)) {
+    if (ids.length > 0) return true;
+    return p.showInListing !== false;
+  }
   const scope = p.stationScope;
   if (scope && scope.mode === "specific") return scope.stationIds.length > 0;
+  if (scope && scope.mode === "all") return p.showInListing !== false;
   const stationId = (p as { stationId?: string | null }).stationId;
-  return Boolean(stationId);
+  return Boolean(stationId) || p.showInListing !== false;
 }
 
 /** Move a procedure through its states: draft -> published -> archived, and
