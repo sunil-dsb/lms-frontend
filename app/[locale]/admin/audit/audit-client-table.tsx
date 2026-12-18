@@ -101,6 +101,28 @@ function blockToText(block: DocBlock | undefined, isEs: boolean): string {
   return `[${block.kind ?? "block"}]`;
 }
 
+/**
+ * Date filters work in the admin's own days. The inputs hold local
+ * YYYY-MM-DD strings; the API gets the exact start / end instant of that
+ * local day. (toISOString().slice(0, 10) gave the UTC date, which is the day
+ * before for anyone east of UTC, and the server read bare dates as UTC days.)
+ */
+function localDayString(daysAgo: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+
+function localDayStartIso(day: string): string {
+  return new Date(`${day}T00:00:00`).toISOString();
+}
+
+function localDayEndIso(day: string): string {
+  return new Date(`${day}T23:59:59.999`).toISOString();
+}
+
 function trimCommonPrefix(a: string, b: string): { from: string; to: string } {
   let i = 0;
   const minLen = Math.min(a.length, b.length);
@@ -422,8 +444,8 @@ export function AuditClientTable({
       itemType,
       action,
       search: debouncedSearch,
-      from: from || undefined,
-      to: to || undefined,
+      from: from ? localDayStartIso(from) : undefined,
+      to: to ? localDayEndIso(to) : undefined,
       page,
     }),
     [itemType, action, debouncedSearch, from, to, page],
@@ -608,22 +630,21 @@ export function AuditClientTable({
       setFrom("");
       setTo("");
     } else if (preset === "today") {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      setFrom(today.toISOString().slice(0, 10));
+      setFrom(localDayString(0));
       setTo("");
     } else if (preset === "7d") {
-      const d = new Date(Date.now() - 7 * 86400000);
-      setFrom(d.toISOString().slice(0, 10));
+      setFrom(localDayString(6));
       setTo("");
     } else if (preset === "30d") {
-      const d = new Date(Date.now() - 30 * 86400000);
-      setFrom(d.toISOString().slice(0, 10));
+      setFrom(localDayString(29));
       setTo("");
     } else if (preset === "90d") {
-      const d = new Date(Date.now() - 90 * 86400000);
-      setFrom(d.toISOString().slice(0, 10));
+      setFrom(localDayString(89));
       setTo("");
+    } else if (preset === "custom") {
+      // Start the custom range from what the last preset showed, ending today,
+      // so switching to it does not silently widen the results.
+      setTo(localDayString(0));
     }
   };
 
@@ -813,7 +834,7 @@ export function AuditClientTable({
 
           {datePreset === "custom" && (
             <div className="flex items-center gap-2">
-              <label className="flex items-center gap-1.5 text-xs text-[var(--color-ink-2)]">
+              <label className="flex items-center gap-1 text-xs text-[var(--color-ink-2)]">
                 <span className="font-medium shrink-0">
                   {labels.fromLabel}:
                 </span>
@@ -821,18 +842,27 @@ export function AuditClientTable({
                   id="audit-from"
                   type="date"
                   value={from}
-                  onChange={(e) => setFrom(e.target.value)}
-                  className="h-tap-admin rounded-[var(--radius-md)] border border-[var(--color-line-3)] bg-[var(--color-field)] px-2.5 text-xs text-[var(--color-ink)] focus:border-[var(--color-brand)] focus:outline-none"
+                  max={to || localDayString(0)}
+                  onChange={(e) => {
+                    setFrom(e.target.value);
+                    setPage(1);
+                  }}
+                  className="h-tap-admin rounded-[var(--radius-md)] border border-[var(--color-line-3)] bg-[var(--color-field)] px-2 text-xs text-[var(--color-ink)] focus:border-[var(--color-brand)] focus:outline-none"
                 />
               </label>
-              <label className="flex items-center gap-1.5 text-xs text-[var(--color-ink-2)]">
+              <label className="flex items-center gap-1 text-xs text-[var(--color-ink-2)]">
                 <span className="font-medium shrink-0">{labels.toLabel}:</span>
                 <input
                   id="audit-to"
                   type="date"
                   value={to}
-                  onChange={(e) => setTo(e.target.value)}
-                  className="h-tap-admin rounded-[var(--radius-md)] border border-[var(--color-line-3)] bg-[var(--color-field)] px-2.5 text-xs text-[var(--color-ink)] focus:border-[var(--color-brand)] focus:outline-none"
+                  min={from || undefined}
+                  max={localDayString(0)}
+                  onChange={(e) => {
+                    setTo(e.target.value);
+                    setPage(1);
+                  }}
+                  className="h-tap-admin rounded-[var(--radius-md)] border border-[var(--color-line-3)] bg-[var(--color-field)] px-2 text-xs text-[var(--color-ink)] focus:border-[var(--color-brand)] focus:outline-none"
                 />
               </label>
             </div>
