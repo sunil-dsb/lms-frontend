@@ -14,6 +14,8 @@ import {
   LuTriangleAlert,
 } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { LoadingButton } from "@/components/ui/loading-button";
 import { toast } from "@/components/ui/toast";
 import {
   BilingualInput,
@@ -358,7 +360,16 @@ export function ChapterContentEditor({
   ];
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 pb-48 sm:pb-32 animate-in fade-in duration-200">
+    <div
+      aria-busy={isSaving || undefined}
+      className={cn(
+        "mx-auto max-w-4xl space-y-6 pb-48 sm:pb-32 animate-in fade-in duration-200",
+        // While saving nothing on the page can be pressed, and the form dims so
+        // the spinner in the pressed button is the only live thing.
+        isSaving &&
+          "pointer-events-none select-none [&>*:not(footer)]:opacity-60 [&>*]:transition-opacity",
+      )}
+    >
       {/* Top Header */}
       <div>
         <BackLink onClick={onCancel}>
@@ -573,6 +584,7 @@ export function ChapterContentEditor({
           type="button"
           variant="surface"
           icon={LuEye}
+          disabled={isSaving}
           onClick={handleOpenPreview}
           className="pointer-events-auto shadow-e2 text-xs font-semibold bg-white hover:bg-[var(--color-panel)] dark:bg-[var(--color-surface)] border border-[var(--color-line-2)]"
         >
@@ -581,10 +593,11 @@ export function ChapterContentEditor({
       </div>
 
       {/* Sticky wizard footer bar like in procedure editor */}
-      <footer className="fixed bottom-0 left-0 right-0 z-20 flex items-center justify-between gap-2 border-t border-[var(--color-line-2)] bg-[var(--color-surface)] px-3 py-3 shadow-e2 sm:px-8 sm:py-3">
+      <footer className="fixed bottom-0 left-0 lg:left-[var(--sidebar-w)] right-0 z-20 flex items-center justify-between gap-2 border-t border-[var(--color-line-2)] bg-[var(--color-surface)] px-3 py-3 shadow-e2 sm:px-8 sm:py-3">
         <Button
           type="button"
           variant="ghost"
+          disabled={isSaving}
           onClick={onCancel}
           className="px-3 sm:px-4 text-xs sm:text-sm"
         >
@@ -595,33 +608,21 @@ export function ChapterContentEditor({
           {step === "content" ? (
             <div className="flex items-center gap-2">
               {initialChapter && (
-                <Button
+                <LoadingButton
                   type="button"
                   variant="surface"
                   icon={LuCheck}
-                  disabled={isSaving || !hasTitle || !hasPurpose}
+                  loading={isSaving}
+                  loadingLabel={isEs ? "Guardando…" : "Saving…"}
+                  disabled={!hasTitle || !hasPurpose}
                   onClick={handleSave}
                   className="px-3 sm:px-4 text-xs sm:text-sm"
                 >
-                  <span className="sm:hidden">
-                    {isSaving
-                      ? isEs
-                        ? "..."
-                        : "..."
-                      : isEs
-                        ? "Guardar"
-                        : "Save"}
-                  </span>
+                  <span className="sm:hidden">{isEs ? "Guardar" : "Save"}</span>
                   <span className="hidden sm:inline">
-                    {isSaving
-                      ? isEs
-                        ? "Guardando..."
-                        : "Saving..."
-                      : isEs
-                        ? "Guardar cambios"
-                        : "Save changes"}
+                    {isEs ? "Guardar cambios" : "Save changes"}
                   </span>
-                </Button>
+                </LoadingButton>
               )}
               <Button
                 type="button"
@@ -646,33 +647,20 @@ export function ChapterContentEditor({
               >
                 {isEs ? "Anterior" : "Back"}
               </Button>
-              <Button
+              <LoadingButton
                 type="button"
                 variant="primary"
                 icon={LuCheck}
-                disabled={isSaving}
+                loading={isSaving}
+                loadingLabel={isEs ? "Guardando…" : "Saving…"}
                 onClick={handleSave}
                 className="px-3 sm:px-4 text-xs sm:text-sm"
               >
-                <span className="sm:hidden">
-                  {isSaving
-                    ? isEs
-                      ? "..."
-                      : "..."
-                    : isEs
-                      ? "Guardar"
-                      : "Save"}
-                </span>
+                <span className="sm:hidden">{isEs ? "Guardar" : "Save"}</span>
                 <span className="hidden sm:inline">
-                  {isSaving
-                    ? isEs
-                      ? "Guardando..."
-                      : "Saving..."
-                    : isEs
-                      ? "Guardar cambios"
-                      : "Save changes"}
+                  {isEs ? "Guardar cambios" : "Save changes"}
                 </span>
-              </Button>
+              </LoadingButton>
             </div>
           )}
         </div>
