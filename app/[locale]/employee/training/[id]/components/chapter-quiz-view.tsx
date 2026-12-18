@@ -309,7 +309,9 @@ export function ChapterQuizView({
   const handleNext = (): void => {
     if (isSubmitting) return;
     if (currentIndex + 1 >= totalQuestions) return;
-    if (!isCompleted && !isQuestionAnswered(currentIndex)) return;
+    // Admin preview is read-only: let reviewers step through every question
+    // without having to answer first (the correct option is pre-highlighted).
+    if (!isAdmin && !isCompleted && !isQuestionAnswered(currentIndex)) return;
     if (questions[currentIndex]?.type === "sequence") {
       setTouchedSequence((prev) => ({ ...prev, [currentIndex]: true }));
     }
