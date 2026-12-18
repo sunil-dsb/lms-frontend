@@ -231,7 +231,7 @@ export function AdminShell({
           onClick={() => setDrawerOpen(true)}
           aria-label={tShell("openNav")}
           className={cn(
-            "inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-[var(--radius-md)] shrink-0",
+            "inline-flex h-tap-admin w-tap-admin sm:h-10 sm:w-10 items-center justify-center rounded-[var(--radius-md)] shrink-0",
             "text-[var(--color-ink)] transition-colors duration-[var(--dur)] ease-[var(--ease)] cursor-pointer",
             "hover:bg-[var(--color-panel)] active:translate-y-px",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2",

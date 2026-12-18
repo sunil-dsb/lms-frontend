@@ -43,7 +43,7 @@ export function AssignTargetPeopleList({
             return (
               <div
                 key={person.id}
-                className="flex items-center gap-3 px-3 py-2.5"
+                className="flex items-center gap-3 px-3 py-2"
               >
                 <span
                   aria-hidden="true"
@@ -66,7 +66,7 @@ export function AssignTargetPeopleList({
                 </span>
                 <span
                   className={cn(
-                    "shrink-0 rounded-full border px-2 py-1 text-[11px] font-medium",
+                    "shrink-0 whitespace-nowrap rounded-[var(--radius-sm)] border px-2 py-0.5 text-xs font-semibold",
                     assigned
                       ? "border-[var(--color-line)] text-[var(--color-ink-2)]"
                       : "border-[var(--color-ok)]/30 bg-[var(--color-ok-tint)] text-[var(--color-ok)]",
