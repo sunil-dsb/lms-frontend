@@ -1613,6 +1613,20 @@
       "drawerClose": "Cerrar panel"
     },
     "home": {
+      "supervisor": {
+        "noTeam": "Aún no tienes personas a cargo",
+        "continueHeading": "Continuar mi capacitación",
+        "continueCta": "Continuar",
+        "chapterOf": "Capítulo {chapter} de {total}",
+        "notOpened": "Aún sin iniciar",
+        "notStarted": "Aún no ha iniciado",
+        "headlineOverdue": "{count, plural, one {# capacitación del equipo está vencida.} other {# capacitaciones del equipo están vencidas.}}",
+        "assignTraining": "Asignar capacitación",
+        "viewProcedures": "Ver procedimientos",
+        "teamTraining": "Capacitación del equipo",
+        "myTraining": "Mi capacitación",
+        "myTrainingAria": "{pct}% de tus {total} cursos completos: {done} completos, {open} pendientes, {overdue} vencidos"
+      },
       "stat": {
         "training": "Capacitación",
         "trainingNote": "{done} de {total} terminadas",

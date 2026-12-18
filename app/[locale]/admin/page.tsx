@@ -18,10 +18,11 @@ import type {
 } from "@/lib/types";
 import { fetchTrainingProgress } from "@/lib/api/training-progress";
 import { serverCookieHeader } from "@/lib/server-cookies";
-import { fetchCourses } from "@/services/courses/api";
+import { fetchCourses, fetchMyTraining } from "@/services/courses/api";
+import type { EmployeeTrainingResponse } from "@/services/courses/types";
 import { fetchEmployees } from "@/services/employees/api";
 import { getCategoryIcon } from "@/lib/category-icons";
-import { canManageProcedures } from "@/lib/rbac";
+import { canManageProcedures, isSupervisor } from "@/lib/rbac";
 import {
   buildAttention,
   buildTrainingHome,
@@ -34,9 +35,11 @@ import {
   resumeDraft,
   titleOf,
   type AttentionGroup,
+  type TrainingPerson,
 } from "./components/home/home-data";
 import {
   AttentionList,
+  ContinueTraining,
   HomeHeader,
   LibraryHealthCard,
   RecentSection,
@@ -131,6 +134,10 @@ export default async function AdminHomePage({
   let stations: Station[] = [];
   let trainingProgress: TrainingProgressData | null = null;
   let recentCourses: Awaited<ReturnType<typeof fetchCourses>> | null = null;
+  // Unlocked supervisors get their own home: team training, their team, their
+  // own training. No course/library/authoring data — they can't act on it.
+  let supervisorHome = false;
+  let myTraining: EmployeeTrainingResponse | null = null;
 
   try {
     const me = await fetchMe(cookieHeader);
@@ -142,6 +149,16 @@ export default async function AdminHomePage({
     // or issue gated API requests.
     if (isSupervisorPortalLocked(me.employee)) {
       lockedSupervisorName = me.employee.name;
+    } else if (isSupervisor(meRole)) {
+      supervisorHome = true;
+      // Both team calls are scoped to direct reports by the backend.
+      [employees, trainingProgress, myTraining] = await Promise.all([
+        fetchAllVisibleEmployees(cookieHeader).catch(() => []),
+        fetchTrainingProgress(cookieHeader, { includeAssignments: true })
+          .then((r) => r.data)
+          .catch(() => null),
+        fetchMyTraining(cookieHeader).catch(() => null),
+      ]);
     } else {
       const { locations } = await listLocations(cookieHeader);
       const location =
@@ -192,28 +209,30 @@ export default async function AdminHomePage({
   const now = Date.now();
   const resume = resumeDraft(procedures, meId ?? null);
 
-  const groups = buildAttention({
-    locale,
-    now,
-    meId,
-    employees,
-    procedures,
-    roles,
-    stations,
-    resume,
-    t: {
-      inviteTitle: (name) => t("inviteTitle", { name }),
-      invitedAgo: (when) => t("invitedAgo", { when }),
-      readsSpanish: t("readsSpanish"),
-      spanishTitle: (title) => t("spanishTitle", { title }),
-      spanishReaders: (count) => t("spanishReaders", { count }),
-      editedAgo: (when, name) =>
-        name ? t("editedAgoBy", { when, name }) : t("editedAgo", { when }),
-      noSpanishYet: t("noSpanishYet"),
-      resumeMeta: (when) => t("resumeMeta", { when }),
-      uncategorised: t("uncategorised"),
-    },
-  });
+  const groups = supervisorHome
+    ? []
+    : buildAttention({
+        locale,
+        now,
+        meId,
+        employees,
+        procedures,
+        roles,
+        stations,
+        resume,
+        t: {
+          inviteTitle: (name) => t("inviteTitle", { name }),
+          invitedAgo: (when) => t("invitedAgo", { when }),
+          readsSpanish: t("readsSpanish"),
+          spanishTitle: (title) => t("spanishTitle", { title }),
+          spanishReaders: (count) => t("spanishReaders", { count }),
+          editedAgo: (when, name) =>
+            name ? t("editedAgoBy", { when, name }) : t("editedAgo", { when }),
+          noSpanishYet: t("noSpanishYet"),
+          resumeMeta: (when) => t("resumeMeta", { when }),
+          uncategorised: t("uncategorised"),
+        },
+      });
 
   // The Team training card and the Training stat read the live admin/progress
   // payload — the same rows the Progress tab renders, so the two never disagree.
@@ -262,6 +281,242 @@ export default async function AdminHomePage({
   ]
     .slice(0, 5)
     .map((e) => ({ key: e.id, name: e.name, avatar: avatarFor(e.id) }));
+
+  if (supervisorHome) {
+    // Own training, counted the way the Progress tab counts assignments.
+    const today = new Date().setHours(0, 0, 0, 0);
+    const mine = myTraining?.assignments ?? [];
+    const myDone = mine.filter((a) => a.courseCompletedAt).length;
+    const myOverdue = mine.filter(
+      (a) => !a.courseCompletedAt && new Date(a.dueDate).getTime() < today,
+    ).length;
+    const myOpen = mine.length - myDone - myOverdue;
+
+    // Continue my training: the unfinished course to pick up next — overdue
+    // first, then one already started, then the earliest due.
+    const isLate = (d: string) => new Date(d).getTime() < today;
+    const nextMine = mine
+      .filter((a) => !a.courseCompletedAt)
+      .sort(
+        (x, y) =>
+          Number(isLate(y.dueDate)) - Number(isLate(x.dueDate)) ||
+          Number(y.completedChapterCount > 0) -
+            Number(x.completedChapterCount > 0) ||
+          new Date(x.dueDate).getTime() - new Date(y.dueDate).getTime(),
+      )
+      .slice(0, 2);
+
+    // Hasn't started yet: team members with open training who have not
+    // opened any of it (overdue people are already listed above).
+    const notStartedPeople: TrainingPerson[] = (
+      trainingProgress?.employees ?? []
+    )
+      .filter((e) => {
+        const as = e.assignments ?? [];
+        return (
+          as.length > 0 &&
+          as.every((a) => !a.isComplete && !a.isStarted) &&
+          !as.some((a) => a.isOverdue)
+        );
+      })
+      .map((e) => {
+        const as = [...(e.assignments ?? [])].sort(
+          (x, y) =>
+            new Date(x.dueDate).getTime() - new Date(y.dueDate).getTime(),
+        );
+        return {
+          key: e.employeeId,
+          name: e.name,
+          initials: e.name
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((w) => w[0]!.toUpperCase())
+            .join(""),
+          courses: as.map((a) =>
+            locale === "es"
+              ? a.courseTitleEs || a.courseTitleEn
+              : a.courseTitleEn || a.courseTitleEs,
+          ),
+          dueAt: as[0]!.dueDate,
+          trainings: [],
+        };
+      })
+      .sort(
+        (x, y) => new Date(x.dueAt).getTime() - new Date(y.dueAt).getTime(),
+      );
+    const dueWeek = training.dueThisWeek.reduce(
+      (n, p) => n + p.courses.length,
+      0,
+    );
+    // Headline: team training only — no invite or library counts.
+    const supervisorHeadline =
+      training.overdueCount > 0
+        ? t("supervisor.headlineOverdue", { count: training.overdueCount })
+        : dueWeek > 0
+          ? t("headlineDueWeek", { count: dueWeek })
+          : t("headlineClear");
+
+    return (
+      <div className="mx-auto max-w-page space-y-8 pb-12">
+        <HomeHeader
+          place={dateLabel}
+          headline={supervisorHeadline}
+          actions={[
+            {
+              href: `/${locale}/admin/training`,
+              label: t("supervisor.assignTraining"),
+              icon: LuGraduationCap,
+              primary: true,
+            },
+            {
+              href: `/${locale}/admin/library`,
+              label: t("supervisor.viewProcedures"),
+              icon: LuClipboardList,
+            },
+          ]}
+        />
+
+        <div className="grid gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <TrainingCompletionCard
+            href={`/${locale}/admin/training/progress`}
+            icon={LuGraduationCap}
+            label={t("supervisor.teamTraining")}
+            done={training.complete}
+            open={trainingOpen}
+            overdue={training.overdueCount}
+            copy={{
+              complete: t("stat.complete"),
+              legendComplete: t("stat.legendComplete"),
+              legendOpen: t("stat.legendOpen"),
+              legendOverdue: t("stat.legendOverdue"),
+              aria: t("stat.trainingAria", {
+                pct: trainedPct,
+                total: training.total,
+                done: training.complete,
+                open: trainingOpen,
+                overdue: training.overdueCount,
+              }),
+            }}
+          />
+          {/* Supervisors can't act on invites, so this always opens the
+              plain team list. */}
+          <TeamCard
+            href={`/${locale}/admin/employees`}
+            icon={LuUsers}
+            label={t("stat.team")}
+            total={teamTotal}
+            joined={active}
+            invited={invited}
+            people={teamPeople}
+            copy={{
+              summary: t("stat.teamSummary", {
+                count: teamTotal,
+                pct: teamTotal ? Math.round((active / teamTotal) * 100) : 0,
+              }),
+              invited: t("stat.teamInvited", { count: invited }),
+              allJoined:
+                teamTotal === 0
+                  ? t("supervisor.noTeam")
+                  : t("stat.teamAllJoined"),
+              barAria: t("stat.teamBarAria", {
+                joined: active,
+                total: teamTotal,
+              }),
+            }}
+          />
+          {/* Same card as team training, fed with the supervisor's own
+              assignments. */}
+          <TrainingCompletionCard
+            href={`/${locale}/admin/my-training`}
+            icon={LuBookOpen}
+            label={t("supervisor.myTraining")}
+            done={myDone}
+            open={myOpen}
+            overdue={myOverdue}
+            copy={{
+              complete: t("stat.complete"),
+              legendComplete: t("stat.legendComplete"),
+              legendOpen: t("stat.legendOpen"),
+              legendOverdue: t("stat.legendOverdue"),
+              aria: t("supervisor.myTrainingAria", {
+                pct: mine.length ? Math.round((myDone / mine.length) * 100) : 0,
+                total: mine.length,
+                done: myDone,
+                open: myOpen,
+                overdue: myOverdue,
+              }),
+            }}
+          />
+        </div>
+
+        {nextMine.length > 0 ? (
+          <ContinueTraining
+            heading={t("supervisor.continueHeading")}
+            seeAll={{
+              href: `/${locale}/admin/my-training`,
+              label: t("supervisor.myTraining"),
+            }}
+            items={nextMine.map((a) => ({
+              key: a.assignmentId,
+              href: `/${locale}/admin/my-training/${a.courseId}`,
+              title:
+                (locale === "es"
+                  ? a.titleEs || a.titleEn
+                  : a.titleEn || a.titleEs) || "",
+              detail:
+                a.completedChapterCount > 0 &&
+                a.currentChapterNumber &&
+                a.chapterCount > 0
+                  ? t("supervisor.chapterOf", {
+                      chapter: a.currentChapterNumber,
+                      total: a.chapterCount,
+                    })
+                  : t("supervisor.notOpened"),
+              due: t(isLate(a.dueDate) ? "training.wasDue" : "training.due", {
+                when: relativeDays(a.dueDate, locale, now),
+              }),
+              overdue: isLate(a.dueDate),
+            }))}
+          />
+        ) : null}
+
+        <TeamTraining
+          summary={training}
+          heading={t("training.heading")}
+          progress={t("training.complete", {
+            done: training.complete,
+            total: training.total,
+          })}
+          seeAll={{
+            href: `/${locale}/admin/training/progress`,
+            label: t("training.seeAll"),
+          }}
+          locale={locale}
+          groups={{
+            overdue: t("training.overdue"),
+            dueThisWeek: t("training.dueThisWeek"),
+          }}
+          dueLabel={(p, overdue) =>
+            t(overdue ? "training.wasDue" : "training.due", {
+              when: relativeDays(p.dueAt, locale, now),
+            })
+          }
+          notStarted={{
+            title: t("supervisor.notStarted"),
+            people: notStartedPeople,
+            dueLabel: (p) =>
+              t("training.due", { when: relativeDays(p.dueAt, locale, now) }),
+          }}
+          more={(count) => t("training.more", { count })}
+          empty={{
+            title: t("training.clearTitle"),
+            body: t("training.clearBody"),
+          }}
+        />
+      </div>
+    );
+  }
 
   // The 4th card (Overdue) is off: the design has three cards, and the
   // overdue count is in the Training completion legend. Library is its own card.
@@ -407,7 +662,7 @@ export default async function AdminHomePage({
             : [
                 {
                   href: `/${locale}/admin/training`,
-                  label: "Assign Training",
+                  label: t("supervisor.assignTraining"),
                   icon: LuGraduationCap,
                   primary: true,
                 },
