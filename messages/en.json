@@ -1613,6 +1613,20 @@
       "drawerClose": "Close drawer"
     },
     "home": {
+      "supervisor": {
+        "noTeam": "No one reports to you yet",
+        "continueHeading": "Continue my training",
+        "continueCta": "Continue",
+        "chapterOf": "Chapter {chapter} of {total}",
+        "notOpened": "Not started yet",
+        "notStarted": "Hasn't started yet",
+        "headlineOverdue": "{count, plural, one {# team training is overdue.} other {# team trainings are overdue.}}",
+        "assignTraining": "Assign Training",
+        "viewProcedures": "View procedures",
+        "teamTraining": "Team training",
+        "myTraining": "My training",
+        "myTrainingAria": "{pct}% of your {total} courses complete: {done} complete, {open} to do, {overdue} overdue"
+      },
       "stat": {
         "training": "Training",
         "trainingNote": "{done} of {total} done",
@@ -1776,7 +1790,7 @@
         "statusOverdue": "Overdue",
         "statusRestricted": "Restricted",
         "export": "Export",
-        "exportCsv": "Download CSV",
+        "exportCsv": "Download Excel",
         "exportPdf": "Download PDF",
         "requiredRatio": "Required: {done} of {total}",
         "emptyHeading": "No progress yet",

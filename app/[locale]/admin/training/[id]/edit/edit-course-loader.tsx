@@ -36,6 +36,7 @@ export function EditCourseLoader({
       titleEs: course.titleEs,
       purposeEn: course.purposeEn,
       purposeEs: course.purposeEs,
+      coverImage: course.coverImage ?? null,
       version: course.version ?? 1,
       changeSummaryEn: course.changeSummaryEn,
       changeSummaryEs: course.changeSummaryEs,

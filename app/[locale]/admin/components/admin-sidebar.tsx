@@ -271,7 +271,7 @@ export function Sidebar({
         </div>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-3 pb-4 pt-4">
+      <nav className="flex-1 overflow-y-auto px-3 pb-4 pt-8">
         {groups.map((group) => {
           const visibleItems = group.items.filter(
             (item) => !item.roles || item.roles.includes(systemRole),

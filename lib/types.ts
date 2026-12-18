@@ -888,6 +888,14 @@ export interface EmployeeProgressAssignment {
   isOverdue: boolean;
   /** Null while the course is unfinished. */
   courseCompletedAt: string | null;
+  isDueSoon?: boolean;
+  isStarted?: boolean;
+  isRequired?: boolean;
+  isOverridden?: boolean;
+  /** When the course was assigned — used for "days to complete". */
+  assignedAt?: string | null;
+  /** 1-based chapter the person is on; null when not yet opened. */
+  currentChapter?: number | null;
 }
 
 /** "By employee" row — one per person with at least one assigned course. */

@@ -440,20 +440,24 @@ export async function downloadTrainingProgressCsvApi(options: {
     params.search = options.search;
   }
 
-  const response = await http.get<string>(
+  const response = await http.get<Blob>(
     `${COURSES_ENDPOINTS.PROGRESS}/export`,
     {
       params,
-      responseType: "text",
+      // Binary: the export is an .xlsx workbook. (Reading it as "text"
+      // also stripped the UTF-8 BOM and mangled accented names.)
+      responseType: "blob",
     },
   );
 
-  const blob = new Blob([response.data], { type: "text/csv;charset=utf-8;" });
+  const blob = new Blob([response.data], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   const dateStr = new Date().toISOString().slice(0, 10);
   a.href = url;
-  a.download = `training-compliance-${options.groupBy === "course" ? "courses" : "employees"}-${dateStr}.csv`;
+  a.download = `training-report-${options.groupBy === "course" ? "by-course" : "by-employee"}-${dateStr}.xlsx`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -485,6 +489,7 @@ export interface SaveCourseInput {
   titleEs?: string;
   purposeEn?: string;
   purposeEs?: string;
+  coverImage?: string | null;
   assignUsers?: string[];
   stationIds?: string[];
   linkedSops?: string[];
@@ -591,6 +596,9 @@ export async function saveCourse(
       titleEs,
       purposeEn,
       purposeEs,
+      ...(input.coverImage !== undefined
+        ? { coverImage: input.coverImage }
+        : {}),
       ...(input.assignUsers !== undefined
         ? { assignUsers: input.assignUsers }
         : {}),
@@ -613,6 +621,9 @@ export async function saveCourse(
       titleEs,
       purposeEn,
       purposeEs,
+      ...(input.coverImage !== undefined
+        ? { coverImage: input.coverImage }
+        : {}),
       ...(input.assignUsers !== undefined
         ? { assignUsers: input.assignUsers }
         : {}),

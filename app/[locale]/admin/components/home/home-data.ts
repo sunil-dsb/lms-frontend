@@ -71,6 +71,26 @@ export function coverOf(
   return undefined;
 }
 
+/** Cover image for a course card in "Recently updated". Optional — when no
+ *  image was uploaded the card falls back to the graduation-cap icon. */
+export function courseCoverOf(
+  c: {
+    coverImage?: string | null;
+    titleEn?: string;
+    titleEs?: string;
+  },
+  locale: string,
+): { src: string; alt: string } | undefined {
+  const url = c.coverImage;
+  if (typeof url !== "string" || url.length === 0 || url.startsWith("blob:"))
+    return undefined;
+  const alt =
+    locale === "es"
+      ? c.titleEs || c.titleEn || ""
+      : c.titleEn || c.titleEs || "";
+  return { src: url, alt };
+}
+
 export function titleOf(p: Procedure, locale: string): string {
   return locale === "es" ? p.titleEs || p.titleEn : p.titleEn || p.titleEs;
 }

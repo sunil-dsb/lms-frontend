@@ -26,6 +26,7 @@ import { FilterChips } from "@/components/ui/filter-chips";
 import { RowActions } from "@/components/ui/row-actions";
 import { StatusPill } from "@/components/ui/status-pill";
 import { IconTile } from "@/components/ui/icon-tile";
+import { HoverImagePreview } from "@/components/ui/hover-image-preview";
 import { cn } from "@/lib/utils";
 import type { Procedure, TrainingCourseRow } from "@/lib/types";
 import type {
@@ -186,6 +187,7 @@ export function TrainingCourseExplorer({
           titleEs: bc.titleEs,
           purposeEn: bc.purposeEn,
           purposeEs: bc.purposeEs,
+          coverImage: bc.coverImage ?? null,
           status: "published",
           isArchived: bc.status === "archived",
           createdAt: bc.createdAt,
@@ -471,7 +473,19 @@ export function TrainingCourseExplorer({
                       className="shrink-0 transition-transform group-hover:scale-105 active:scale-95"
                       title={title}
                     >
-                      <IconTile size="lg" icon={LuGraduationCap} />
+                      {row.course.coverImage ? (
+                        <HoverImagePreview
+                          src={row.course.coverImage}
+                          alt={title}
+                        >
+                          <IconTile
+                            size="lg"
+                            image={{ src: row.course.coverImage, alt: title }}
+                          />
+                        </HoverImagePreview>
+                      ) : (
+                        <IconTile size="lg" icon={LuGraduationCap} />
+                      )}
                     </Link>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

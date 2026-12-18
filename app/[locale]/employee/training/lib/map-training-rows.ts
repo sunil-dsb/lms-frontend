@@ -34,6 +34,7 @@ export function mapEmployeeTrainingAssignments(
         title,
         isRequired: assignment.isRequired,
         purpose: purpose || undefined,
+        coverImage: assignment.coverImage ?? null,
         chapterCount: assignment.chapterCount,
         completedCount: assignment.completedChapterCount,
         progressPercent: assignment.progressPercent,

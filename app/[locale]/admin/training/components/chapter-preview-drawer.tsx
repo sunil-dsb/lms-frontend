@@ -196,7 +196,7 @@ export function ChapterPreviewDrawer({
             <div className="mt-10 pt-8 border-t border-[var(--color-line-2)] space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-[var(--color-line-2)]">
                 <div className="flex items-center gap-3">
-                  <div className="flex size-9 items-center justify-center rounded-xl bg-[var(--color-brand-50)] dark:bg-[var(--color-brand-950)] text-[var(--color-brand-600)]">
+                  <div className="flex size-10 items-center justify-center rounded-xl bg-[var(--color-brand-50)] dark:bg-[var(--color-brand-950)] text-[var(--color-brand-600)]">
                     <LuSparkles className="w-5 h-5" />
                   </div>
                   <div>
@@ -273,7 +273,7 @@ export function ChapterPreviewDrawer({
 
                       {/* Choices vertical list OR Sequence steps list */}
                       {q.type === "sequence" ? (
-                        <div className="flex flex-col space-y-2.5 pt-2">
+                        <div className="flex flex-col space-y-3 pt-2">
                           <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-ink-3)]">
                             {previewLang === "es"
                               ? "Pasos en orden cronológico"
@@ -292,7 +292,7 @@ export function ChapterPreviewDrawer({
                                   key={step.id || sIdx}
                                   className="flex items-center gap-3 rounded-xl border border-[var(--color-line-2)] bg-[var(--color-wash)]/40 p-3 text-sm text-[var(--color-ink)]"
                                 >
-                                  <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[var(--color-panel-2)] text-[var(--color-ink)] font-bold text-xs border border-[var(--color-line-2)]">
+                                  <span className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-panel-2)] text-[var(--color-ink)] font-bold text-xs border border-[var(--color-line-2)]">
                                     {sIdx + 1}
                                   </span>
                                   <span className="font-medium leading-snug break-words">
@@ -331,7 +331,7 @@ export function ChapterPreviewDrawer({
                               <div
                                 key={choice.id || cIdx}
                                 className={cn(
-                                  "flex items-center justify-between rounded-xl border transition-all p-3.5 gap-3",
+                                  "flex items-center justify-between rounded-xl border transition-all p-3 gap-3",
                                   isCorrect
                                     ? "border-[var(--color-ok)] bg-[var(--color-ok-tint)] text-[var(--color-ink)] shadow-xs"
                                     : "border-[var(--color-line-2)] bg-[var(--color-wash)]/40 text-[var(--color-ink)]",
@@ -357,7 +357,7 @@ export function ChapterPreviewDrawer({
                                 </div>
 
                                 {isCorrect && (
-                                  <span className="shrink-0 inline-flex items-center rounded-full text-xs font-semibold bg-[var(--color-surface)] text-[var(--color-ok-700)] border border-[var(--color-ok)]/40 shadow-xs px-3 py-1 gap-1.5">
+                                  <span className="shrink-0 inline-flex items-center rounded-[var(--radius-sm)] text-xs font-semibold bg-[var(--color-surface)] text-[var(--color-ok-700)] border border-[var(--color-ok)]/40 shadow-xs px-3 py-1 gap-1">
                                     <LuCheck className="w-4 h-4 stroke-[2.5] text-[var(--color-ok-700)]" />
                                     <span>
                                       {previewLang === "es"

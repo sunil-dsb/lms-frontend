@@ -9,6 +9,7 @@ import {
   BilingualInput,
   type BilingualValue,
 } from "@/components/ui/bilingual-input";
+import { CourseCoverPicker } from "./course-cover-picker";
 
 interface CourseDetailsStepProps {
   locale: string;
@@ -17,6 +18,8 @@ interface CourseDetailsStepProps {
   setCourseTitle: (val: BilingualValue) => void;
   coursePurpose: BilingualValue;
   setCoursePurpose: (val: BilingualValue) => void;
+  courseCoverImage: string | null;
+  setCourseCoverImage: (val: string | null) => void;
   titleError?: string | null;
   setTitleError?: (err: string | null) => void;
   purposeError?: string | null;
@@ -33,6 +36,8 @@ export function CourseDetailsStep({
   setCourseTitle,
   coursePurpose,
   setCoursePurpose,
+  courseCoverImage,
+  setCourseCoverImage,
   titleError,
   setTitleError,
   purposeError,
@@ -129,6 +134,24 @@ export function CourseDetailsStep({
               <span>{purposeError}</span>
             </p>
           ) : null}
+        </div>
+
+        {/* Field 3: Optional cover image */}
+        <div id="field-course-cover" className="space-y-2">
+          <p className="text-sm font-semibold text-[var(--color-ink)]">
+            {isEs ? "Imagen del curso" : "Course image"}{" "}
+            <span className="font-normal text-[var(--color-ink-3)]">
+              ({isEs ? "opcional" : "optional"})
+            </span>
+          </p>
+          <CourseCoverPicker
+            imageUrl={courseCoverImage}
+            onChange={(next) => {
+              setCourseCoverImage(next);
+              if (error) setError(null);
+            }}
+            isEs={isEs}
+          />
         </div>
 
         {/* Actions */}

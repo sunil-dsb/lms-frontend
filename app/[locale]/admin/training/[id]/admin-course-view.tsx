@@ -122,6 +122,7 @@ export function AdminCourseView({
         titleEs: activeCourseData.titleEs,
         purposeEn: activeCourseData.purposeEn,
         purposeEs: activeCourseData.purposeEs,
+        coverImage: activeCourseData.coverImage ?? null,
         version: activeCourseData.version ?? 1,
         changeSummaryEn: activeCourseData.changeSummaryEn,
         changeSummaryEs: activeCourseData.changeSummaryEs,

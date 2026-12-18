@@ -25,6 +25,7 @@ export interface BackendCourse {
   titleEs: string;
   purposeEn: string;
   purposeEs: string;
+  coverImage?: string | null;
   status: TrainingCourseStatus;
   version?: number;
   contentRevision?: number;
@@ -52,6 +53,7 @@ export interface EmployeeTrainingAssignment {
   titleEs: string;
   purposeEn: string;
   purposeEs: string;
+  coverImage?: string | null;
   courseStatus: TrainingCourseStatus;
   version?: number;
   contentRevision?: number;
@@ -132,6 +134,7 @@ export interface EmployeeTrainingCourseDetail {
     | "titleEs"
     | "purposeEn"
     | "purposeEs"
+    | "coverImage"
     | "version"
     | "contentRevision"
     | "changeSummaryEn"
@@ -159,6 +162,7 @@ export interface CreateCourseInput {
   titleEs: string;
   purposeEn: string;
   purposeEs: string;
+  coverImage?: string | null;
   assignUsers?: string[];
   stationIds?: string[];
   chapters?: ChapterInput[];
@@ -169,6 +173,7 @@ export interface UpdateCourseInput {
   titleEs?: string;
   purposeEn?: string;
   purposeEs?: string;
+  coverImage?: string | null;
   assignUsers?: string[];
   stationIds?: string[];
   chapters?: ChapterInput[];
