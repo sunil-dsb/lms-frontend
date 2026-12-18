@@ -553,6 +553,70 @@ export function QuizAiModal({
           ) : null}
         </div>
 
+        {/* Existing questions: decided first, before any counts, because it
+            decides whether the current quiz survives. Hidden while generating. */}
+        {existingQuestionsCount > 0 && !isGenerating ? (
+          <fieldset className="shrink-0 space-y-2">
+            <legend className="sr-only">
+              {isEs ? "Preguntas existentes" : "Existing questions"}
+            </legend>
+            <p className="text-xs font-bold uppercase tracking-wider text-ink-2">
+              {isEs
+                ? `Preguntas actuales (${existingQuestionsCount})`
+                : `Existing questions (${existingQuestionsCount})`}
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {(
+                [
+                  {
+                    value: "append",
+                    title: isEs ? "Agregar a las actuales" : "Add to them",
+                    body: isEs
+                      ? "Se conservan y las nuevas van después."
+                      : "Keep them and add the new ones after.",
+                  },
+                  {
+                    value: "replace",
+                    title: isEs ? "Reemplazarlas" : "Replace them",
+                    body: isEs
+                      ? "Se eliminan y quedan solo las nuevas."
+                      : "Remove them and keep only the new ones.",
+                  },
+                ] as const
+              ).map((opt) => (
+                <label
+                  key={opt.value}
+                  className={cn(
+                    "flex cursor-pointer items-start gap-3 rounded-[var(--radius-md)] border bg-[var(--color-surface)] p-3 transition-colors",
+                    applyMode === opt.value
+                      ? "border-[var(--color-brand-600)] ring-1 ring-[var(--color-brand-600)]"
+                      : "border-[var(--color-line)] hover:border-[var(--color-line-2)]",
+                    isGenerating && "pointer-events-none opacity-60",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="applyMode"
+                    value={opt.value}
+                    disabled={isGenerating}
+                    checked={applyMode === opt.value}
+                    onChange={() => setApplyMode(opt.value)}
+                    className="mt-0.5 accent-[var(--color-brand-600)]"
+                  />
+                  <span className="min-w-0 space-y-0.5">
+                    <span className="block text-sm font-semibold text-[var(--color-ink)]">
+                      {opt.title}
+                    </span>
+                    <span className="block text-xs text-[var(--color-ink-2)]">
+                      {opt.body}
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ) : null}
+
         {/* Error Notification */}
         {errorMessage ? (
           <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-xs text-red-600 dark:text-red-400 flex items-start gap-3 shrink-0">
@@ -810,64 +874,40 @@ export function QuizAiModal({
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-line flex items-center justify-between text-xs">
-                  <span className="font-semibold text-ink">
-                    {isEs ? "Total Combinado:" : "Total Questions:"}
-                  </span>
-                  <span
-                    className={cn(
-                      "font-bold px-2 py-1 rounded",
-                      isCustomValid
-                        ? "text-[var(--color-brand-600)] bg-[var(--color-brand-tint)]"
-                        : "text-red-600 bg-red-500/10",
-                    )}
-                  >
-                    {customTotal} (mín 2, máx 10)
-                  </span>
+                {/* Total: the number sits in the counters column (same slots as
+                    [−] n [+], buttons left empty) so it lines up under 2 and 1;
+                    the 2–10 rule is a quiet hint; red only when out of range. */}
+                <div className="flex items-center justify-between gap-4 border-t border-line pt-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-ink">
+                      {isEs ? "Total de preguntas" : "Total questions"}
+                    </p>
+                    <p
+                      className={cn(
+                        "text-xs",
+                        isCustomValid
+                          ? "text-ink-2"
+                          : "font-medium text-[var(--color-bad)]",
+                      )}
+                    >
+                      {isEs ? "Entre 2 y 10" : "Between 2 and 10"}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span aria-hidden="true" className="size-8" />
+                    <span
+                      className={cn(
+                        "w-8 text-center text-sm font-bold tabular-nums",
+                        isCustomValid ? "text-ink" : "text-[var(--color-bad)]",
+                      )}
+                    >
+                      {customTotal}
+                    </span>
+                    <span aria-hidden="true" className="size-8" />
+                  </div>
                 </div>
               </div>
             )}
-
-            {/* Existing Questions Conflict / Append Toggle */}
-            {existingQuestionsCount > 0 ? (
-              <div className="rounded-xl border border-line bg-wash p-4 space-y-2 shrink-0">
-                <span className="text-xs font-semibold text-ink">
-                  {isEs
-                    ? `Actualmente tienes ${existingQuestionsCount} pregunta(s) en este quiz`
-                    : `You currently have ${existingQuestionsCount} question(s) in this quiz`}
-                </span>
-                <div className="flex items-center gap-4 text-xs">
-                  <label className="flex items-center gap-2 cursor-pointer text-ink">
-                    <input
-                      type="radio"
-                      name="applyMode"
-                      value="replace"
-                      disabled={isGenerating}
-                      checked={applyMode === "replace"}
-                      onChange={() => setApplyMode("replace")}
-                      className="accent-[var(--color-brand-600)]"
-                    />
-                    <span>
-                      {isEs ? "Reemplazar existentes" : "Replace existing"}
-                    </span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer text-ink">
-                    <input
-                      type="radio"
-                      name="applyMode"
-                      value="append"
-                      disabled={isGenerating}
-                      checked={applyMode === "append"}
-                      onChange={() => setApplyMode("append")}
-                      className="accent-[var(--color-brand-600)]"
-                    />
-                    <span>
-                      {isEs ? "Agregar a existentes" : "Append to existing"}
-                    </span>
-                  </label>
-                </div>
-              </div>
-            ) : null}
           </>
         )}
       </ModalBody>
