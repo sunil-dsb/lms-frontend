@@ -87,8 +87,22 @@ export function PendingNavProvider({
   // The lock is tied to the URL, not to the transition alone: if anything
   // interrupts the transition (e.g. the loading skeleton throws), the lock
   // must still let go, otherwise every control silently ignores clicks.
-  // Runs after every render: this layout re-renders with new children on
-  // each navigation, so a committed navigation (or browser back) is seen here.
+  // A mounted layout is not guaranteed to re-render when only the page's
+  // search params change (admin course chapters/quiz), so watch the URL
+  // while a navigation is pending instead of relying on a render.
+  React.useEffect(() => {
+    if (!pendingId || startUrlRef.current === null) return;
+    const startedUrl = startUrlRef.current;
+    const check = (): void => {
+      if (window.location.href !== startedUrl) release();
+    };
+    check();
+    const interval = window.setInterval(check, 40);
+    return () => window.clearInterval(interval);
+  }, [pendingId, release]);
+
+  // Runs after every render too, so a committed navigation (or browser back)
+  // releases immediately when the provider does re-render.
   React.useEffect(() => {
     if (
       pendingId &&
