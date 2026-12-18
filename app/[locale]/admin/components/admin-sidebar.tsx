@@ -270,7 +270,6 @@ export function Sidebar({
           </div>
         </div>
       </div>
-      <span aria-hidden="true" className="block h-0.5 shrink-0 bg-brand-600" />
 
       <nav className="flex-1 overflow-y-auto px-3 pb-4 pt-4">
         {groups.map((group) => {

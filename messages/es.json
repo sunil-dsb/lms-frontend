@@ -1642,6 +1642,7 @@
       },
       "headline": "{count, plural, one {# cosa te necesita hoy.} other {# cosas te necesitan hoy.}}",
       "headlineClear": "Hoy nada te necesita.",
+      "headlineDueWeek": "{count, plural, one {# capacitación vence esta semana.} other {# capacitaciones vencen esta semana.}}",
       "resumeEyebrow": "Sigue donde te quedaste",
       "resumeMeta": "La editaste {when}",
       "resumeCta": "Continuar",

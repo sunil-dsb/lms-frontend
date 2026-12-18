@@ -1642,6 +1642,7 @@
       },
       "headline": "{count, plural, one {# thing needs you today.} other {# things need you today.}}",
       "headlineClear": "Nothing needs you today.",
+      "headlineDueWeek": "{count, plural, one {# training due this week.} other {# trainings due this week.}}",
       "resumeEyebrow": "Pick up where you left off",
       "resumeMeta": "You edited it {when}",
       "resumeCta": "Continue",
