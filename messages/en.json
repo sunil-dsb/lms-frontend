@@ -1776,7 +1776,7 @@
         "statusOverdue": "Overdue",
         "statusRestricted": "Restricted",
         "export": "Export",
-        "exportCsv": "Download CSV",
+        "exportCsv": "Download Excel",
         "exportPdf": "Download PDF",
         "requiredRatio": "Required: {done} of {total}",
         "emptyHeading": "No progress yet",

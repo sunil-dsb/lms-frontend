@@ -13,6 +13,7 @@ import {
   LuSearch,
   LuX,
 } from "react-icons/lu";
+import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/admin/page-header";
 import { LockedSupervisorBanner } from "@/components/admin/locked-supervisor-banner";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ import { CapsuleTabs } from "@/components/ui/capsule-tabs";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ProgressTableSkeleton } from "@/components/admin/progress-skeletons";
 import type { TrainingProgressData } from "@/lib/types";
 import { CourseProgressTable } from "./course-progress-table";
 import { EmployeeProgressTable } from "./employee-progress-table";
@@ -34,6 +35,13 @@ type GroupBy = "employee" | "course";
 type StatusFilter =
   "all" | "not_started" | "in_progress" | "due_soon" | "complete" | "overdue";
 const PAGE_SIZE = 10;
+const PDF_STATUS_KEY = {
+  not_started: "statusNotStarted",
+  in_progress: "statusInProgress",
+  due_soon: "statusDueSoon",
+  complete: "statusDone",
+  overdue: "statusOverdue",
+} as const;
 
 interface ProgressOverviewProps {
   locale: string;
@@ -75,6 +83,7 @@ export function ProgressOverview({
   const [courseSearch, setCourseSearch] = React.useState("");
   const [debouncedSearch, setDebouncedSearch] = React.useState("");
   const [isExporting, setIsExporting] = React.useState(false);
+  const [isExportingPdf, setIsExportingPdf] = React.useState(false);
 
   React.useEffect(() => {
     if (!searchParams) return;
@@ -116,14 +125,42 @@ export function ProgressOverview({
     }
   }
 
-  function handleExportPdf(): void {
-    downloadCompliancePdfFile({
-      locale,
-      groupBy,
-      summary: progressData.summary,
-      employees: visibleEmployeeRows,
-      courses: visibleCourseRows,
-    });
+  // The PDF needs every row with its assignments, not just the visible
+  // page — fetch the full, unpaginated set with the same filters.
+  async function handleExportPdf(): Promise<void> {
+    if (isExportingPdf) return;
+    setIsExportingPdf(true);
+    try {
+      const status = statusFilter === "all" ? undefined : statusFilter;
+      const search = debouncedSearch || undefined;
+      const full = await fetchTrainingProgressApi({
+        includeAssignments: true,
+        ...(groupBy === "employee" ? { status, search } : {}),
+      });
+      let courseIds: string[] | undefined;
+      if (groupBy === "course" && (status || search)) {
+        // No groupBy = unpaginated, with status/search applied.
+        const filtered = await fetchTrainingProgressApi({ status, search });
+        courseIds = filtered.courses.map((c) => c.course.id);
+      }
+      const scope = [
+        statusFilter !== "all" ? t(PDF_STATUS_KEY[statusFilter]) : null,
+        search ? `“${search}”` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      downloadCompliancePdfFile({
+        locale,
+        groupBy,
+        employees: full.employees,
+        ...(courseIds ? { courseIds } : {}),
+        ...(scope ? { scopeLabel: scope } : {}),
+      });
+    } catch (err) {
+      console.error("Failed to build progress PDF:", err);
+    } finally {
+      setIsExportingPdf(false);
+    }
   }
 
   const search = groupBy === "employee" ? employeeSearch : courseSearch;
@@ -254,10 +291,7 @@ export function ProgressOverview({
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden">
-          <div
-            className="relative w-full max-w-[320px]"
-            style={{ maxWidth: "320px" }}
-          >
+          <div className="relative w-full max-w-[320px]">
             <LuSearch
               aria-hidden="true"
               size={16}
@@ -285,7 +319,6 @@ export function ProgressOverview({
                   : t("searchCoursesPlaceholder")
               }
               className="h-9 w-full !pl-10 !pr-10"
-              style={{ maxWidth: "320px" }}
             />
 
             {search && (
@@ -323,8 +356,9 @@ export function ProgressOverview({
               type="button"
               variant="neutral"
               size="sm"
-              icon={LuFileText}
-              onClick={handleExportPdf}
+              icon={isExportingPdf ? LuLoader : LuFileText}
+              disabled={isExportingPdf}
+              onClick={() => void handleExportPdf()}
               title={t("exportPdf")}
             >
               {t("exportPdf")}
@@ -332,21 +366,12 @@ export function ProgressOverview({
           </div>
         </div>
 
-        {progressQuery.isFetching ? (
-          <p
-            role="status"
-            className="flex items-center gap-2 text-sm text-[var(--color-ink-2)]"
-          >
-            <LuLoader
-              aria-hidden="true"
-              className="size-4 animate-spin text-[var(--color-brand-600)]"
-            />
-            {t("loadingProgress")}
-          </p>
-        ) : null}
+        <p role="status" className="sr-only">
+          {progressQuery.isFetching ? t("loadingProgress") : ""}
+        </p>
 
         {progressQuery.isPending && !progressQuery.data ? (
-          <ProgressRowsSkeleton />
+          <ProgressTableSkeleton columns={4} rows={PAGE_SIZE} />
         ) : progressQuery.isError && !progressQuery.data ? (
           <EmptyState
             icon={LuGraduationCap}
@@ -420,14 +445,20 @@ export function ProgressOverview({
         ) : groupBy === "employee" ? (
           <div
             aria-busy={progressQuery.isFetching}
-            className={progressQuery.isFetching ? "opacity-60" : undefined}
+            className={cn(
+              "transition-opacity duration-200",
+              progressQuery.isFetching && "pointer-events-none opacity-60",
+            )}
           >
             <EmployeeProgressTable locale={locale} rows={visibleEmployeeRows} />
           </div>
         ) : (
           <div
             aria-busy={progressQuery.isFetching}
-            className={progressQuery.isFetching ? "opacity-60" : undefined}
+            className={cn(
+              "transition-opacity duration-200",
+              progressQuery.isFetching && "pointer-events-none opacity-60",
+            )}
           >
             <CourseProgressTable locale={locale} rows={visibleCourseRows} />
           </div>
@@ -458,28 +489,6 @@ export function ProgressOverview({
           </div>
         ) : null}
       </div>
-    </div>
-  );
-}
-
-function ProgressRowsSkeleton(): React.ReactElement {
-  return (
-    <div aria-hidden="true" className="space-y-3">
-      {Array.from({ length: 5 }, (_, index) => (
-        <div
-          key={index}
-          className="rounded-[var(--radius-lg)] border border-[var(--color-line-2)] bg-[var(--color-panel)] p-4"
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 flex-1 space-y-2">
-              <Skeleton className="h-4 w-36" />
-              <Skeleton className="h-3 w-28" />
-            </div>
-            <Skeleton className="h-6 w-20 rounded-full" />
-          </div>
-          <Skeleton className="mt-4 h-3 w-full" />
-        </div>
-      ))}
     </div>
   );
 }

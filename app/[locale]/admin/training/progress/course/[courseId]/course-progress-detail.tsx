@@ -16,7 +16,15 @@ import { BackLink } from "@/components/admin/back-link";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
-import type { CourseProgressRow, Procedure } from "@/lib/types";
+import type { CourseProgressRow, Procedure, ProgressStatus } from "@/lib/types";
+
+const STATUS_ORDER: ProgressStatus[] = [
+  "overdue",
+  "due_soon",
+  "in_progress",
+  "not_started",
+  "complete",
+];
 import type { CourseAssignmentRow } from "@/services/courses/types";
 import {
   unassignCourseApi,
@@ -155,6 +163,27 @@ export function CourseProgressDetail({
     (row) => row.status === "complete",
   ).length;
 
+  // Counts per status, and the course's overall state derived from the live
+  // list — the meta row's status can lag (it read "Not started" while one
+  // person had already finished).
+  const statusCounts = STATUS_ORDER.reduce(
+    (acc, key) => {
+      acc[key] = assignmentList.filter((row) => row.status === key).length;
+      return acc;
+    },
+    {} as Record<ProgressStatus, number>,
+  );
+  const overallStatus: ProgressStatus =
+    peopleTotal > 0 && peopleDone === peopleTotal
+      ? "complete"
+      : statusCounts.overdue > 0
+        ? "overdue"
+        : peopleDone > 0 || statusCounts.in_progress > 0
+          ? "in_progress"
+          : statusCounts.due_soon > 0
+            ? "due_soon"
+            : "not_started";
+
   const pseudoCourse: Procedure | null = meta
     ? ({
         id: meta.course.id,
@@ -193,13 +222,23 @@ export function CourseProgressDetail({
                 .filter(Boolean)
                 .join(" · ")}
             </p>
-            <p className="mt-1 text-xs sm:text-sm text-[var(--color-ink-3)]">
-              {meta
-                ? meta.currentChapter !== null
-                  ? t("whereChapter", { chapter: meta.currentChapter })
-                  : t("allFinished")
-                : "—"}
-            </p>
+            {peopleTotal > 0 ? (
+              <ul
+                className="mt-3 flex flex-wrap gap-2"
+                aria-label={t("thStatus")}
+              >
+                {STATUS_ORDER.filter((key) => statusCounts[key] > 0).map(
+                  (key) => (
+                    <li key={key}>
+                      <ProgressStatusPill
+                        status={key}
+                        label={`${statusCounts[key]} ${t(PROGRESS_STATUS_LABEL_KEY[key])}`}
+                      />
+                    </li>
+                  ),
+                )}
+              </ul>
+            ) : null}
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
@@ -216,12 +255,12 @@ export function CourseProgressDetail({
               </Button>
             ) : null}
 
-            {meta && (
+            {meta && peopleTotal > 0 ? (
               <ProgressStatusPill
-                status={meta.status}
-                label={t(PROGRESS_STATUS_LABEL_KEY[meta.status])}
+                status={overallStatus}
+                label={t(PROGRESS_STATUS_LABEL_KEY[overallStatus])}
               />
-            )}
+            ) : null}
           </div>
         </CardContent>
       </Card>
@@ -416,7 +455,7 @@ export function CourseProgressDetail({
                   ? [
                       <label
                         key="select"
-                        className="flex shrink-0 cursor-pointer items-center justify-center"
+                        className="flex w-6 shrink-0 cursor-pointer items-center justify-center"
                       >
                         <input
                           type="checkbox"
@@ -474,7 +513,7 @@ export function CourseProgressDetail({
                 return (
                   <tr key={row.id}>
                     {canEditDueDate ? (
-                      <td>
+                      <td className="w-12">
                         <label className="flex shrink-0 cursor-pointer items-center justify-center">
                           <input
                             type="checkbox"

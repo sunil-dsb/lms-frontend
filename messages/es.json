@@ -1776,7 +1776,7 @@
         "statusOverdue": "Vencido",
         "statusRestricted": "Restringido",
         "export": "Exportar",
-        "exportCsv": "Descargar CSV",
+        "exportCsv": "Descargar Excel",
         "exportPdf": "Descargar PDF",
         "requiredRatio": "Requeridos: {done} de {total}",
         "emptyHeading": "Aún no hay progreso",
