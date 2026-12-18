@@ -287,7 +287,7 @@ export function AdminShell({
       ) : null}
 
       {/* Main column. Pad-top accounts for the fixed mobile header. */}
-      <div className="flex min-w-0 max-w-full flex-1 flex-col overflow-x-hidden">
+      <div className="flex min-w-0 max-w-full flex-1 flex-col overflow-x-clip">
         {/* The desktop bar. It holds the theme toggle and which language you
             are reading it in — the things that belong to the whole admin area
             rather than to one page. The page's own title stays on the page —
