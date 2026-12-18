@@ -231,7 +231,7 @@ export function AdminShell({
           onClick={() => setDrawerOpen(true)}
           aria-label={tShell("openNav")}
           className={cn(
-            "inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-[var(--radius-md)] shrink-0",
+            "inline-flex h-tap-admin w-tap-admin sm:h-10 sm:w-10 items-center justify-center rounded-[var(--radius-md)] shrink-0",
             "text-[var(--color-ink)] transition-colors duration-[var(--dur)] ease-[var(--ease)] cursor-pointer",
             "hover:bg-[var(--color-panel)] active:translate-y-px",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2",
@@ -287,7 +287,7 @@ export function AdminShell({
       ) : null}
 
       {/* Main column. Pad-top accounts for the fixed mobile header. */}
-      <div className="flex min-w-0 max-w-full flex-1 flex-col overflow-x-hidden">
+      <div className="flex min-w-0 max-w-full flex-1 flex-col overflow-x-clip">
         {/* The desktop bar. It holds the theme toggle and which language you
             are reading it in — the things that belong to the whole admin area
             rather than to one page. The page's own title stays on the page —
@@ -295,7 +295,7 @@ export function AdminShell({
 
             It is not shown below 900px: there the mobile header already occupies
             that row, and a phone has no space for a field this wide. */}
-        <header className="sticky top-0 z-sticky hidden h-[75px] min-h-[75px] items-center border-b border-[var(--color-line-2)] bg-[var(--color-surface)] px-3 sm:px-6 lg:px-10 shadow-[var(--e-1)] backdrop-blur-xl backdrop-saturate-150 supports-[backdrop-filter]:bg-[color-mix(in_srgb,var(--color-surface)_80%,transparent)] lg:flex">
+        <header className="sticky top-0 z-sticky hidden h-sidebar-head shrink-0 items-center border-b border-[var(--color-line-2)] bg-[var(--color-surface)] px-3 sm:px-6 lg:px-10 shadow-[var(--e-1)] backdrop-blur-xl backdrop-saturate-150 supports-[backdrop-filter]:bg-[color-mix(in_srgb,var(--color-surface)_80%,transparent)] lg:flex">
           <div className="mx-auto flex w-full max-w-page items-center justify-end gap-3">
             <NotificationBell locale={locale} />
             <ThemeToggle

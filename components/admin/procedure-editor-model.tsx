@@ -465,13 +465,7 @@ export function useProcedureEditorModel({
       setDirty(true);
     };
 
-  // Leaving with unsaved work asks first.
-  React.useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent): void => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  // Leaving with unsaved work asks first: see useLeaveGuard in the view.
 
   const isPristineNew =
     !initial &&

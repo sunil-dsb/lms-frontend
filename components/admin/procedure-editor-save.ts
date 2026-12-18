@@ -27,6 +27,7 @@ import type {
 import type { BilingualValue } from "@/components/ui/bilingual-input";
 import type { ValidationErrorResult } from "./procedure-editor-validation";
 import { fromLocalDatetimeInput } from "@/lib/promos";
+import { navigateAway } from "@/components/ui/leave-guard";
 import type { WizardStepId } from "./procedure-editor-model";
 
 interface ProcedureSaveDependencies {
@@ -363,7 +364,7 @@ export function createProcedureSaveHandler(deps: ProcedureSaveDependencies): (
               ? "Procedure updated successfully"
               : "Procedure created successfully",
         );
-        router.push(`/${locale}/admin/library`);
+        navigateAway(router, `/${locale}/admin/library`);
         router.refresh();
       } catch (err) {
         if (err instanceof ApiException) {

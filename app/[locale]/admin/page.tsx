@@ -311,6 +311,19 @@ export default async function AdminHomePage({
   const attentionTotal = cappedGroups.reduce((n, g) => n + g.items.length, 0);
 
   const total = training.overdueCount + attentionTotal;
+  // Assignments (not people) due in the next 7 days. Not urgent enough to count
+  // as "things need you", but the headline must not claim the day is clear
+  // while the Team training card below lists them.
+  const dueThisWeekCount = training.dueThisWeek.reduce(
+    (n, p) => n + p.courses.length,
+    0,
+  );
+  const headline =
+    total > 0
+      ? t("headline", { count: total })
+      : dueThisWeekCount > 0
+        ? t("headlineDueWeek", { count: dueThisWeekCount })
+        : t("headlineClear");
 
   const groupCopy: Record<AttentionGroup["kind"], GroupCopy> = {
     invite: {
@@ -378,9 +391,7 @@ export default async function AdminHomePage({
       {/* Primary call to action: Managers/Admins can create procedures; Supervisors assign training */}
       <HomeHeader
         place={dateLabel}
-        headline={
-          total === 0 ? t("headlineClear") : t("headline", { count: total })
-        }
+        headline={headline}
         actions={
           canManage
             ? [

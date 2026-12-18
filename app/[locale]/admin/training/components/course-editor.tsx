@@ -28,6 +28,7 @@ import {
   ModalFooter,
 } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
+import { navigateAway, useLeaveGuard } from "@/components/ui/leave-guard";
 import { ChapterContentEditor } from "./chapter-content-editor";
 import { CourseDetailsStep } from "./course-details-step";
 import { CourseChaptersStep } from "./course-chapters-step";
@@ -65,6 +66,9 @@ export function CourseEditor({
   const isEs = locale === "es";
 
   const isEditMode = mode === "edit" || Boolean(propCourseId || initialCourse);
+  // Courses have no draft state on the server: an existing course is live, so
+  // its edits are kept here and only reach employees on "Publish changes".
+  const isLiveCourse = isEditMode && initialCourse?.status === "published";
   const effectiveInitialId = propCourseId || initialCourse?.id;
   const saveCourseMutation = useSaveCourse();
   const updateCourseMutation = useUpdateCourse();
@@ -81,6 +85,8 @@ export function CourseEditor({
     "content" | "quiz"
   >("content");
   const [isDirty, setIsDirty] = React.useState(false);
+  // The open chapter editor has edits that are not in `chapters` yet.
+  const [chapterDirty, setChapterDirty] = React.useState(false);
 
   const isSavingChapterMutationRef = React.useRef(false);
 
@@ -340,9 +346,8 @@ export function CourseEditor({
 
     // If the course is already published, keep details in local draft state
     // so the admin can publish all updates together via the confirmation modal.
-    if (isEditMode && initialCourse?.status === "published") {
-      setSaveSuccess(true);
-      setTimeout(() => setSaveSuccess(false), 2500);
+    if (isLiveCourse) {
+      notifyNotPublished(isEs ? "Detalles actualizados" : "Details updated");
       return;
     }
 
@@ -363,6 +368,7 @@ export function CourseEditor({
         setSaveSuccess(true);
         setIsDirty(false);
         setTimeout(() => setSaveSuccess(false), 2500);
+        toast.success(isEs ? "Detalles guardados" : "Details saved");
       } catch (err) {
         console.error("Failed to update course details via API:", err);
         setError(
@@ -376,6 +382,16 @@ export function CourseEditor({
     } else {
       setIsDirty(true);
     }
+  };
+
+  // A live course's edit was kept locally: say it is not live yet. The
+  // "Publish changes" button at the top of the course page is the way to go live.
+  const notifyNotPublished = (what: string): void => {
+    toast.success(what, {
+      description: isEs
+        ? "Publica los cambios para que los empleados los vean."
+        : "Publish changes so employees see them.",
+    });
   };
 
   // Save the entire course (persisting to server)
@@ -484,10 +500,29 @@ export function CourseEditor({
 
         setSaveSuccess(true);
         setIsDirty(false);
+        toast.success(
+          isLiveCourse
+            ? isEs
+              ? "Cambios publicados"
+              : "Changes published"
+            : isEs
+              ? "Curso guardado"
+              : "Course saved",
+          isLiveCourse
+            ? {
+                description: isEs
+                  ? "Los empleados ya ven la versión actualizada."
+                  : "Employees now see the updated version.",
+              }
+            : undefined,
+        );
         if (options?.redirectAfter !== false) {
           const redirectTargetId = savedCourse.id || effectiveId;
           setTimeout(() => {
-            router.push(`/${locale}/admin/training/${redirectTargetId}`);
+            navigateAway(
+              router,
+              `/${locale}/admin/training/${redirectTargetId}`,
+            );
           }, 600);
         } else {
           if (
@@ -570,23 +605,42 @@ export function CourseEditor({
   /* =========================================================================
      STEP 1: DETAILS ONLY (Course Name & Purpose required, nothing else)
      ========================================================================= */
+  // Unsaved work: ask before a link, a tab close, a reload, or Cancel throws it
+  // away. A new course counts as soon as a name or purpose is typed.
+  const startedNewCourse =
+    step === "details" &&
+    !isEditMode &&
+    Boolean(
+      courseTitle.en.trim() ||
+      courseTitle.es.trim() ||
+      coursePurpose.en.trim() ||
+      coursePurpose.es.trim(),
+    );
+  const leaveGuard = useLeaveGuard(
+    !isSaving && (isDirty || chapterDirty || startedNewCourse),
+    locale,
+  );
+
   if (step === "details" && !isEditMode) {
     return (
-      <CourseDetailsStep
-        locale={locale}
-        isEs={isEs}
-        courseTitle={courseTitle}
-        setCourseTitle={setCourseTitle}
-        coursePurpose={coursePurpose}
-        setCoursePurpose={setCoursePurpose}
-        titleError={titleError}
-        setTitleError={setTitleError}
-        purposeError={purposeError}
-        setPurposeError={setPurposeError}
-        error={error}
-        setError={setError}
-        onProceed={handleProceedToAddChapter}
-      />
+      <>
+        {leaveGuard.dialog}
+        <CourseDetailsStep
+          locale={locale}
+          isEs={isEs}
+          courseTitle={courseTitle}
+          setCourseTitle={setCourseTitle}
+          coursePurpose={coursePurpose}
+          setCoursePurpose={setCoursePurpose}
+          titleError={titleError}
+          setTitleError={setTitleError}
+          purposeError={purposeError}
+          setPurposeError={setPurposeError}
+          error={error}
+          setError={setError}
+          onProceed={handleProceedToAddChapter}
+        />
+      </>
     );
   }
 
@@ -599,70 +653,88 @@ export function CourseEditor({
       : chapters.length + 1;
 
     return (
-      <ChapterContentEditor
-        locale={locale}
-        courseName={courseName}
-        chapterNumber={chapterNum}
-        initialChapter={editingChapter}
-        initialStep={chapterInitialStep}
-        onSave={(savedChapter) => {
-          const exists = chapters.some((c) => c.id === savedChapter.id);
-          const next = exists
-            ? chapters.map((c) => (c.id === savedChapter.id ? savedChapter : c))
-            : [...chapters, savedChapter];
+      <>
+        {leaveGuard.dialog}
+        <ChapterContentEditor
+          locale={locale}
+          courseName={courseName}
+          chapterNumber={chapterNum}
+          initialChapter={editingChapter}
+          initialStep={chapterInitialStep}
+          onDirty={() => setChapterDirty(true)}
+          applyOnly={isLiveCourse}
+          onSave={async (savedChapter): Promise<boolean> => {
+            const exists = chapters.some((c) => c.id === savedChapter.id);
+            const next = exists
+              ? chapters.map((c) =>
+                  c.id === savedChapter.id ? savedChapter : c,
+                )
+              : [...chapters, savedChapter];
+            const backToCourse = (): void => {
+              setChapterDirty(false);
+              setChapters(next);
+              setEditingChapter(null);
+              setStep("chapters");
+            };
 
-          setChapters(next);
-          setIsDirty(true);
-          setEditingChapter(null);
-          setStep("chapters");
+            // A live course keeps chapter edits here until "Publish changes",
+            // which asks about versions. Nothing to wait for.
+            if (isLiveCourse) {
+              backToCourse();
+              setIsDirty(true);
+              notifyNotPublished(
+                isEs ? "Capítulo actualizado" : "Chapter updated",
+              );
+              return true;
+            }
 
-          // For an already published course, keep chapter updates in local state
-          // so the user can review and click "Publish changes" to trigger the version confirmation modal!
-          if (isEditMode && initialCourse?.status === "published") {
-            return;
-          }
+            if (isSavingChapterMutationRef.current) return false;
+            // No server id yet: this first save is what creates the course.
+            const isFirstSave = !(
+              courseId ||
+              initialCourse?.id ||
+              propCourseId
+            );
+            isSavingChapterMutationRef.current = true;
 
-          if (isSavingChapterMutationRef.current) return;
-          isSavingChapterMutationRef.current = true;
+            const effectiveTitleEn =
+              courseTitle.en.trim() || courseTitle.es.trim();
+            const effectiveTitleEs =
+              courseTitle.es.trim() || courseTitle.en.trim();
+            const effectivePurposeEn =
+              coursePurpose.en.trim() || coursePurpose.es.trim();
+            const effectivePurposeEs =
+              coursePurpose.es.trim() || coursePurpose.en.trim();
 
-          const effectiveTitleEn =
-            courseTitle.en.trim() || courseTitle.es.trim();
-          const effectiveTitleEs =
-            courseTitle.es.trim() || courseTitle.en.trim();
-          const effectivePurposeEn =
-            coursePurpose.en.trim() || coursePurpose.es.trim();
-          const effectivePurposeEs =
-            coursePurpose.es.trim() || coursePurpose.en.trim();
+            const effectiveId =
+              courseId ||
+              initialCourse?.id ||
+              propCourseId ||
+              `course-${
+                effectiveTitleEn
+                  .toLowerCase()
+                  .trim()
+                  .replace(/[^a-z0-9]+/g, "-")
+                  .replace(/^-|-$/g, "") || Date.now()
+              }`;
 
-          const effectiveId =
-            courseId ||
-            initialCourse?.id ||
-            propCourseId ||
-            `course-${
-              effectiveTitleEn
-                .toLowerCase()
-                .trim()
-                .replace(/[^a-z0-9]+/g, "-")
-                .replace(/^-|-$/g, "") || Date.now()
-            }`;
-
-          // Persist to backend so user does NOT have to save again (run once outside state setter)
-          saveCourseMutation
-            .mutateAsync({
-              id: effectiveId,
-              titleEn: effectiveTitleEn,
-              titleEs: effectiveTitleEs,
-              purposeEn: effectivePurposeEn,
-              purposeEs: effectivePurposeEs,
-              chapters: next,
-            })
-            .then((savedCourse) => {
+            // Save first, leave after: the chapter screen keeps its spinner until
+            // the server has the course, and on failure the admin stays on the
+            // chapter with their work intact.
+            try {
+              const savedCourse = await saveCourseMutation.mutateAsync({
+                id: effectiveId,
+                titleEn: effectiveTitleEn,
+                titleEs: effectiveTitleEs,
+                purposeEn: effectivePurposeEn,
+                purposeEs: effectivePurposeEs,
+                chapters: next,
+              });
+              backToCourse();
+              setIsDirty(false);
               if (savedCourse?.id) {
                 setCourseId(savedCourse.id);
-                setSaveSuccess(true);
-                setTimeout(() => setSaveSuccess(false), 2500);
-
-                // If currently on /admin/training/new, update URL to this course's edit page
+                // On /admin/training/new, move the URL to the course edit page.
                 if (
                   typeof window !== "undefined" &&
                   window.location.pathname.includes("/admin/training/new")
@@ -674,26 +746,51 @@ export function CourseEditor({
                   );
                 }
               }
-            })
-            .catch((err) => {
-              console.error(
-                "Failed to auto-save course after chapter edit:",
-                err,
+              toast.success(
+                isFirstSave
+                  ? isEs
+                    ? "Curso creado"
+                    : "Course created"
+                  : isEs
+                    ? "Capítulo guardado"
+                    : "Chapter saved",
+                isFirstSave
+                  ? {
+                      description: isEs
+                        ? "Ya puedes asignarlo a tu equipo."
+                        : "You can assign it to your team now.",
+                    }
+                  : undefined,
               );
-            })
-            .finally(() => {
+              return true;
+            } catch (err) {
+              console.error("Failed to save course after chapter edit:", err);
+              toast.error(
+                isEs
+                  ? "No se pudo guardar el capítulo. Inténtalo de nuevo."
+                  : "Could not save the chapter. Try again.",
+              );
+              return false;
+            } finally {
               isSavingChapterMutationRef.current = false;
-            });
-        }}
-        onCancel={() => {
-          setEditingChapter(null);
-          if (!isEditMode && chapters.length === 0) {
-            setStep("details");
-          } else {
-            setStep("chapters");
-          }
-        }}
-      />
+            }
+          }}
+          onCancel={() => {
+            const leave = (): void => {
+              setChapterDirty(false);
+              setEditingChapter(null);
+              if (!isEditMode && chapters.length === 0) {
+                setStep("details");
+              } else {
+                setStep("chapters");
+              }
+            };
+            // Only the chapter edits are at stake here; course-level edits stay.
+            if (chapterDirty) leaveGuard.confirmLeave(leave);
+            else leave();
+          }}
+        />
+      </>
     );
   }
 
@@ -702,6 +799,7 @@ export function CourseEditor({
      ========================================================================= */
   return (
     <>
+      {leaveGuard.dialog}
       <CourseChaptersStep
         locale={locale}
         isEs={isEs}

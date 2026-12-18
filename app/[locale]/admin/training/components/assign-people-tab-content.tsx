@@ -164,7 +164,7 @@ export function AssignPeopleTabContent({
                   </span>
                   <span
                     className={cn(
-                      "shrink-0 rounded-full border px-2 py-1 text-[11px] font-medium",
+                      "shrink-0 whitespace-nowrap rounded-[var(--radius-sm)] border px-2 py-0.5 text-xs font-semibold",
                       assigned
                         ? "border-[var(--color-line)] text-[var(--color-ink-2)]"
                         : selected
@@ -189,7 +189,7 @@ export function AssignPeopleTabContent({
               return assigned ? (
                 <div
                   key={person.id}
-                  className="flex items-center gap-3 px-3 py-2.5"
+                  className="flex items-center gap-3 px-3 py-2"
                 >
                   {rowContent}
                   {onUnassignPerson && (
@@ -209,7 +209,7 @@ export function AssignPeopleTabContent({
                   type="button"
                   onClick={() => togglePerson(person.id)}
                   className={cn(
-                    "flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-[var(--color-wash)]",
+                    "flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-[var(--color-wash)]",
                     selected && "bg-[var(--color-brand-tint)]/40",
                   )}
                 >

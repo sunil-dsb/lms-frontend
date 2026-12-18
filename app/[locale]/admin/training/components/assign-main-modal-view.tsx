@@ -174,7 +174,7 @@ export function AssignMainModalView({
             : `${targetEmployeeCount + matchedAssignedCount} in total · ${matchedAssignedCount} already have it`}
         </p>
       </div>
-      <span className="shrink-0 rounded-full border border-[var(--color-brand-600)]/20 bg-[var(--color-brand-tint)] px-3 py-1 text-xs font-bold text-[var(--color-brand-700)]">
+      <span className="shrink-0 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--color-brand-600)]/20 bg-[var(--color-brand-tint)] px-2 py-0.5 text-xs font-semibold text-[var(--color-brand-700)]">
         {isFilteringPeople ? (
           <LuLoader className="size-4 animate-spin" />
         ) : isEs ? (
@@ -229,10 +229,10 @@ export function AssignMainModalView({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full p-1.5 sm:p-2 text-[var(--color-ink-3)] hover:bg-[var(--color-wash)] hover:text-[var(--color-ink)] transition-colors cursor-pointer shrink-0"
-              aria-label="Close"
+              className="-mr-2 -mt-1 inline-flex h-tap-admin w-tap-admin shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--color-ink-2)] transition-colors hover:bg-[var(--color-wash)] hover:text-[var(--color-ink)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-600)]/40"
+              aria-label={isEs ? "Cerrar" : "Close"}
             >
-              <LuX className="text-lg sm:text-xl" />
+              <LuX aria-hidden="true" className="size-5" />
             </button>
           </div>
 
@@ -275,7 +275,13 @@ export function AssignMainModalView({
                           : "chapters"}
                       {linkedSopsCount > 0
                         ? `, ${linkedSopsCount} ${
-                            isEs ? "SOPs vinculados" : "procedures linked"
+                            linkedSopsCount === 1
+                              ? isEs
+                                ? "SOP vinculado"
+                                : "procedure linked"
+                              : isEs
+                                ? "SOPs vinculados"
+                                : "procedures linked"
                           }`
                         : ""}
                     </span>
@@ -348,7 +354,7 @@ export function AssignMainModalView({
                           className="inline-flex items-center gap-2 text-xs font-bold text-[var(--color-brand-600)] hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {isRedirecting && (
-                            <LuLoader className="size-3.5 animate-spin" />
+                            <LuLoader className="size-4 animate-spin" />
                           )}
                           <span>
                             {isEs
@@ -389,9 +395,9 @@ export function AssignMainModalView({
                   type="button"
                   onClick={() => setScope("everyone")}
                   className={cn(
-                    "flex-1 py-1.5 sm:py-2 px-1 text-xs sm:text-sm font-medium rounded-full transition-all duration-150 text-center cursor-pointer truncate",
+                    "flex-1 h-tap-admin px-2 text-sm font-medium rounded-full transition-all duration-150 text-center cursor-pointer truncate",
                     scope === "everyone"
-                      ? "bg-[var(--color-brand-600)] text-white shadow-xs font-semibold"
+                      ? "bg-[var(--color-surface)] text-[var(--color-ink)] shadow-sm ring-1 ring-[var(--color-line)] font-semibold"
                       : "text-[var(--color-ink-2)] hover:text-[var(--color-ink)]",
                   )}
                 >
@@ -402,9 +408,9 @@ export function AssignMainModalView({
                   type="button"
                   onClick={() => setScope("station")}
                   className={cn(
-                    "flex-1 py-1 sm:py-2 px-1 text-xs sm:text-sm font-medium rounded-full transition-all duration-150 text-center cursor-pointer truncate",
+                    "flex-1 h-tap-admin px-2 text-sm font-medium rounded-full transition-all duration-150 text-center cursor-pointer truncate",
                     scope === "station"
-                      ? "bg-[var(--color-brand-600)] text-white shadow-xs font-semibold"
+                      ? "bg-[var(--color-surface)] text-[var(--color-ink)] shadow-sm ring-1 ring-[var(--color-line)] font-semibold"
                       : "text-[var(--color-ink-2)] hover:text-[var(--color-ink)]",
                   )}
                 >
@@ -415,9 +421,9 @@ export function AssignMainModalView({
                   type="button"
                   onClick={() => setScope("people")}
                   className={cn(
-                    "flex-1 py-1 sm:py-2 px-1 text-xs sm:text-sm font-medium rounded-full transition-all duration-150 text-center cursor-pointer truncate",
+                    "flex-1 h-tap-admin px-2 text-sm font-medium rounded-full transition-all duration-150 text-center cursor-pointer truncate",
                     scope === "people"
-                      ? "bg-[var(--color-brand-600)] text-white shadow-xs font-semibold"
+                      ? "bg-[var(--color-surface)] text-[var(--color-ink)] shadow-sm ring-1 ring-[var(--color-line)] font-semibold"
                       : "text-[var(--color-ink-2)] hover:text-[var(--color-ink)]",
                   )}
                 >
@@ -426,7 +432,7 @@ export function AssignMainModalView({
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-line)] bg-[var(--color-wash)]/50 px-3 py-2.5">
+            <div className="mt-1 flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-wash)]/50 px-4 py-3">
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-[var(--color-ink)]">
                   {scope === "people"
@@ -449,7 +455,7 @@ export function AssignMainModalView({
                     : `${targetEmployeeCount + matchedAssignedCount} in total · ${matchedAssignedCount} already have it`}
                 </p>
               </div>
-              <span className="shrink-0 rounded-full border border-[var(--color-brand-600)]/20 bg-[var(--color-brand-tint)] px-3 py-1 text-xs font-bold text-[var(--color-brand-700)]">
+              <span className="shrink-0 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--color-brand-600)]/20 bg-[var(--color-brand-tint)] px-2 py-0.5 text-xs font-semibold text-[var(--color-brand-700)]">
                 {isFilteringPeople ? (
                   <LuLoader className="size-4 animate-spin" />
                 ) : targetEmployeeCount > 0 ? (
@@ -502,7 +508,7 @@ export function AssignMainModalView({
                           className={cn(
                             "inline-flex items-center px-3 py-1 text-xs font-medium rounded-full border transition-all cursor-pointer select-none",
                             selectedLocations.size === 0
-                              ? "bg-[var(--color-brand-600)] text-white border-[var(--color-brand-600)] font-semibold shadow-xs"
+                              ? "bg-[var(--color-brand-tint)] text-[var(--color-brand-700)] border-[var(--color-brand-600)]/30 font-semibold"
                               : "bg-[var(--color-surface)] text-[var(--color-ink)] border-[var(--color-line)] hover:border-[var(--color-ink-2)]",
                           )}
                         >
@@ -528,7 +534,7 @@ export function AssignMainModalView({
                                 ? "cursor-pointer"
                                 : "cursor-default",
                               isSel
-                                ? "bg-[var(--color-brand-600)] text-white border-[var(--color-brand-600)] font-semibold shadow-xs"
+                                ? "bg-[var(--color-brand-tint)] text-[var(--color-brand-700)] border-[var(--color-brand-600)]/30 font-semibold"
                                 : "bg-[var(--color-surface)] text-[var(--color-ink)] border-[var(--color-line)] hover:border-[var(--color-ink-2)]",
                             )}
                           >
@@ -568,7 +574,7 @@ export function AssignMainModalView({
                             className={cn(
                               "inline-flex items-center px-3 py-1 text-xs font-medium rounded-full border transition-all cursor-pointer select-none",
                               isSel
-                                ? "bg-[var(--color-brand-600)] text-white border-[var(--color-brand-600)] font-semibold shadow-xs"
+                                ? "bg-[var(--color-brand-tint)] text-[var(--color-brand-700)] border-[var(--color-brand-600)]/30 font-semibold"
                                 : "bg-[var(--color-surface)] text-[var(--color-ink)] border-[var(--color-line)] hover:border-[var(--color-ink-2)]",
                             )}
                           >
@@ -775,36 +781,9 @@ export function AssignMainModalView({
               </div>
             ) : scope === "everyone" ? (
               <div className="mt-2 flex min-h-0 flex-1 flex-col gap-3 animate-in fade-in duration-150">
-                <div className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-wash)]/40 p-4 flex items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <p className="text-sm font-semibold text-[var(--color-ink)]">
-                      {isEs
-                        ? "Asignar a todos los empleados"
-                        : "Assign to all employees"}
-                    </p>
-                    <p className="text-xs text-[var(--color-ink-2)]">
-                      {isLoadingData
-                        ? isEs
-                          ? "Cargando empleados disponibles..."
-                          : "Loading available employees..."
-                        : isEs
-                          ? `Todos los empleados activos y pendientes recibir�n este curso.`
-                          : `Everyone without an existing assignment will be added.`}
-                    </p>
-                  </div>
-                  <span
-                    style={{ padding: "6px 14px" }}
-                    className="text-sm font-bold text-[var(--color-brand-700)] bg-[var(--color-brand-tint)] rounded-full border border-[var(--color-brand-600)]/20 shrink-0"
-                  >
-                    {isLoadingData ? (
-                      <LuLoader className="animate-spin text-sm" />
-                    ) : (
-                      `${targetEmployeeCount} ${isEs ? "por asignar" : "to add"}`
-                    )}
-                  </span>
-                </div>
+                {/* The count lives in the summary above; no second "to add" card. */}
                 {showLocationFilter && locationsList.length > 1 && (
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     <p className="text-xs font-medium text-[var(--color-ink-2)]">
                       {isEs ? "¿Dónde trabajan?" : "Where do they work?"}
                     </p>
@@ -819,7 +798,7 @@ export function AssignMainModalView({
                         className={cn(
                           "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
                           !selectedLocations || selectedLocations.size === 0
-                            ? "border-[var(--color-brand-600)] bg-[var(--color-brand-600)] text-white font-semibold"
+                            ? "border-[var(--color-brand-600)]/30 bg-[var(--color-brand-tint)] text-[var(--color-brand-700)] font-semibold"
                             : "border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-ink-2)] hover:bg-[var(--color-wash)]",
                         )}
                       >
@@ -835,7 +814,7 @@ export function AssignMainModalView({
                             className={cn(
                               "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
                               active
-                                ? "border-[var(--color-brand-600)] bg-[var(--color-brand-600)] text-white font-semibold"
+                                ? "border-[var(--color-brand-600)]/30 bg-[var(--color-brand-tint)] text-[var(--color-brand-700)] font-semibold"
                                 : "border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-ink-2)] hover:bg-[var(--color-wash)]",
                             )}
                           >
@@ -856,14 +835,14 @@ export function AssignMainModalView({
                         className={cn(
                           "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
                           everyoneRoleFilter === filter
-                            ? "border-[var(--color-brand-600)] bg-[var(--color-brand-600)] text-white font-semibold"
+                            ? "border-[var(--color-brand-600)]/30 bg-[var(--color-brand-tint)] text-[var(--color-brand-700)] font-semibold"
                             : "border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-ink-2)] hover:bg-[var(--color-wash)]",
                         )}
                       >
                         {filter === "all"
                           ? isEs
-                            ? "Todos"
-                            : "Everyone"
+                            ? "Todos los empleados"
+                            : "All employees"
                           : isEs
                             ? "Supervisores"
                             : "Supervisors"}
@@ -890,7 +869,7 @@ export function AssignMainModalView({
                         <div
                           key={employee.id}
                           className={cn(
-                            "flex items-center gap-3 px-4 py-2.5",
+                            "flex items-center gap-3 px-4 py-2",
                             assigned && "bg-[var(--color-wash)]/50",
                           )}
                         >
@@ -909,12 +888,12 @@ export function AssignMainModalView({
                             </p>
                             <p className="truncate text-xs text-[var(--color-ink-2)]">
                               {employee.station ||
-                                (isEs ? "Sin estaci�n" : "Unassigned")}
+                                (isEs ? "Sin estación" : "Unassigned")}
                             </p>
                           </div>
                           <span
                             className={cn(
-                              "shrink-0 rounded-full border px-2 py-1 text-[11px] font-semibold",
+                              "shrink-0 whitespace-nowrap rounded-[var(--radius-sm)] border px-2 py-0.5 text-xs font-semibold",
                               assigned
                                 ? "border-[var(--color-line)] text-[var(--color-ink-2)]"
                                 : "border-[var(--color-ok)]/30 bg-[var(--color-ok-tint)] text-[var(--color-ok)]",
@@ -1066,7 +1045,7 @@ export function AssignMainModalView({
                 : "Add quiz questions to each chapter to assign this course"
               : undefined
           }
-          className="text-xs sm:text-sm font-semibold px-4 sm:px-5 py-1.5 sm:py-2 rounded-full shadow-xs cursor-pointer flex-1 sm:flex-none justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+          className="text-xs sm:text-sm font-semibold px-4 sm:px-5 py-2 sm:py-2 rounded-full shadow-xs cursor-pointer flex-1 sm:flex-none justify-center disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {step === 1
             ? isEs

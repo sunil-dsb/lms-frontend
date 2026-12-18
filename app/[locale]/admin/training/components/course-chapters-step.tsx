@@ -12,6 +12,7 @@ import {
   LuUserPlus,
 } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
+import { LoadingButton } from "@/components/ui/loading-button";
 import {
   Modal,
   ModalHeader,
@@ -208,7 +209,10 @@ export function CourseChaptersStep({
   };
   return (
     <>
-      <div className="mx-auto max-w-4xl space-y-6 pb-16 animate-in fade-in duration-200">
+      <div
+        aria-busy={isSaving || undefined}
+        className="mx-auto max-w-4xl space-y-6 pb-16 animate-in fade-in duration-200"
+      >
         {/* Breadcrumbs */}
         <nav
           aria-label="Breadcrumb"
@@ -324,32 +328,26 @@ export function CourseChaptersStep({
                 type="button"
                 variant="ghost"
                 size="sm"
+                disabled={isSaving}
                 onClick={() => setIsEditingDetails(false)}
               >
                 {isEs ? "Cancelar" : "Cancel"}
               </Button>
-              <Button
+              <LoadingButton
                 type="button"
                 variant="primary"
                 size="sm"
                 onClick={handleSaveDetailsEdit}
-                disabled={isSaving}
+                loading={isSaving}
+                loadingLabel={isEs ? "Guardando…" : "Saving…"}
                 className={
                   saveSuccess
                     ? "!bg-[var(--color-ok)] !text-white !border-[var(--color-ok)] hover:!bg-[var(--color-ok-700)] shadow-sm transition-all duration-200 !opacity-100 font-semibold"
-                    : isSaving
-                      ? "!opacity-90 font-medium"
-                      : ""
+                    : undefined
                 }
               >
-                {isSaving
-                  ? isEs
-                    ? "Guardando..."
-                    : "Saving..."
-                  : isEs
-                    ? "Guardar cambios"
-                    : "Save changes"}
-              </Button>
+                {isEs ? "Guardar cambios" : "Save changes"}
+              </LoadingButton>
             </div>
           </div>
         ) : (
@@ -365,7 +363,13 @@ export function CourseChaptersStep({
                     {isDirty && (
                       <span className="inline-flex items-center gap-2 px-3 py-1 rounded-[var(--radius-sm)] text-xs font-semibold bg-[var(--color-warn-tint)] text-[var(--color-warn-ink)] border border-[var(--color-warn-tint-2)] shrink-0 shadow-xs">
                         <span className="size-2 rounded-full bg-[var(--color-warn)] animate-pulse" />
-                        {isEs ? "Cambios sin guardar" : "Unsaved changes"}
+                        {initialCourse?.status === "published"
+                          ? isEs
+                            ? "Sin publicar"
+                            : "Not published"
+                          : isEs
+                            ? "Cambios sin guardar"
+                            : "Unsaved changes"}
                       </span>
                     )}
                   </div>
@@ -373,11 +377,19 @@ export function CourseChaptersStep({
                     {coursePurposeText ||
                       (isEs ? "Sin propósito asignado" : "No purpose provided")}
                   </p>
+                  {isDirty && initialCourse?.status === "published" ? (
+                    <p className="mt-1 text-xs text-[var(--color-warn-ink)]">
+                      {isEs
+                        ? "Los empleados siguen viendo la última versión publicada. Publica los cambios para actualizarla."
+                        : "Employees still see the last published version. Publish changes to update it."}
+                    </p>
+                  ) : null}
                 </div>
                 <Button
                   type="button"
                   variant="surface"
                   icon={LuPencil}
+                  disabled={isSaving}
                   onClick={handleOpenEditDetails}
                   className="shrink-0 text-xs font-semibold shadow-xs"
                 >
@@ -392,45 +404,39 @@ export function CourseChaptersStep({
                 type="button"
                 variant="surface"
                 icon={LuUserPlus}
-                disabled={!assignmentCourse}
+                disabled={!assignmentCourse || isSaving}
                 onClick={() => setIsAssignModalOpen(true)}
               >
                 {isEs ? "Asignar" : "Assign"}
               </Button>
 
               {(isDirty || initialCourse?.status === "published") && (
-                <Button
+                <LoadingButton
                   type="button"
                   variant={isDirty ? "primary" : "surface"}
                   icon={saveSuccess ? LuCheck : undefined}
                   onClick={() => handleSaveCourse({ redirectAfter: true })}
-                  disabled={
-                    isSaving || !courseName.trim() || !coursePurposeText.trim()
-                  }
+                  loading={isSaving}
+                  loadingLabel={isEs ? "Guardando…" : "Saving…"}
+                  disabled={!courseName.trim() || !coursePurposeText.trim()}
                   className={
                     saveSuccess
                       ? "!bg-[var(--color-ok)] !text-white !border-[var(--color-ok)] hover:!bg-[var(--color-ok-700)] shadow-sm transition-all duration-200 !opacity-100 font-semibold"
-                      : isSaving
-                        ? "!opacity-90 font-medium"
-                        : ""
+                      : undefined
                   }
                 >
-                  {isSaving
+                  {saveSuccess
                     ? isEs
-                      ? "Guardando..."
-                      : "Saving..."
-                    : saveSuccess
-                      ? isEs
-                        ? "Guardado"
-                        : "Saved"
-                      : isEs
-                        ? initialCourse?.status === "published"
-                          ? "Publicar cambios"
-                          : "Guardar cambios"
-                        : initialCourse?.status === "published"
-                          ? "Publish changes"
-                          : "Save changes"}
-                </Button>
+                      ? "Guardado"
+                      : "Saved"
+                    : isEs
+                      ? initialCourse?.status === "published"
+                        ? "Publicar cambios"
+                        : "Guardar cambios"
+                      : initialCourse?.status === "published"
+                        ? "Publish changes"
+                        : "Save changes"}
+                </LoadingButton>
               )}
             </div>
           </div>
@@ -493,14 +499,25 @@ export function CourseChaptersStep({
               </p>
 
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                <Button type="button" variant="primary" onClick={onAddChapter}>
+                <Button
+                  type="button"
+                  variant="primary"
+                  disabled={isSaving}
+                  onClick={onAddChapter}
+                >
                   {isEs ? "Agregar capítulo +" : "Add chapter +"}
                 </Button>
               </div>
             </div>
           ) : (
             <div>
-              <ul className="divide-y divide-[var(--color-line-2)]">
+              <ul
+                className={
+                  isSaving
+                    ? "divide-y divide-[var(--color-line-2)] pointer-events-none select-none opacity-60 transition-opacity"
+                    : "divide-y divide-[var(--color-line-2)] transition-opacity"
+                }
+              >
                 {chapters.map((ch, idx) => (
                   <CourseChapterItem
                     key={ch.id}
@@ -535,6 +552,7 @@ export function CourseChaptersStep({
                   size="sm"
                   variant="primary"
                   icon={LuPlus}
+                  disabled={isSaving}
                   onClick={onAddChapter}
                 >
                   {isEs ? "Agregar capítulo" : "Add chapter"}

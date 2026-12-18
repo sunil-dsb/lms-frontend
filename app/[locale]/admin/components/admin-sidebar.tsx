@@ -270,7 +270,6 @@ export function Sidebar({
           </div>
         </div>
       </div>
-      <span aria-hidden="true" className="block h-0.5 shrink-0 bg-brand-600" />
 
       <nav className="flex-1 overflow-y-auto px-3 pb-4 pt-4">
         {groups.map((group) => {
@@ -310,12 +309,12 @@ export function Sidebar({
         })}
       </nav>
 
-      <div className="border-t border-sidebar-line p-3">
+      <div className="flex h-footbar shrink-0 items-center gap-1 border-t border-sidebar-line px-3">
         <Link
           href={`/${locale}/admin/profile`}
           onClick={onNavigate}
           aria-label={isEs ? "Ver mi perfil" : "View my profile"}
-          className="flex items-center gap-3 rounded-md px-2 py-2 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-2 py-2 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
         >
           <span
             aria-hidden="true"
@@ -345,15 +344,16 @@ export function Sidebar({
           <button
             type="submit"
             onClick={onNavigate}
+            aria-label={signOutLabel}
+            title={signOutLabel}
             className={cn(
-              "flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-left",
-              "text-sm font-normal text-sidebar-muted",
+              "flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md",
+              "text-sidebar-muted",
               "transition-colors duration-[var(--dur)] ease-[var(--ease)] hover:bg-white/10 hover:text-white",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70",
             )}
           >
             <LuLogOut aria-hidden="true" className="text-md" />
-            <span className="flex-1 truncate">{signOutLabel}</span>
           </button>
         </form>
       </div>
