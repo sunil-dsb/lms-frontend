@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useTranslations } from "next-intl";
 import { useMe } from "@/services/auth/hooks";
-import { isEmployee } from "@/lib/rbac";
+import { isEmployee, isSupervisor } from "@/lib/rbac";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/components/ui/toast";
 import {
@@ -120,12 +120,15 @@ export function NotificationPreferences() {
   ];
 
   const employeeOnly = isEmployee(me?.role);
+  // Supervisors can assign courses but cannot create them, so "created" is
+  // not part of the notifications they receive.
+  const canCreateCourses = !employeeOnly && !isSupervisor(me?.role);
   const categories: Array<{ key: ToggleKey; label: string }> = [
     {
       key: "courseNotifications",
-      label: employeeOnly
-        ? t("notifications.prefs.coursesEmployee")
-        : t("notifications.prefs.courses"),
+      label: canCreateCourses
+        ? t("notifications.prefs.courses")
+        : t("notifications.prefs.coursesEmployee"),
     },
     {
       key: "procedureNotifications",
