@@ -237,6 +237,7 @@
   --height-bar: var(--topbar-h);
   --width-sidebar: var(--sidebar-w);
   --height-sidebar-head: var(--sidebar-head-h);
+  --height-footbar: var(--footbar-h);
   --width-sheet: var(--sheet-w);
   --max-width-sheet: var(--sheet-max-w);
   --max-width-field-sm: var(--field-sm);

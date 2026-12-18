@@ -248,6 +248,9 @@
   /* admin top bar on mobile. The document's own bar is --bar-h, set on .doc */
   --sidebar-w: 280px;
   /* admin sidebar */
+  --footbar-h: 80px;
+  /* the admin sidebar's profile footer AND every sticky page footer (wizard
+     Save/Next bar, learner "Start chapter" CTA): one height, one seam */
   --sidebar-head-h: 76px;
   /* the photo band at the top of the admin sidebar AND the desktop top bar:
      one height, so the two meet on a single horizontal seam */

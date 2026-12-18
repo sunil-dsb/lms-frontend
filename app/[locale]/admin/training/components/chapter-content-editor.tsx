@@ -5,7 +5,6 @@ import { BackLink } from "@/components/admin/back-link";
 import {
   LuArrowLeft,
   LuBookOpen,
-  LuCheck,
   LuChevronRight,
   LuEye,
   LuFileText,
@@ -49,8 +48,21 @@ interface ChapterContentEditorProps {
   chapterNumber: number;
   initialChapter?: EditorChapter | null;
   initialStep?: WizardStep;
-  onSave: (chapter: EditorChapter) => void;
+  /**
+   * Resolves false when the save failed: the editor then stays open, its
+   * spinner stops, and the work is kept. Until it resolves, the whole screen
+   * is locked with the spinner in the pressed button.
+   */
+  onSave: (chapter: EditorChapter) => void | Promise<boolean>;
   onCancel: () => void;
+  /** Told once, the first time the user changes something here. */
+  onDirty?: () => void;
+  /**
+   * The course is live: saving only applies the chapter to the course being
+   * edited; nothing reaches the server until "Publish changes". The button
+   * says so instead of "Save changes".
+   */
+  applyOnly?: boolean;
 }
 
 type WizardStep = "content" | "quiz";
@@ -63,6 +75,8 @@ export function ChapterContentEditor({
   initialStep = "content",
   onSave,
   onCancel,
+  onDirty,
+  applyOnly = false,
 }: ChapterContentEditorProps): React.ReactElement {
   const isEs = locale === "es";
 
@@ -95,6 +109,15 @@ export function ChapterContentEditor({
   const [purposeError, setPurposeError] = React.useState<string | null>(null);
   const [quizError, setQuizError] = React.useState<string | null>(null);
   const [isSaving, setIsSaving] = React.useState(false);
+
+  // Only user edits mark the chapter dirty (not mount-time normalisation), so
+  // the leave guard never asks about a chapter nobody touched.
+  const dirtyRef = React.useRef(false);
+  const markDirty = React.useCallback(() => {
+    if (dirtyRef.current) return;
+    dirtyRef.current = true;
+    onDirty?.();
+  }, [onDirty]);
 
   const [blocks, setBlocks] = React.useState<ProcedureBlock[]>(() => {
     const raw = initialChapter?.blocks ?? [];
@@ -139,6 +162,7 @@ export function ChapterContentEditor({
       procedureIds,
     };
     setBlocks((prev) => [...prev, newBlock]);
+    markDirty();
     setIsLinkModalOpen(false);
   };
 
@@ -208,7 +232,7 @@ export function ChapterContentEditor({
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (isSaving) return;
     const titleEn = title.en.trim();
     const titleEs = title.es.trim();
@@ -339,7 +363,8 @@ export function ChapterContentEditor({
     };
 
     setIsSaving(true);
-    onSave(saved);
+    const ok = await onSave(saved);
+    if (ok === false) setIsSaving(false);
   };
 
   const handleOpenPreview = () => {
@@ -431,6 +456,7 @@ export function ChapterContentEditor({
                   value={title}
                   onChange={(next) => {
                     setTitle(next);
+                    markDirty();
                     if ((next.en || next.es)?.trim()) {
                       setTitleError(null);
                     }
@@ -460,6 +486,7 @@ export function ChapterContentEditor({
                   value={purpose}
                   onChange={(next) => {
                     setPurpose(next);
+                    markDirty();
                     if ((next.en || next.es)?.trim()) {
                       setPurposeError(null);
                     }
@@ -512,7 +539,10 @@ export function ChapterContentEditor({
           >
             <NotionBlockList
               blocks={blocks}
-              onChange={setBlocks}
+              onChange={(next) => {
+                setBlocks(next);
+                markDirty();
+              }}
               allowLinkProcedure={true}
               locale={locale}
             />
@@ -572,6 +602,7 @@ export function ChapterContentEditor({
             }}
             onChange={(next) => {
               setQuiz(next);
+              markDirty();
               if (quizError) setQuizError(null);
             }}
           />
@@ -593,7 +624,7 @@ export function ChapterContentEditor({
       </div>
 
       {/* Sticky wizard footer bar like in procedure editor */}
-      <footer className="fixed bottom-0 left-0 lg:left-[var(--sidebar-w)] right-0 z-20 flex items-center justify-between gap-2 border-t border-[var(--color-line-2)] bg-[var(--color-surface)] px-3 py-3 shadow-e2 sm:px-8 sm:py-3">
+      <footer className="fixed bottom-0 left-0 lg:left-[var(--sidebar-w)] right-0 z-20 lg:h-footbar lg:py-0 flex items-center justify-between gap-2 border-t border-[var(--color-line-2)] bg-[var(--color-surface)] px-3 py-3 shadow-e2 sm:px-8 sm:py-3">
         <Button
           type="button"
           variant="ghost"
@@ -611,16 +642,29 @@ export function ChapterContentEditor({
                 <LoadingButton
                   type="button"
                   variant="surface"
-                  icon={LuCheck}
                   loading={isSaving}
                   loadingLabel={isEs ? "Guardando…" : "Saving…"}
                   disabled={!hasTitle || !hasPurpose}
                   onClick={handleSave}
                   className="px-3 sm:px-4 text-xs sm:text-sm"
                 >
-                  <span className="sm:hidden">{isEs ? "Guardar" : "Save"}</span>
+                  <span className="sm:hidden">
+                    {applyOnly
+                      ? isEs
+                        ? "Aplicar"
+                        : "Apply"
+                      : isEs
+                        ? "Guardar"
+                        : "Save"}
+                  </span>
                   <span className="hidden sm:inline">
-                    {isEs ? "Guardar cambios" : "Save changes"}
+                    {applyOnly
+                      ? isEs
+                        ? "Aplicar al curso"
+                        : "Apply to course"
+                      : isEs
+                        ? "Guardar cambios"
+                        : "Save changes"}
                   </span>
                 </LoadingButton>
               )}
@@ -650,15 +694,28 @@ export function ChapterContentEditor({
               <LoadingButton
                 type="button"
                 variant="primary"
-                icon={LuCheck}
                 loading={isSaving}
                 loadingLabel={isEs ? "Guardando…" : "Saving…"}
                 onClick={handleSave}
                 className="px-3 sm:px-4 text-xs sm:text-sm"
               >
-                <span className="sm:hidden">{isEs ? "Guardar" : "Save"}</span>
+                <span className="sm:hidden">
+                  {applyOnly
+                    ? isEs
+                      ? "Aplicar"
+                      : "Apply"
+                    : isEs
+                      ? "Guardar"
+                      : "Save"}
+                </span>
                 <span className="hidden sm:inline">
-                  {isEs ? "Guardar cambios" : "Save changes"}
+                  {applyOnly
+                    ? isEs
+                      ? "Aplicar al curso"
+                      : "Apply to course"
+                    : isEs
+                      ? "Guardar cambios"
+                      : "Save changes"}
                 </span>
               </LoadingButton>
             </div>

@@ -57,11 +57,29 @@ export const dummyTranslate = (
 // Same self-contained strings as LocalisedInput — they follow the UI locale
 // (the language the admin is reading), not the translation target, so an
 // English UI always shows English even when translating into Spanish.
-const STATUS_TEXT: Record<"en" | "es", { translating: string; error: string }> =
-  {
-    en: { translating: "Translating…", error: "Translation failed" },
-    es: { translating: "Traduciendo…", error: "Error al traducir" },
-  };
+//
+// The failure line names the side that is now out of date: the other side
+// keeps its old text, which looks finished but no longer matches. "Failed"
+// alone told the admin nothing they could act on.
+const STATUS_TEXT: Record<
+  "en" | "es",
+  { translating: string; error: Record<"en" | "es", string> }
+> = {
+  en: {
+    translating: "Translating…",
+    error: {
+      es: "Couldn't auto-translate. Update the Spanish yourself.",
+      en: "Couldn't auto-translate. Update the English yourself.",
+    },
+  },
+  es: {
+    translating: "Traduciendo…",
+    error: {
+      es: "No se pudo traducir. Actualiza el español a mano.",
+      en: "No se pudo traducir. Actualiza el inglés a mano.",
+    },
+  },
+};
 
 export function BilingualInput({
   label,
@@ -230,11 +248,11 @@ export function BilingualInput({
             />
           )}
           <span>
-            {
-              STATUS_TEXT[locale === "es" ? "es" : "en"][
-                status === "error" ? "error" : "translating"
-              ]
-            }
+            {status === "error"
+              ? STATUS_TEXT[locale === "es" ? "es" : "en"].error[
+                  activeTarget ?? "es"
+                ]
+              : STATUS_TEXT[locale === "es" ? "es" : "en"].translating}
           </span>
         </span>
       )}

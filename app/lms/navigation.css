@@ -7,12 +7,25 @@
   display: inline-flex;
   align-items: center;
   gap: var(--s-3);
-  background: var(--ink);
-  color: var(--on-fill);
+  background: var(--ok-tint);
+  color: var(--ok);
+  border: 1px solid var(--ok-tint);
   border-radius: var(--r-lg);
   padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4);
   box-shadow: var(--e-3);
   max-width: 420px;
+}
+
+.toast.warn {
+  background: var(--warn-tint);
+  color: var(--warn-ink);
+  border-color: var(--warn-tint);
+}
+
+.toast.bad {
+  background: var(--bad-tint);
+  color: var(--bad);
+  border-color: var(--bad-tint);
 }
 
 .toast .ico {
@@ -38,13 +51,15 @@
 
 /* Full target height without a taller toast: the button overlaps the padding */
 .toast .btn-ghost {
-  color: var(--on-fill);
+  color: var(--brand-700);
+  background: var(--brand-tint);
+  border-radius: var(--r-pill);
   min-height: var(--tap-employee);
   margin: calc(var(--s-3) * -1) 0;
 }
 
 .toast .btn-ghost:hover {
-  background: var(--on-dark-2);
+  background: var(--brand-600);
   color: var(--on-fill);
 }
 

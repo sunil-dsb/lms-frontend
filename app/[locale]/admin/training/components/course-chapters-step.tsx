@@ -363,7 +363,13 @@ export function CourseChaptersStep({
                     {isDirty && (
                       <span className="inline-flex items-center gap-2 px-3 py-1 rounded-[var(--radius-sm)] text-xs font-semibold bg-[var(--color-warn-tint)] text-[var(--color-warn-ink)] border border-[var(--color-warn-tint-2)] shrink-0 shadow-xs">
                         <span className="size-2 rounded-full bg-[var(--color-warn)] animate-pulse" />
-                        {isEs ? "Cambios sin guardar" : "Unsaved changes"}
+                        {initialCourse?.status === "published"
+                          ? isEs
+                            ? "Sin publicar"
+                            : "Not published"
+                          : isEs
+                            ? "Cambios sin guardar"
+                            : "Unsaved changes"}
                       </span>
                     )}
                   </div>
@@ -371,6 +377,13 @@ export function CourseChaptersStep({
                     {coursePurposeText ||
                       (isEs ? "Sin propósito asignado" : "No purpose provided")}
                   </p>
+                  {isDirty && initialCourse?.status === "published" ? (
+                    <p className="mt-1 text-xs text-[var(--color-warn-ink)]">
+                      {isEs
+                        ? "Los empleados siguen viendo la última versión publicada. Publica los cambios para actualizarla."
+                        : "Employees still see the last published version. Publish changes to update it."}
+                    </p>
+                  ) : null}
                 </div>
                 <Button
                   type="button"
