@@ -68,6 +68,7 @@ export function CourseChaptersView({
     courseId,
     title,
     purpose,
+    coverImage,
     progressPercent,
     chapters,
     nextChapterNumber,
@@ -165,6 +166,7 @@ export function CourseChaptersView({
             locale={locale}
             title={title}
             purpose={purpose}
+            coverImage={coverImage}
             version={data.version}
             progressPercent={effectiveProgressPercent}
             completedChaptersCount={effectiveCompletedCount}

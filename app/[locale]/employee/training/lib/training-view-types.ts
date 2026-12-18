@@ -9,6 +9,7 @@ export interface EmployeeTrainingItem {
   title: string;
   isRequired: boolean;
   purpose?: string;
+  coverImage?: string | null;
   stationTag?: string;
   chapterCount: number;
   completedCount: number;

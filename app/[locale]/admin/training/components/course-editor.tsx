@@ -108,6 +108,9 @@ export function CourseEditor({
     en: initialCourse?.purposeEn || initialCourse?.purposeEs || "",
     es: initialCourse?.purposeEs || initialCourse?.purposeEn || "",
   });
+  const [courseCoverImage, setCourseCoverImage] = React.useState<string | null>(
+    initialCourse?.coverImage ?? null,
+  );
 
   const courseName =
     (isEs
@@ -136,12 +139,14 @@ export function CourseEditor({
         en: initialCourse.purposeEn || initialCourse.purposeEs || "",
         es: initialCourse.purposeEs || initialCourse.purposeEn || "",
       });
+      setCourseCoverImage(initialCourse.coverImage ?? null);
     }
   }, [
     initialCourse?.titleEn,
     initialCourse?.titleEs,
     initialCourse?.purposeEn,
     initialCourse?.purposeEs,
+    initialCourse?.coverImage,
   ]);
 
   // Sync initialChapters into state when refreshed from server
@@ -322,6 +327,7 @@ export function CourseEditor({
   const handleSaveDetails = async (
     nextTitle: BilingualValue,
     nextPurpose: BilingualValue,
+    nextCoverImage: string | null,
   ) => {
     const valErr = validateCourseForm({
       scope: "details",
@@ -342,6 +348,7 @@ export function CourseEditor({
 
     setCourseTitle({ en: nextTitleEn, es: nextTitleEs });
     setCoursePurpose({ en: nextPurposeEn, es: nextPurposeEs });
+    setCourseCoverImage(nextCoverImage);
     setIsDirty(true);
 
     // If the course is already published, keep details in local draft state
@@ -363,6 +370,7 @@ export function CourseEditor({
             titleEs: nextTitleEs,
             purposeEn: nextPurposeEn,
             purposeEs: nextPurposeEs,
+            coverImage: nextCoverImage,
           },
         });
         setSaveSuccess(true);
@@ -466,6 +474,7 @@ export function CourseEditor({
         titleEs: effectiveTitleEs,
         purposeEn: effectivePurposeEn,
         purposeEs: effectivePurposeEs,
+        coverImage: courseCoverImage,
         linkedSops,
         chapters,
         ...(options?.createNewVersion ? { createNewVersion: true } : {}),
@@ -632,6 +641,11 @@ export function CourseEditor({
           setCourseTitle={setCourseTitle}
           coursePurpose={coursePurpose}
           setCoursePurpose={setCoursePurpose}
+          courseCoverImage={courseCoverImage}
+          setCourseCoverImage={(next) => {
+            setCourseCoverImage(next);
+            setIsDirty(true);
+          }}
           titleError={titleError}
           setTitleError={setTitleError}
           purposeError={purposeError}
@@ -728,6 +742,7 @@ export function CourseEditor({
                 titleEs: effectiveTitleEs,
                 purposeEn: effectivePurposeEn,
                 purposeEs: effectivePurposeEs,
+                coverImage: courseCoverImage,
                 chapters: next,
               });
               backToCourse();
@@ -809,6 +824,7 @@ export function CourseEditor({
         initialCourse={initialCourse}
         courseTitle={courseTitle}
         coursePurpose={coursePurpose}
+        courseCoverImage={courseCoverImage}
         chapters={chapters}
         proceduresMap={proceduresMap}
         fetchedProcedures={fetchedProcedures}

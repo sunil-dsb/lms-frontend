@@ -26,6 +26,7 @@ import {
 import type { Procedure, ProcedureBlock } from "@/lib/types";
 import type { EditorChapter } from "./course-editor";
 import { CourseChapterItem } from "./course-chapter-item";
+import { CourseCoverPicker } from "./course-cover-picker";
 import { CourseAssignmentModal } from "./course-assignment-modal";
 import { toast } from "@/components/ui/toast";
 import { validateCourseForm, scrollToTarget } from "./course-editor-validation";
@@ -39,6 +40,7 @@ interface CourseChaptersStepProps {
   initialCourse?: Procedure | null;
   courseTitle: BilingualValue;
   coursePurpose: BilingualValue;
+  courseCoverImage: string | null;
   chapters: EditorChapter[];
   proceduresMap: Map<string, Procedure>;
   fetchedProcedures: Record<string, Procedure>;
@@ -50,6 +52,7 @@ interface CourseChaptersStepProps {
   onSaveDetails: (
     nextTitle: BilingualValue,
     nextPurpose: BilingualValue,
+    nextCoverImage: string | null,
   ) => Promise<void>;
   handleSaveCourse: (opts?: {
     redirectAfter?: boolean;
@@ -70,6 +73,7 @@ export function CourseChaptersStep({
   initialCourse,
   courseTitle,
   coursePurpose,
+  courseCoverImage,
   chapters,
   proceduresMap,
   fetchedProcedures,
@@ -91,6 +95,9 @@ export function CourseChaptersStep({
     React.useState<BilingualValue>(courseTitle);
   const [editPurposeDraft, setEditPurposeDraft] =
     React.useState<BilingualValue>(coursePurpose);
+  const [editCoverDraft, setEditCoverDraft] = React.useState<string | null>(
+    courseCoverImage,
+  );
   const [editTitleError, setEditTitleError] = React.useState<string | null>(
     null,
   );
@@ -183,6 +190,7 @@ export function CourseChaptersStep({
   const handleOpenEditDetails = () => {
     setEditTitleDraft({ ...courseTitle });
     setEditPurposeDraft({ ...coursePurpose });
+    setEditCoverDraft(courseCoverImage);
     setEditTitleError(null);
     setEditPurposeError(null);
     setIsEditingDetails(true);
@@ -204,7 +212,7 @@ export function CourseChaptersStep({
     }
     setEditTitleError(null);
     setEditPurposeError(null);
-    await onSaveDetails(editTitleDraft, editPurposeDraft);
+    await onSaveDetails(editTitleDraft, editPurposeDraft, editCoverDraft);
     setIsEditingDetails(false);
   };
   return (
@@ -320,6 +328,21 @@ export function CourseChaptersStep({
                   <span>{editPurposeError}</span>
                 </p>
               )}
+            </div>
+
+            {/* Field 3: Optional cover image */}
+            <div id="field-edit-course-cover" className="space-y-2">
+              <p className="text-sm font-semibold text-[var(--color-ink)]">
+                {isEs ? "Imagen del curso" : "Course image"}{" "}
+                <span className="font-normal text-[var(--color-ink-3)]">
+                  ({isEs ? "opcional" : "optional"})
+                </span>
+              </p>
+              <CourseCoverPicker
+                imageUrl={editCoverDraft}
+                onChange={setEditCoverDraft}
+                isEs={isEs}
+              />
             </div>
 
             {/* Actions */}

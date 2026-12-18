@@ -3,6 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { LuGraduationCap } from "react-icons/lu";
+import { HoverImagePreview } from "@/components/ui/hover-image-preview";
 import type { EmployeeTrainingItem } from "../lib/training-view-types";
 import { DueDateBadge } from "./due-date-badge";
 import { CircularProgress } from "./circular-progress";
@@ -57,51 +59,80 @@ export function TrainingCard({
           </div>
         ) : null}
 
-        {/* Content row: Title + Meta on left, Circular percentage on right */}
+        {/* Content row: cover thumb + Title/Meta on left, Circular percentage on right */}
         <div className="flex items-start justify-between gap-3 sm:gap-4">
-          <div className="min-w-0 flex-1">
-            {/* Title line: Required pill rides just after the title text */}
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="font-[family-name:var(--font-ui)] text-base sm:text-lg font-bold leading-snug text-[var(--color-ink)] group-hover:text-[var(--color-brand-700)] transition-colors duration-[var(--dur)]">
-                {item.title}
-              </h2>
-              {item.version && item.version > 1 ? (
-                <StatusPill tone="info">v{item.version}</StatusPill>
-              ) : null}
-              {item.isRequired ? (
-                <span className="shrink-0 rounded-full bg-[var(--color-brand-600)]/10 px-2 py-1 text-xs font-semibold text-[var(--color-brand-700)]">
-                  {t("requiredCourseBadge")}
-                </span>
-              ) : null}
-            </div>
+          <div className="flex min-w-0 flex-1 items-start gap-3 sm:gap-4">
+            {/* Optional course cover image; falls back to the course icon. */}
+            {item.coverImage ? (
+              <HoverImagePreview src={item.coverImage} alt={item.title}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={item.coverImage}
+                  alt=""
+                  loading="lazy"
+                  className="shrink-0 rounded-lg object-cover object-center"
+                  style={{ width: 64, height: 64, minWidth: 64 }}
+                />
+              </HoverImagePreview>
+            ) : (
+              <span
+                aria-hidden="true"
+                className="flex shrink-0 items-center justify-center rounded-lg bg-[var(--color-panel)] text-[var(--color-ink-2)]"
+                style={{ width: 64, height: 64, minWidth: 64 }}
+              >
+                <LuGraduationCap className="text-2xl" />
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              {/* Title line: Required pill rides just after the title text */}
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="font-[family-name:var(--font-ui)] text-base sm:text-lg font-bold leading-snug text-[var(--color-ink)] group-hover:text-[var(--color-brand-700)] transition-colors duration-[var(--dur)]">
+                  {item.title}
+                </h2>
+                {item.version && item.version > 1 ? (
+                  <StatusPill tone="info">v{item.version}</StatusPill>
+                ) : null}
+                {item.isRequired ? (
+                  <span className="shrink-0 rounded-full bg-[var(--color-brand-600)]/10 px-2 py-1 text-xs font-semibold text-[var(--color-brand-700)]">
+                    {t("requiredCourseBadge")}
+                  </span>
+                ) : null}
+              </div>
 
-            {/* Meta Line: chapters count & duration */}
-            <p className="mt-1 text-sm text-[var(--color-ink-2)] font-normal mb-1">
-              {metaLine}
-            </p>
+              {item.purpose ? (
+                <p className="mt-1 line-clamp-2 text-xs sm:text-sm text-[var(--color-ink-2)] font-normal">
+                  {item.purpose}
+                </p>
+              ) : null}
 
-            {/* Status badge & Due Date Badge below the meta */}
-            <div
-              className="mt-4 flex flex-wrap items-center"
-              style={{ gap: "8px" }}
-            >
-              {item.isUpdated || item.needsRetake ? (
-                <StatusPill tone="warn" className="font-semibold">
-                  {item.hasUnreviewedChanges
-                    ? isEs
-                      ? "Revisar cambios"
-                      : "Review changes"
-                    : isEs
-                      ? "Actualizado"
-                      : "Updated"}
-                </StatusPill>
-              ) : null}
-              <TrainingStatusBadge status={item.status} locale={locale} />
-              {item.dueAt &&
-              item.status !== "complete" &&
-              item.status !== "overdue" ? (
-                <DueDateBadge dueAt={item.dueAt} locale={locale} />
-              ) : null}
+              {/* Meta Line: chapters count & duration */}
+              <p className="mt-1 text-sm text-[var(--color-ink-2)] font-normal mb-1">
+                {metaLine}
+              </p>
+
+              {/* Status badge & Due Date Badge below the meta */}
+              <div
+                className="mt-4 flex flex-wrap items-center"
+                style={{ gap: "8px" }}
+              >
+                {item.isUpdated || item.needsRetake ? (
+                  <StatusPill tone="warn" className="font-semibold">
+                    {item.hasUnreviewedChanges
+                      ? isEs
+                        ? "Revisar cambios"
+                        : "Review changes"
+                      : isEs
+                        ? "Actualizado"
+                        : "Updated"}
+                  </StatusPill>
+                ) : null}
+                <TrainingStatusBadge status={item.status} locale={locale} />
+                {item.dueAt &&
+                item.status !== "complete" &&
+                item.status !== "overdue" ? (
+                  <DueDateBadge dueAt={item.dueAt} locale={locale} />
+                ) : null}
+              </div>
             </div>
           </div>
 

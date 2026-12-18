@@ -99,9 +99,9 @@ export function ChapterQuizFooterNav({
             <button
               type="button"
               onClick={onNext}
-              disabled={isNavDisabled}
+              disabled={isSubmitting}
               className={`flex-1 flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[var(--color-brand-600)] px-6 py-3 text-center font-[family-name:var(--font-ui)] text-base font-semibold text-white transition-all ${
-                isNavDisabled
+                isSubmitting
                   ? "opacity-80 cursor-not-allowed"
                   : "hover:bg-[var(--color-brand-700)] active:scale-[0.99] shadow-md cursor-pointer"
               }`}

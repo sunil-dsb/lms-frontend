@@ -119,6 +119,7 @@ export async function renderTrainingCoursePage({
     titleEs: backendCourse.titleEs,
     purposeEn: backendCourse.purposeEn,
     purposeEs: backendCourse.purposeEs,
+    coverImage: backendCourse.coverImage ?? null,
     version: backendCourse.version ?? 1,
     contentRevision: backendCourse.contentRevision ?? 1,
     changeSummaryEn: backendCourse.changeSummaryEn,

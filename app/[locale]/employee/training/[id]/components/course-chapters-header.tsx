@@ -5,11 +5,13 @@ import { PendingNavButton } from "../../components/pending-nav";
 import { LuChevronLeft, LuClock } from "react-icons/lu";
 import { DueDateBadge } from "../../components/due-date-badge";
 import { StatusPill } from "@/components/ui/status-pill";
+import { HoverImagePreview } from "@/components/ui/hover-image-preview";
 
 interface CourseChaptersHeaderProps {
   locale: string;
   title: string;
   purpose: string;
+  coverImage?: string | null;
   version?: number;
   progressPercent: number;
   completedChaptersCount: number;
@@ -34,6 +36,7 @@ export function CourseChaptersHeader({
   locale,
   title,
   purpose,
+  coverImage,
   version,
   progressPercent,
   completedChaptersCount,
@@ -74,21 +77,38 @@ export function CourseChaptersHeader({
         {extraActions}
       </div>
 
-      {/* Course Title & Purpose */}
-      <div className="space-y-2">
-        <div className="flex items-center gap-2 flex-wrap">
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--color-ink)]">
-            {title}
-          </h1>
-          {version && version > 1 ? (
-            <StatusPill tone="info">v{version}</StatusPill>
+      {/* Course Title & Purpose, with the optional cover thumbnail */}
+      <div className="flex items-start gap-4">
+        {coverImage ? (
+          <HoverImagePreview
+            src={coverImage}
+            alt=""
+            className="hidden sm:inline-flex"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={coverImage}
+              alt=""
+              className="size-16 shrink-0 rounded-lg object-cover object-center"
+              loading="lazy"
+            />
+          </HoverImagePreview>
+        ) : null}
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--color-ink)]">
+              {title}
+            </h1>
+            {version && version > 1 ? (
+              <StatusPill tone="info">v{version}</StatusPill>
+            ) : null}
+          </div>
+          {purpose ? (
+            <p className="text-sm sm:text-base font-normal leading-relaxed text-[var(--color-ink-2)]">
+              {purpose}
+            </p>
           ) : null}
         </div>
-        {purpose ? (
-          <p className="text-sm sm:text-base font-normal leading-relaxed text-[var(--color-ink-2)]">
-            {purpose}
-          </p>
-        ) : null}
       </div>
 
       {/* Metadata Badges Row: Due date badge + Estimated time left */}

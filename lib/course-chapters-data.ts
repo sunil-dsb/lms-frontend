@@ -38,6 +38,7 @@ export interface CourseChaptersViewData {
   courseId: string;
   title: string;
   purpose: string;
+  coverImage?: string | null;
   progressPercent: number;
   chapters: CourseChapter[];
   nextChapterNumber: number | null;
@@ -983,6 +984,7 @@ export function getCourseChaptersViewData(
 ): CourseChaptersViewData {
   const isEs = locale === "es";
   const courseId = course.id;
+  const coverImage = course.coverImage ?? null;
 
   const title =
     (isEs
@@ -1184,6 +1186,7 @@ export function getCourseChaptersViewData(
       courseId,
       title,
       purpose,
+      coverImage,
       progressPercent,
       chapters,
       nextChapterNumber,
