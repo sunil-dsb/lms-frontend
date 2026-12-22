@@ -60,21 +60,33 @@ export function ChapterQuizFooterNav({
   // Review mode (quiz already passed) can always move forward.
   const canGoNext = (isCurrentAnswered || isCompleted) && !isNavDisabled;
   const openingLabel = isEs ? "Abriendo…" : "Opening…";
+  const hasSidebar = sidebarOffsetPx > 0;
 
   return (
     <div
       className={cn(
         "fixed bottom-0 right-0 z-30 flex justify-center left-0",
-        sidebarOffsetPx && sidebarOffsetPx > 0 && "lg:left-[280px]",
+        hasSidebar &&
+          "border-t border-[var(--color-line)] bg-[var(--color-surface)]/95 backdrop-blur-sm lg:h-footbar lg:items-center lg:left-[280px]",
       )}
     >
       <div
-        className="flex w-full max-w-doc items-center gap-3 px-4 sm:px-6 pt-4"
-        style={{
-          paddingBottom: "max(1.5rem, env(safe-area-inset-bottom, 1.5rem))",
-          background:
-            "linear-gradient(to top, var(--color-bg) 60%, color-mix(in srgb, var(--color-bg) 95%, transparent) 80%, transparent 100%)",
-        }}
+        className={cn(
+          "flex w-full max-w-doc items-center gap-3 px-4 sm:px-6",
+          hasSidebar
+            ? "pt-3 pb-[max(1rem,env(safe-area-inset-bottom,1rem))] lg:py-0"
+            : "pt-4",
+        )}
+        style={
+          hasSidebar
+            ? undefined
+            : {
+                paddingBottom:
+                  "max(1.5rem, env(safe-area-inset-bottom, 1.5rem))",
+                background:
+                  "linear-gradient(to top, var(--color-bg) 60%, color-mix(in srgb, var(--color-bg) 95%, transparent) 80%, transparent 100%)",
+              }
+        }
       >
         {/* Previous Question Button */}
         {currentIndex > 0 && (
