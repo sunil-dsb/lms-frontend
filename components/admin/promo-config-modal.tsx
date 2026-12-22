@@ -179,7 +179,9 @@ export function PromoConfigModal({
         promoStartsAt: isPromo ? promoStartsAt : null,
         promoExpiresAt: isPromo ? promoExpiresAt : null,
         promoAudience: selectedStationIds.size > 0 ? "station" : "everyone",
-        stationIds: isPromo ? Array.from(selectedStationIds) : [],
+        // Keep the existing/selected stations even when disabling the promo so
+        // turning a promo off never wipes the procedure's station scope.
+        stationIds: Array.from(selectedStationIds),
       });
       onClose();
     } catch (err) {
@@ -423,6 +425,12 @@ export function PromoConfigModal({
                     </span>
                   </button>
                 </div>
+
+                <p className="text-[11px] leading-relaxed text-[var(--color-ink-3)]">
+                  {isEs
+                    ? "La promoción se muestra a los empleados de las estaciones seleccionadas y a todos los supervisores. Sin estaciones seleccionadas, se muestra a todo el personal."
+                    : "The promo is shown to employees at the selected stations and to all supervisors. With no stations selected, it is shown to all staff."}
+                </p>
 
                 <div className="flex flex-wrap pt-1" style={{ gap: "8px" }}>
                   {stations.map((st) => {

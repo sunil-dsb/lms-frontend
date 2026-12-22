@@ -625,7 +625,9 @@ export function ProcedureEditorView({
                 stations={stations}
                 stationIds={audience.stationIds}
                 onChangeStationIds={(sIds) => {
-                  if (sIds.length > 0) edit(setIsGeneral)(false);
+                  // Promo stations reuse the procedure's station scope, so
+                  // clearing the list returns it to general (all stations).
+                  edit(setIsGeneral)(sIds.length === 0);
                   edit(setAudience)({ ...audience, stationIds: sIds });
                 }}
                 locale={locale}

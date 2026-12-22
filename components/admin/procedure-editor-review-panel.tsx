@@ -406,8 +406,8 @@ export function ProcedureEditorReviewPanel({
                   ) : null}
                   <p className="mt-2 text-sm text-[var(--color-ink-2)]">
                     {isEs
-                      ? "Los platillos en promoción son visibles para todo el personal durante el periodo activo."
-                      : "Promo dishes are visible to all staff during the active window."}
+                      ? "Los platillos en promoción son visibles para empleados de las estaciones seleccionadas (o todo el personal si no hay estaciones) y para todos los supervisores durante el periodo activo."
+                      : "Promo dishes are visible to employees at the selected stations (or all staff if none are selected) and to all supervisors during the active window."}
                   </p>
                 </li>
               ) : null}
