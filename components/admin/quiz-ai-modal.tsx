@@ -59,6 +59,9 @@ interface QuizAiModalProps {
   chapterId?: string | null;
   chapterContext?: QuizAiModalChapterContext | null;
   existingQuestionsCount?: number;
+  /** Questions already in the quiz (prompt plus answer or steps), sent so
+   *  the AI does not generate them again. */
+  existingQuestions?: string[];
   onApplyQuestions: (
     questions: ProcedureQuizQuestion[],
     applyMode: "replace" | "append",
@@ -134,6 +137,7 @@ export function QuizAiModal({
   chapterId,
   chapterContext,
   existingQuestionsCount = 0,
+  existingQuestions,
   onApplyQuestions,
 }: QuizAiModalProps): React.ReactElement | null {
   const locale = useLocale();
@@ -286,6 +290,9 @@ export function QuizAiModal({
                   mcqCount,
                   sequenceCount: seqCount,
                 },
+          existingQuestions: existingQuestions?.length
+            ? existingQuestions.slice(0, 30)
+            : undefined,
         };
         response = await generateQuizFromChapter(payload, {
           signal: ctrl.signal,
@@ -314,6 +321,9 @@ export function QuizAiModal({
                   mcqCount,
                   sequenceCount: seqCount,
                 },
+          existingQuestions: existingQuestions?.length
+            ? existingQuestions.slice(0, 30)
+            : undefined,
         };
         response = await generateQuizFromProcedure(payload, {
           signal: ctrl.signal,

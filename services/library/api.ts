@@ -721,6 +721,8 @@ export interface GenerateQuizApiInput {
     mcqCount?: number;
     sequenceCount?: number;
   };
+  /** Questions already in the quiz, one line each, so the AI avoids them. */
+  existingQuestions?: string[];
 }
 
 export interface GeneratedQuizApiResponse {
@@ -755,6 +757,8 @@ export interface GenerateChapterQuizApiInput {
     mcqCount?: number;
     sequenceCount?: number;
   };
+  /** Questions already in the quiz, one line each, so the AI avoids them. */
+  existingQuestions?: string[];
 }
 
 /** POST /api/v1/quizzes/generate-from-procedure — generate a bilingual quiz with AI.
