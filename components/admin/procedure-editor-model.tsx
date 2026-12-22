@@ -133,24 +133,28 @@ export function useProcedureEditorModel({
     initial?.iconImageUrl ?? null,
   );
 
-  const savedQuiz = initial?.quizId ? getQuizById(initial.quizId) : null;
-  const [quiz, setQuiz] = React.useState<ProcedureQuiz | null>(
-    savedQuiz ? { questions: savedQuiz.questions, attached: true } : null,
-  );
+  const [savedQuiz, setSavedQuiz] =
+    React.useState<ReturnType<typeof getQuizById>>(null);
+  const [quiz, setQuiz] = React.useState<ProcedureQuiz | null>(null);
 
   React.useEffect(() => {
-    if (initial?.quizId && !savedQuiz) {
-      fetchQuizById(initial.quizId).then((loaded) => {
-        // Only load into the procedure editor if the quiz belongs to a procedure
-        if (loaded && (!loaded.quizType || loaded.quizType === "procedure")) {
-          setQuiz({
-            questions: loaded.questions,
-            attached: true,
-          });
-        }
-      });
+    if (!initial?.quizId) return;
+    const cached = getQuizById(initial.quizId);
+    if (cached) {
+      setSavedQuiz(cached);
+      setQuiz({ questions: cached.questions, attached: true });
+      return;
     }
-  }, [initial?.quizId, savedQuiz]);
+    fetchQuizById(initial.quizId).then((loaded) => {
+      // Only load into the procedure editor if the quiz belongs to a procedure
+      if (loaded && (!loaded.quizType || loaded.quizType === "procedure")) {
+        setQuiz({
+          questions: loaded.questions,
+          attached: true,
+        });
+      }
+    });
+  }, [initial?.quizId]);
   const [audience, setAudience] = React.useState<ProcedureAudience>(() => {
     const base = initial?.audience ?? EVERYONE;
     const savedStations =

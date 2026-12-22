@@ -368,19 +368,30 @@ export function NotionBlockList({
           strategy={verticalListSortingStrategy}
         >
           {blocks.map((block, i) => (
-            <BlockRow
-              key={block.id}
-              block={block}
-              index={i}
-              total={blocks.length}
-              error={errors?.[block.id]}
-              locale={locale}
-              onPatch={(next) => patch(block.id, next)}
-              onRemove={() => remove(block.id)}
-              onMove={(dir) => move(block.id, dir)}
-              onDuplicate={() => duplicate(block.id)}
-              onInsertAfter={(kind) => addAfter(block.id, kind)}
-            />
+            <React.Fragment key={block.id}>
+              <BlockRow
+                block={block}
+                index={i}
+                total={blocks.length}
+                error={errors?.[block.id]}
+                locale={locale}
+                onPatch={(next) => patch(block.id, next)}
+                onRemove={() => remove(block.id)}
+                onMove={(dir) => move(block.id, dir)}
+                onDuplicate={() => duplicate(block.id)}
+                onInsertAfter={(kind) => addAfter(block.id, kind)}
+              />
+              {i < blocks.length - 1 ? (
+                <div className="flex items-center gap-2 -my-3">
+                  <div className="h-px flex-1 bg-[var(--color-line)]/70" />
+                  <InsertAfterButton
+                    onInsert={(kind) => addAfter(block.id, kind)}
+                    allowLinkProcedure={allowLinkProcedure}
+                  />
+                  <div className="h-px flex-1 bg-[var(--color-line)]/70" />
+                </div>
+              ) : null}
+            </React.Fragment>
           ))}
         </SortableContext>
       </DndContext>
