@@ -650,7 +650,9 @@ export function ProcedureEditorView({
               className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-6"
             >
               <AssignBlock
-                people={people.filter((p) => p.role === "employee")}
+                people={people.filter(
+                  (p) => p.role === "employee" || p.role === "supervisor",
+                )}
                 stations={stations}
                 roles={roles}
                 filterStationIds={

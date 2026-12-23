@@ -939,9 +939,21 @@ export function EmployeeDetailClient({
                         onClick={() => void copyEmailAddress()}
                         aria-label={isEs ? "Copiar correo" : "Copy email"}
                         title={isEs ? "Copiar correo" : "Copy email"}
-                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--color-ink-3)] transition-colors hover:bg-[var(--color-panel)] hover:text-[var(--color-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-brand-600)]"
+                        className="inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-full px-1.5 text-xs font-medium text-[var(--color-ink-3)] transition-colors hover:bg-[var(--color-panel)] hover:text-[var(--color-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-brand-600)]"
                       >
-                        <LuCopy aria-hidden="true" className="size-4" />
+                        {emailCopied ? (
+                          <>
+                            <LuCheck
+                              aria-hidden="true"
+                              className="size-4 text-[var(--color-ok)]"
+                            />
+                            <span className="text-[var(--color-ok)]">
+                              {isEs ? "Copiado" : "Copied"}
+                            </span>
+                          </>
+                        ) : (
+                          <LuCopy aria-hidden="true" className="size-4" />
+                        )}
                       </button>
                     </span>
                   ) : (
