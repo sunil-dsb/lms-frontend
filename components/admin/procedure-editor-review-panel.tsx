@@ -456,7 +456,7 @@ export function ProcedureEditorReviewPanel({
             <div className="mt-4 flex items-start gap-2 text-sm text-[var(--color-ink-2)]">
               <LuFileText
                 aria-hidden="true"
-                className="mt-0.5 size-4 shrink-0 text-[var(--color-ink-3)]"
+                className="mt-0_5 size-4 shrink-0 text-[var(--color-ink-3)]"
               />
               <p>
                 {isGeneral

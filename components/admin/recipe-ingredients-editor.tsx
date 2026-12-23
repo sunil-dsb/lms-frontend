@@ -120,7 +120,7 @@ export function RecipeIngredientsEditor({
             <h2 className="font-[family-name:var(--font-ui)] text-md font-semibold text-[var(--color-ink)]">
               {t("ingredientsTitle")}
             </h2>
-            <p className="mt-0.5 text-sm text-[var(--color-ink-2)]">
+            <p className="mt-0_5 text-sm text-[var(--color-ink-2)]">
               {t("ingredientsSubtitle")}
             </p>
           </div>

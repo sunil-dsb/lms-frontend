@@ -224,7 +224,7 @@ export function PromoConfigModal({
       <div className="flex flex-col h-full overflow-hidden">
         {/* Header */}
         <div className="p-4 sm:p-6 border-b border-[var(--color-line)] bg-[var(--color-wash)]/40 flex flex-col gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
               <span className="p-1 rounded-md bg-[var(--color-brand-tint)] text-[var(--color-brand-600)] shrink-0">
                 <LuSparkles className="size-4" />
@@ -368,7 +368,7 @@ export function PromoConfigModal({
 
             {/* Explanatory note */}
             <div className="flex items-start gap-2 pt-1 text-xs text-[var(--color-ink-3)] leading-relaxed">
-              <LuInfo className="size-4 shrink-0 mt-0.5 text-[var(--color-brand-600)]" />
+              <LuInfo className="size-4 shrink-0 mt-0_5 text-[var(--color-brand-600)]" />
               <span>
                 {isEs
                   ? "Después de esta fecha, el platillo abandona automáticamente la sección de promoción y permanece en el menú regular de la estación."

@@ -611,9 +611,9 @@ export function QuizAiModal({
                     disabled={isGenerating}
                     checked={applyMode === opt.value}
                     onChange={() => setApplyMode(opt.value)}
-                    className="mt-0.5 accent-[var(--color-brand-600)]"
+                    className="mt-0_5 accent-[var(--color-brand-600)]"
                   />
-                  <span className="min-w-0 space-y-0.5">
+                  <span className="min-w-0 space-y-0_5">
                     <span className="block text-sm font-semibold text-[var(--color-ink)]">
                       {opt.title}
                     </span>

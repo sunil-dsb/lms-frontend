@@ -39,7 +39,7 @@ export function ChecklistBlock({
         <h3 className="checklist-title text-base font-bold text-[var(--color-ink)]">
           {displayTitle}
         </h3>
-        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--color-wash)] text-[var(--color-ink-2)]">
+        <span className="text-xs font-semibold px-2 py-0_5 rounded-full bg-[var(--color-wash)] text-[var(--color-ink-2)]">
           {done}/{items.length}
         </span>
       </div>
@@ -65,7 +65,7 @@ export function ChecklistBlock({
               >
                 <span
                   className={cn(
-                    "checklist-box flex size-5 shrink-0 items-center justify-center rounded border transition-colors mt-0.5",
+                    "checklist-box flex size-5 shrink-0 items-center justify-center rounded border transition-colors mt-0_5",
                     checked
                       ? "checklist-box--on border-[var(--color-ok-fill)] bg-[var(--color-ok-fill)] text-white"
                       : "checklist-box--off border-[var(--color-line-2)] bg-[var(--color-surface)] text-transparent",
@@ -78,7 +78,7 @@ export function ChecklistBlock({
                   <LuCheck className="size-4 stroke-[3]" />
                 </span>
                 <span
-                  className="checklist-num text-xs font-mono text-[var(--color-ink-3)] shrink-0 mt-0.5 min-w-[18px]"
+                  className="checklist-num text-xs font-mono text-[var(--color-ink-3)] shrink-0 mt-0_5 min-w-[18px]"
                   aria-hidden="true"
                 >
                   {i + 1}

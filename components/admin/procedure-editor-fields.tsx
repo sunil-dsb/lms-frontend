@@ -138,7 +138,7 @@ export function CategoryAccordion({
                     </h3>
                     <p
                       className={cn(
-                        "mt-0.5 truncate text-xs leading-meta",
+                        "mt-0_5 truncate text-xs leading-meta",
                         isActiveParent
                           ? "text-[var(--color-brand-700)] opacity-80"
                           : "text-[var(--color-ink-3)]",
@@ -416,7 +416,7 @@ export function AssignBlock({
                       </span>
                       <span
                         className={cn(
-                          "block truncate text-xs leading-tight mt-0.5",
+                          "block truncate text-xs leading-tight mt-0_5",
                           isOn
                             ? "text-[var(--color-brand-700)] opacity-85"
                             : "text-[var(--color-ink-3)]",
@@ -743,7 +743,7 @@ export function PromoSection({
               <span className="font-semibold text-[var(--color-ink)] block">
                 {isEs ? "Periodo de promoción" : "Promotion window"}
               </span>
-              <span className="text-[var(--color-ink-2)] mt-0.5 block">
+              <span className="text-[var(--color-ink-2)] mt-0_5 block">
                 {promoStartsAt
                   ? formatDateTime(promoStartsAt, locale)
                   : isEs
@@ -762,7 +762,7 @@ export function PromoSection({
               <span className="font-semibold text-[var(--color-ink)] block">
                 {isEs ? "Estaciones de la promoción" : "Promo stations"}
               </span>
-              <span className="text-[var(--color-ink-2)] mt-0.5 block">
+              <span className="text-[var(--color-ink-2)] mt-0_5 block">
                 {allStationsSelected
                   ? isEs
                     ? "Todas las estaciones"

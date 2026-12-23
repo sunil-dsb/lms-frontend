@@ -123,8 +123,8 @@ export function GrantOverrideModal({
             </div>
           ) : null}
 
-          <div className="rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-panel)] p-3.5 text-xs text-[var(--color-ink-2)] flex items-start gap-2.5">
-            <LuShieldCheck className="size-4 shrink-0 text-[var(--color-brand-600)] mt-0.5" />
+          <div className="rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-panel)] p-4 text-xs text-[var(--color-ink-2)] flex items-start gap-3">
+            <LuShieldCheck className="size-4 shrink-0 text-[var(--color-brand-600)] mt-0_5" />
             <p className="leading-relaxed">{t("grantNotice")}</p>
           </div>
 
@@ -155,7 +155,7 @@ export function GrantOverrideModal({
             </div>
 
             {duration === "custom" ? (
-              <div className="mt-2.5">
+              <div className="mt-3">
                 <Input
                   type="date"
                   value={customDate}
@@ -167,7 +167,7 @@ export function GrantOverrideModal({
             ) : null}
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <label className="text-sm font-medium text-[var(--color-ink)]">
               {t("reasonLabel")}{" "}
               <span className="text-xs text-[var(--color-ink-3)] font-normal">

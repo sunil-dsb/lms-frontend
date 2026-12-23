@@ -43,7 +43,7 @@ export function FormSection({
               {title}
             </h2>
             {subtitle && (
-              <p className="mt-0.5 text-sm text-[var(--color-ink-2)]">
+              <p className="mt-0_5 text-sm text-[var(--color-ink-2)]">
                 {subtitle}
               </p>
             )}

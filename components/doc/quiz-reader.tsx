@@ -285,7 +285,7 @@ export function QuizReader({
                           className="flex items-center gap-2 rounded-full bg-[var(--brand-600)] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-[var(--brand-700)] disabled:opacity-60 transition-colors cursor-pointer"
                         >
                           {checkingSequence[q.id] && (
-                            <LuLoader className="size-3.5 animate-spin" />
+                            <LuLoader className="size-4 animate-spin" />
                           )}
                           {t("checkOrder")}
                         </button>
@@ -295,9 +295,9 @@ export function QuizReader({
                             handleShuffleSequence(q.id, q.sequenceItems || [])
                           }
                           disabled={checkingSequence[q.id]}
-                          className="flex items-center gap-1.5 rounded-full border border-[var(--line-2)] bg-[var(--surface)] px-4 py-2 text-xs sm:text-sm font-semibold text-[var(--ink)] hover:bg-[var(--panel)] disabled:opacity-50 transition-colors cursor-pointer"
+                          className="flex items-center gap-2 rounded-full border border-[var(--line-2)] bg-[var(--surface)] px-4 py-2 text-xs sm:text-sm font-semibold text-[var(--ink)] hover:bg-[var(--panel)] disabled:opacity-50 transition-colors cursor-pointer"
                         >
-                          <LuRotateCcw className="size-3.5" />
+                          <LuRotateCcw className="size-4" />
                           {t("shuffleAgain")}
                         </button>
                       </div>
@@ -313,7 +313,7 @@ export function QuizReader({
                           {isSequenceCorrect(q) ? (
                             <>
                               <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--ok)] text-white shadow-xs">
-                                <LuCheck className="size-3.5 stroke-[3]" />
+                                <LuCheck className="size-4 stroke-[3]" />
                               </span>
                               <span className="leading-snug">
                                 {t("orderCorrect")}
@@ -322,7 +322,7 @@ export function QuizReader({
                           ) : (
                             <>
                               <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--bad)] text-white shadow-xs">
-                                <LuX className="size-3.5 stroke-[3]" />
+                                <LuX className="size-4 stroke-[3]" />
                               </span>
                               <span className="leading-snug">
                                 {t("orderIncorrect")}

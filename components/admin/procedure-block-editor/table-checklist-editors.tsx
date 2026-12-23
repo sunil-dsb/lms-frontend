@@ -312,9 +312,9 @@ export function ChecklistEditor({
                 }
                 placeholder={t("checklist.itemPlaceholder", { n: i + 1 })}
                 maxLength={100}
-                className="flex-1 bg-transparent px-1 py-0.5 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-ink-3)] border-none outline-none focus:outline-none focus:ring-0 shadow-none"
+                className="flex-1 bg-transparent px-1 py-0_5 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-ink-3)] border-none outline-none focus:outline-none focus:ring-0 shadow-none"
               />
-              <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover/item:opacity-100 focus-within:opacity-100">
+              <div className="flex shrink-0 items-center gap-0_5 opacity-0 transition-opacity group-hover/item:opacity-100 focus-within:opacity-100">
                 <Button
                   type="button"
                   variant="ghost"

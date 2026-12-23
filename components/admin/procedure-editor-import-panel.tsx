@@ -486,14 +486,14 @@ export function ProcedureEditorImportPanel({
           style={{ animation: "proc-fadein 220ms ease both" }}
         >
           <div className="flex items-start gap-3">
-            <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--color-brand-tint)] text-[var(--color-brand-700)]">
+            <span className="mt-0_5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--color-brand-tint)] text-[var(--color-brand-700)]">
               <LuCheck aria-hidden="true" className="size-3" />
             </span>
             <div>
               <p className="text-sm font-semibold text-[var(--color-ink)]">
                 {t("importBannerText", { file: importBannerFile })}
               </p>
-              <p className="mt-0.5 text-xs text-[var(--color-ink-3)]">
+              <p className="mt-0_5 text-xs text-[var(--color-ink-3)]">
                 Fields marked below were filled in automatically.
               </p>
             </div>

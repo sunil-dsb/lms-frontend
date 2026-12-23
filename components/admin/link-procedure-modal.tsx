@@ -121,16 +121,16 @@ export function LinkProcedureModal({
             <h3 className="text-lg sm:text-xl font-bold text-[var(--color-ink)] font-[family-name:var(--font-ui)]">
               {isEs ? "Vincular procedimientos" : "Link procedures"}
             </h3>
-            <p className="mt-0.5 sm:mt-1 text-xs text-[var(--color-ink-2)]">
+            <p className="mt-0_5 sm:mt-1 text-xs text-[var(--color-ink-2)]">
               {isEs
                 ? "Selecciona procedimientos para vincular a este contenido."
                 : "Select procedures to link into this content."}
             </p>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0 pt-0.5">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0 pt-0_5">
             <span
-              className={`inline-flex items-center justify-center px-2 py-0.5 rounded-[var(--radius-sm)] text-xs font-semibold whitespace-nowrap text-center shrink-0 ${
+              className={`inline-flex items-center justify-center px-2 py-0_5 rounded-[var(--radius-sm)] text-xs font-semibold whitespace-nowrap text-center shrink-0 ${
                 selectedIds.length > 0
                   ? "bg-[var(--color-brand-50)] text-[var(--color-brand-700)] dark:bg-[var(--color-brand-950)]/60 dark:text-[var(--color-brand-300)] border border-[var(--color-brand-200)] dark:border-[var(--color-brand-800)]"
                   : "bg-[var(--color-wash)] text-[var(--color-ink-2)] border border-[var(--color-line-2)]"
@@ -249,7 +249,7 @@ export function LinkProcedureModal({
                         )}
                       </div>
                       {purpose && (
-                        <p className="mt-0.5 truncate text-xs text-[var(--color-ink-2)]">
+                        <p className="mt-0_5 truncate text-xs text-[var(--color-ink-2)]">
                           {purpose}
                         </p>
                       )}
@@ -280,7 +280,7 @@ export function LinkProcedureModal({
           </div>
 
           {selectedIds.length === 0 ? (
-            <p className="text-xs text-[var(--color-ink-3)] italic py-0.5">
+            <p className="text-xs text-[var(--color-ink-3)] italic py-0_5">
               {isEs
                 ? "Ninguno seleccionado. Elige procedimientos de la lista superior."
                 : "None selected. Pick procedures from the list above."}
@@ -304,7 +304,7 @@ export function LinkProcedureModal({
                       type="button"
                       onClick={(e) => handleRemove(proc.id, e)}
                       title={isEs ? "Eliminar" : "Remove"}
-                      className="p-0.5 rounded-full text-[var(--color-brand-700)] hover:text-[var(--color-bad)] hover:bg-black/5 transition-colors cursor-pointer"
+                      className="p-0_5 rounded-full text-[var(--color-brand-700)] hover:text-[var(--color-bad)] hover:bg-black/5 transition-colors cursor-pointer"
                     >
                       <LuX className="w-3 h-3 stroke-[2.5]" />
                     </button>

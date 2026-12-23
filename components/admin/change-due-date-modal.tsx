@@ -99,7 +99,7 @@ export function ChangeDueDateModal({
             </div>
           ) : null}
 
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <label
               htmlFor="change-due-date-input"
               className="text-sm font-medium text-[var(--color-ink)]"

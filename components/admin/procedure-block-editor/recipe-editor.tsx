@@ -170,7 +170,7 @@ export function RecipeEditor({
                         aria-label={`Remove ${tag}`}
                         type="button"
                         onClick={() => removeCustom(tag)}
-                        className="hover:text-[var(--color-bad)] font-semibold ml-0.5"
+                        className="hover:text-[var(--color-bad)] font-semibold ml-0_5"
                         title={`Remove ${tag}`}
                       >
                         <LuX aria-hidden="true" />

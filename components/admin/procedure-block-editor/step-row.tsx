@@ -517,7 +517,7 @@ export function StepRow({
             )}
             {seg?.src && (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--color-panel)] px-3 py-0.5 text-sm font-semibold text-[var(--color-ink-2)]">
+                <span className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--color-panel)] px-3 py-0_5 text-sm font-semibold text-[var(--color-ink-2)]">
                   <Icon icon={isR2Upload ? LuVideo : LuLink} />
                   {isR2Upload
                     ? tComp("video.uploadDone")

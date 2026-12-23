@@ -577,7 +577,7 @@ export function ProcedureEditorView({
                   <>
                     <div className="relative my-4 flex items-center">
                       <div className="flex-1 border-t border-[var(--color-line-2)]" />
-                      <span className="mx-3 shrink-0 rounded-full bg-[var(--color-panel)] px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-[var(--color-ink-3)]">
+                      <span className="mx-3 shrink-0 rounded-full bg-[var(--color-panel)] px-2 py-0_5 text-xs font-semibold uppercase tracking-wider text-[var(--color-ink-3)]">
                         {isEs ? "O" : "OR"}
                       </span>
                       <div className="flex-1 border-t border-[var(--color-line-2)]" />
@@ -1078,7 +1078,7 @@ export function ProcedureEditorView({
 
           {versionLimitReached && (
             <div className="flex items-start gap-3 rounded-xl border border-[var(--color-warn)] bg-[var(--color-warn-tint)] p-4 text-xs text-[var(--color-warn-ink)]">
-              <LuTriangleAlert className="mt-0.5 size-5 shrink-0 text-[var(--color-warn)]" />
+              <LuTriangleAlert className="mt-0_5 size-5 shrink-0 text-[var(--color-warn)]" />
               <div className="min-w-0 flex-1 space-y-1">
                 <span className="block text-sm font-semibold text-[var(--color-ink)]">
                   {isEs

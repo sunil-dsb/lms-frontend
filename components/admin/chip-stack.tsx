@@ -57,7 +57,7 @@ export function ChipStack({
         <span
           key={`${label}-${i}`}
           role="listitem"
-          className="inline-flex items-center rounded-[var(--radius-sm)] bg-[var(--color-panel-2)] px-2 py-0.5 text-sm font-medium text-[var(--color-ink-2)]"
+          className="inline-flex items-center rounded-[var(--radius-sm)] bg-[var(--color-panel-2)] px-2 py-0_5 text-sm font-medium text-[var(--color-ink-2)]"
         >
           {label}
         </span>
@@ -65,7 +65,7 @@ export function ChipStack({
       {overflow > 0 ? (
         <span
           role="listitem"
-          className="inline-flex items-center rounded-[var(--radius-sm)] bg-[var(--color-panel-2)] px-2 py-0.5 text-sm font-semibold text-[var(--color-ink-2)]"
+          className="inline-flex items-center rounded-[var(--radius-sm)] bg-[var(--color-panel-2)] px-2 py-0_5 text-sm font-semibold text-[var(--color-ink-2)]"
         >
           +{overflow}
         </span>

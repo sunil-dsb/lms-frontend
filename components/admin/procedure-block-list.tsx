@@ -99,7 +99,7 @@ export function ProcedureBlockList({
             <h3 className="font-[family-name:var(--font-ui)] text-md font-semibold text-[var(--color-ink)]">
               Choose a content block to add
             </h3>
-            <p className="mt-0.5 text-sm text-[var(--color-ink-2)]">
+            <p className="mt-0_5 text-sm text-[var(--color-ink-2)]">
               Click any block below to start adding instructions, tables,
               warnings, or media.
             </p>

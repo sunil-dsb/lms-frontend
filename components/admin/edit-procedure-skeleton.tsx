@@ -43,7 +43,7 @@ export function EditProcedureSkeleton(): React.ReactElement {
                     />
                   </div>
                   {idx < 3 && (
-                    <div className="mx-2 h-0.5 min-w-5 flex-1 rounded-full bg-[var(--color-line-2)] sm:mx-3 sm:min-w-8">
+                    <div className="mx-2 h-0_5 min-w-5 flex-1 rounded-full bg-[var(--color-line-2)] sm:mx-3 sm:min-w-8">
                       {idx === 0 ? (
                         <div className="h-full w-0 bg-[var(--color-brand-600)]" />
                       ) : null}
