@@ -7,7 +7,7 @@ import { LuPlus } from "react-icons/lu";
 import { PageHeader } from "@/components/admin/page-header";
 import { fetchMe } from "@/lib/api";
 import { canManageProcedures } from "@/lib/rbac";
-import { LibraryExplorerClient } from "./library-explorer-client";
+import { LibraryExplorerClient } from "../library-explorer-client";
 
 interface PageProps {
   params: Promise<{ locale: string }>;

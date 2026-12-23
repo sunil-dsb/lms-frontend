@@ -246,6 +246,8 @@ export function CategoryDetailClient({
         stationIds: rowStations.map((s) => s.id),
         stations: rowStations,
         updatedAt: p.updatedAt,
+        showInListing: p.showInListing,
+        assignUsers: p.assignUsers,
       };
     },
     [stationOverrides, stationsById],

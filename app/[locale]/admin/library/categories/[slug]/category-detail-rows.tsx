@@ -242,8 +242,9 @@ export function SubcategoryAccordion({
 
         <div className="flex flex-wrap items-center gap-3 sm:gap-4">
           <Button
-            variant="primary"
+            variant="secondary"
             size="sm"
+            icon={LuPlus}
             onClick={(e) => {
               e.stopPropagation();
               // The wizard's Access step asks the manager to attach the
@@ -256,9 +257,8 @@ export function SubcategoryAccordion({
                 `/${locale}/admin/library/new?category=${category.slug}&subcategory=${subcategory.slug}`,
               );
             }}
-            className="shrink-0 font-semibold shadow-2xs"
+            className="shrink-0 font-semibold"
           >
-            <LuPlus className="text-base" />
             <span>{isEs ? "Añadir procedimiento" : "Add procedure"}</span>
           </Button>
 

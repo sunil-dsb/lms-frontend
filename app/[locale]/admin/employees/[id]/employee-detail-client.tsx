@@ -1487,8 +1487,10 @@ export function EmployeeDetailClient({
                         </StatusPill>
                         {canAssignToThisEmployee && (
                           <>
-                            <button
+                            <Button
                               type="button"
+                              variant="ghost"
+                              size="icon"
                               onClick={() =>
                                 setChangeDueDate({
                                   courseId: row.assignment.courseId,
@@ -1501,7 +1503,7 @@ export function EmployeeDetailClient({
                                   ? "Cambiar fecha de vencimiento"
                                   : "Change due date"
                               }
-                              className="cursor-pointer rounded p-1 text-[var(--color-ink-3)] transition-colors hover:bg-[var(--color-brand-tint)] hover:text-[var(--color-brand-600)]"
+                              className="text-[var(--color-ink-3)] hover:bg-[var(--color-brand-tint)] hover:text-[var(--color-brand-600)]"
                               aria-label={
                                 isEs
                                   ? `Cambiar fecha de ${courseTitle}`
@@ -1509,9 +1511,11 @@ export function EmployeeDetailClient({
                               }
                             >
                               <LuCalendar className="size-4" />
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                               type="button"
+                              variant="ghost"
+                              size="icon"
                               onClick={() =>
                                 setUnassigningCourse({
                                   id: row.assignment.courseId,
@@ -1521,7 +1525,7 @@ export function EmployeeDetailClient({
                               title={
                                 isEs ? "Desasignar curso" : "Unassign course"
                               }
-                              className="cursor-pointer rounded p-1 text-[var(--color-ink-3)] transition-colors hover:bg-[var(--color-panel)] hover:text-[var(--color-bad)]"
+                              className="text-[var(--color-ink-3)] hover:bg-[var(--color-bad-tint)] hover:text-[var(--color-bad)]"
                               aria-label={
                                 isEs
                                   ? `Desasignar ${courseTitle}`
@@ -1529,7 +1533,7 @@ export function EmployeeDetailClient({
                               }
                             >
                               <LuTrash2 className="size-4" />
-                            </button>
+                            </Button>
                           </>
                         )}
                       </div>

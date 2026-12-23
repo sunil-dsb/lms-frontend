@@ -22,6 +22,8 @@ export interface ProcedureRow {
   stations: Array<{ id: string; name: string }>;
   updatedAt: string;
   isPromo?: boolean;
+  showInListing?: boolean;
+  assignUsers?: string[] | null;
 }
 
 /** Relative "Updated … ago" label from an ISO timestamp. */
@@ -100,7 +102,12 @@ export function ProcedureListItem({
   };
 
   const canChangeStation = stations.length > 0;
-  const isGeneralProcedure = procedure.stationIds.length === 0;
+  const isAssignOnly =
+    procedure.stationIds.length === 0 &&
+    procedure.showInListing === false &&
+    Array.isArray(procedure.assignUsers) &&
+    procedure.assignUsers.length > 0;
+  const isGeneralProcedure = procedure.stationIds.length === 0 && !isAssignOnly;
   const assignedStations = procedure.stations;
   const isAllAssigned =
     stations.length > 0 && assignedStations.length === stations.length;
@@ -185,10 +192,20 @@ export function ProcedureListItem({
           onClick={(e) => e.stopPropagation()}
         >
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            {isGeneralProcedure ? (
-              <span className="inline-flex items-center rounded-lg border border-[var(--color-line-2)] bg-[var(--color-panel-2)] px-3 py-2 text-xs font-semibold leading-normal text-[var(--color-ink)]">
+            {isAssignOnly ? (
+              <StatusPill tone="info">
+                {procedure.assignUsers && procedure.assignUsers.length === 1
+                  ? isEs
+                    ? "1 asignado"
+                    : "1 assigned"
+                  : isEs
+                    ? `${procedure.assignUsers?.length ?? 0} asignados`
+                    : `${procedure.assignUsers?.length ?? 0} assigned`}
+              </StatusPill>
+            ) : isGeneralProcedure ? (
+              <StatusPill tone="neutral">
                 {isEs ? "Todas las estaciones" : "All stations"}
-              </span>
+              </StatusPill>
             ) : !canChangeStation ? (
               assignedStations.length > 0 ? (
                 <div className="flex flex-wrap items-center gap-2">
@@ -208,9 +225,9 @@ export function ProcedureListItem({
               )
             ) : isAllAssigned ? (
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center rounded-lg border border-[var(--color-line-2)] bg-[var(--color-panel-2)] px-3 py-2 text-xs font-semibold leading-normal text-[var(--color-ink)]">
+                <StatusPill tone="neutral">
                   {isEs ? "Todas las estaciones" : "All stations"}
-                </span>
+                </StatusPill>
                 <button
                   ref={pickerTriggerRef}
                   type="button"
