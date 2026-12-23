@@ -982,16 +982,16 @@ export function BlockRenderer({
             <div
               key={block.id}
               data-procedure-change="true"
-              className="my-2 rounded-lg border border-amber-300 bg-amber-50/70 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/20 dark:text-amber-100"
+              className="my-2 rounded-lg border border-[var(--color-warn-tint-2)] bg-[var(--color-warn-tint)] p-3 text-sm text-[var(--color-warn-ink)]"
             >
-              <div className="mb-1 text-[11px] font-bold uppercase tracking-wide">
+              <div className="mb-1 text-xs font-bold uppercase tracking-caps">
                 {locale === "es" ? "Antes" : "Before"}
               </div>
               <p className="whitespace-pre-wrap">
                 {summarizeOldBlock(block, locale) ||
                   (locale === "es" ? "Contenido anterior" : "Previous content")}
               </p>
-              <div className="mt-2 text-[11px] font-bold uppercase tracking-wide text-rose-800 dark:text-rose-300">
+              <div className="mt-2 text-xs font-bold uppercase tracking-caps text-[var(--color-bad)]">
                 {locale === "es" ? "Eliminado" : "Removed"}
               </div>
             </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { StatusPill } from "@/components/ui/status-pill";
 
 interface DueDateBadgeProps {
   dueAt?: string | null;
@@ -9,8 +10,8 @@ interface DueDateBadgeProps {
 }
 
 /**
- * Due date badge component matching the reference design:
- * Warm amber/cream rounded pill indicating upcoming or past due dates.
+ * Due date badge using the shared rectangular StatusPill so status labels
+ * never look like clickable pill buttons.
  */
 export function DueDateBadge({
   dueAt,
@@ -62,19 +63,8 @@ export function DueDateBadge({
   }
 
   return (
-    <span
-      className={`inline-flex items-center rounded-full font-semibold select-none ${className}`}
-      style={{
-        backgroundColor: isOverdue
-          ? "var(--bad-tint, #FEE2E2)"
-          : "var(--warn-tint, #FEF3C7)",
-        color: isOverdue ? "var(--bad, #B91C1C)" : "var(--warn-ink, #92400E)",
-        padding: "4px 12px",
-        fontSize: "var(--t-xs)",
-        lineHeight: "1.2",
-      }}
-    >
+    <StatusPill tone={isOverdue ? "bad" : "warn"} className={className}>
       {label}
-    </span>
+    </StatusPill>
   );
 }

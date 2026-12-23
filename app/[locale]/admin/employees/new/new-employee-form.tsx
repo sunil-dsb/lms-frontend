@@ -538,7 +538,7 @@ export function NewEmployeeForm({
   }
 
   return (
-    <div className="mx-auto max-w-[760px] w-full space-y-6">
+    <div className="mx-auto w-full max-w-page space-y-6 pb-12">
       <PageHeader
         eyebrow={t("backToList")}
         eyebrowHref={`/${locale}/admin/employees`}

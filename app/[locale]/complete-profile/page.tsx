@@ -763,7 +763,7 @@ export default function CompleteProfilePage() {
           ) : (
             /* STEP 4: SUCCESS SUMMARY */
             <div className="py-4 text-center">
-              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-700 text-xl text-white">
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-ok-fill)] text-xl text-white">
                 ✓
               </div>
               <h1 className="text-2xl font-semibold text-[var(--color-ink)]">

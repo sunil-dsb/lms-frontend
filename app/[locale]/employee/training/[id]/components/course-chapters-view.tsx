@@ -220,12 +220,12 @@ export function CourseChaptersView({
                 >
                   {savingReview ? (
                     <>
-                      <LuLoader className="size-3.5 animate-spin" />
+                      <LuLoader className="size-4 animate-spin" />
                       <span>{locale === "es" ? "Guardando…" : "Saving…"}</span>
                     </>
                   ) : (
                     <>
-                      <LuCheck className="size-3.5" />
+                      <LuCheck className="size-4" />
                       <span>
                         {locale === "es"
                           ? "Marcar cambios revisados"
@@ -307,7 +307,7 @@ export function CourseChaptersView({
                       }}
                     >
                       <span>{chapter.title}</span>
-                      <LuArrowDown className="size-3.5" />
+                      <LuArrowDown className="size-4" />
                     </Button>
                   ))}
                 </div>

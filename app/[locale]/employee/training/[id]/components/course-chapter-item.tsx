@@ -188,7 +188,7 @@ export function CourseChapterItem({
             </span>
           )}
           {hasVideo && (
-            <span className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-[5px] font-medium text-sky-600 shadow-2xs dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-400">
+            <span className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-[var(--color-line-2)] bg-[var(--color-panel)] px-3 py-1 font-medium text-[var(--color-ink-2)] shadow-e1">
               <LuVideo className="h-4 w-4 shrink-0" />
               <span>Video</span>
             </span>

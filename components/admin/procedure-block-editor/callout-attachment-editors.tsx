@@ -321,9 +321,9 @@ export function AttachmentEditor({
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-3 p-3 rounded-[var(--radius-md)] border border-[var(--color-line-2)] bg-[var(--color-surface)] shadow-2xs">
             <div className="flex items-center gap-3 min-w-0 flex-1">
-              <span className="flex items-center justify-center size-8 sm:size-9 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 shrink-0">
+              <span className="flex items-center justify-center size-8 sm:size-10 rounded-lg bg-[var(--color-bad-tint)] text-[var(--color-bad)] border border-[var(--color-bad)]/20 shrink-0">
                 {uploading ? (
-                  <LuRefreshCw className="size-4 animate-spin text-red-600 dark:text-red-400" />
+                  <LuRefreshCw className="size-4 animate-spin text-[var(--color-bad)]" />
                 ) : (
                   <LuFileText className="size-4" />
                 )}

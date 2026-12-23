@@ -220,7 +220,7 @@ export function ContentProtection({
           ===================================================================== */}
       {enablePrintProtection ? (
         <div className="hidden print-shield-warning print:flex fixed inset-0 z-[9999] bg-white text-black p-12 flex-col items-center justify-center text-center">
-          <div className="max-w-md border-2 border-black p-8 rounded-lg space-y-4">
+          <div className="max-w-note border-2 border-[var(--color-ink)] p-8 rounded-lg space-y-4">
             <h1 className="text-xl font-black uppercase tracking-tight">
               {isEs ? "Documento Protegido" : "Protected Document"}
             </h1>
@@ -229,7 +229,7 @@ export function ContentProtection({
                 ? "Este material de procedimiento y receta es propiedad exclusiva de Baysics. La impresión o exportación a PDF está estrictamente prohibida por política corporativa."
                 : "This procedure and recipe material is proprietary to Baysics. Printing or exporting to PDF is strictly prohibited by corporate security policy."}
             </p>
-            <div className="pt-4 border-t border-gray-400 text-xs text-gray-700">
+            <div className="pt-4 border-t border-[var(--color-line-hover)] text-xs text-[var(--color-ink-2)]">
               {employeeName ? (
                 <p>
                   <strong>{isEs ? "Usuario:" : "User:"}</strong> {employeeName}

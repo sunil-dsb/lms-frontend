@@ -462,7 +462,7 @@ export function PromoConfigModal({
         </div>
 
         {validationError && (
-          <div className="px-4 sm:px-6 py-2 bg-red-500/10 border-t border-red-500/20 text-xs font-semibold text-red-600 dark:text-red-400">
+          <div className="px-4 sm:px-6 py-2 bg-[var(--color-bad-tint)] border-t border-[var(--color-bad)]/20 text-xs font-semibold text-[var(--color-bad)]">
             {validationError}
           </div>
         )}

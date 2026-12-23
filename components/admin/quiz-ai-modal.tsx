@@ -629,7 +629,7 @@ export function QuizAiModal({
 
         {/* Error Notification */}
         {errorMessage ? (
-          <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-xs text-red-600 dark:text-red-400 flex items-start gap-3 shrink-0">
+          <div className="rounded-lg border border-[var(--color-bad)]/20 bg-[var(--color-bad-tint)] p-4 text-xs text-[var(--color-bad)] flex items-start gap-3 shrink-0">
             <LuCircleAlert className="size-4 shrink-0 mt-1" />
             <div className="space-y-1">
               <p className="font-semibold">
@@ -848,7 +848,7 @@ export function QuizAiModal({
                             : "Arrange in Sequence"}
                         </span>
                         {!hasMethodSteps ? (
-                          <span className="block text-[10px] text-amber-600 dark:text-amber-400">
+                          <span className="block text-xs text-[var(--color-warn-ink)]">
                             {isEs
                               ? "(No recomendado: sin pasos)"
                               : "(No method steps detected)"}

@@ -194,7 +194,7 @@ export function NotificationBell({
               {item.title}
             </span>
             {!item.isRead && (
-              <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#d4472a]" />
+              <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[var(--color-brand-600)]" />
             )}
           </div>
           <p className="mt-1 line-clamp-2 text-xs text-[var(--color-ink-2)]">
@@ -205,7 +205,9 @@ export function NotificationBell({
               {formatRelativeTime(item.createdAt)}
             </span>
             {actionLabel && (
-              <span className="font-medium text-[#d4472a]">{actionLabel}</span>
+              <span className="font-medium text-[var(--color-brand-600)]">
+                {actionLabel}
+              </span>
             )}
           </div>
         </div>
@@ -239,7 +241,7 @@ export function NotificationBell({
           <path d="M13.73 21a2 2 0 0 1-3.46 0" />
         </svg>
         {unreadCount > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#d4472a] px-1 text-[10px] font-semibold leading-none text-white">
+          <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--color-brand-600)] px-1 text-[10px] font-semibold leading-none text-white">
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
@@ -256,7 +258,7 @@ export function NotificationBell({
                 type="button"
                 disabled={markAllMutation.isPending}
                 onClick={() => markAllMutation.mutate()}
-                className="text-xs font-medium text-[#d4472a] hover:underline disabled:opacity-50"
+                className="text-xs font-medium text-[var(--color-brand-600)] hover:underline disabled:opacity-50"
               >
                 {markAllMutation.isPending ? "Marking..." : "Mark all read"}
               </button>
@@ -325,7 +327,7 @@ export function NotificationBell({
               setOpen(false);
               router.push(`/${locale}/notifications`);
             }}
-            className="block w-full border-t border-[var(--color-line)] py-3 text-center text-sm font-medium text-[#d4472a] hover:bg-[var(--color-panel)]"
+            className="block w-full border-t border-[var(--color-line)] py-3 text-center text-sm font-medium text-[var(--color-brand-600)] hover:bg-[var(--color-panel)]"
           >
             View all
           </button>

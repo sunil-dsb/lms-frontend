@@ -274,7 +274,7 @@ export function ProcedureArticleBody({
                   }}
                 >
                   <span>{isEs ? "Ir al cambio" : "Jump to change"}</span>
-                  <LuArrowDown className="size-3.5" />
+                  <LuArrowDown className="size-4" />
                 </Button>
                 {hasPendingReview ? (
                   <Button
@@ -306,12 +306,12 @@ export function ProcedureArticleBody({
                   >
                     {savingReview ? (
                       <>
-                        <LuLoader className="size-3.5 animate-spin" />
+                        <LuLoader className="size-4 animate-spin" />
                         <span>{isEs ? "Guardando…" : "Saving…"}</span>
                       </>
                     ) : (
                       <>
-                        <LuCheck className="size-3.5" />
+                        <LuCheck className="size-4" />
                         <span>
                           {isEs
                             ? "Marcar como revisado"
@@ -335,7 +335,7 @@ export function ProcedureArticleBody({
             {reviewError ? (
               <p
                 role="alert"
-                className="mt-2 pl-6 text-xs text-rose-700 dark:text-rose-300"
+                className="mt-2 pl-6 text-xs text-[var(--color-bad)]"
               >
                 {isEs
                   ? "No se pudo guardar la revisión. Inténtalo de nuevo."
