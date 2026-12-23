@@ -179,8 +179,8 @@ export function CourseDetailSkeleton({
       >
         {/* Header row: Back link + Edit button */}
         <div className="flex items-center justify-between gap-3">
-          <Skeleton className="h-5 w-24 rounded-md" />
-          <Skeleton className="h-8 w-28 rounded-md" />
+          <Skeleton className="h-5 w-[96px] rounded-md" />
+          <Skeleton className="h-8 w-[112px] rounded-md" />
         </div>
 
         {/* Title + Purpose */}
@@ -191,7 +191,7 @@ export function CourseDetailSkeleton({
 
         {/* Badges row */}
         <div className="flex items-center gap-2 pt-1">
-          <Skeleton className="h-6 w-32 rounded-full" />
+          <Skeleton className="h-6 w-[128px] rounded-full" />
         </div>
 
         {/* Progress bar row */}
@@ -208,16 +208,18 @@ export function CourseDetailSkeleton({
               className="rounded-2xl border border-[var(--color-line-2)] bg-[var(--color-surface)] p-4 sm:p-4 flex items-center gap-4 sm:gap-4 shadow-2xs"
             >
               {/* Circle badge */}
-              <Skeleton className="w-9 h-9 rounded-full shrink-0" />
+              <Skeleton className="w-[36px] h-[36px] rounded-full shrink-0" />
 
               {/* Text content */}
               <div className="min-w-0 flex-1 space-y-2">
                 <div className="flex items-center gap-2">
                   <Skeleton className="h-3 w-20 rounded-sm" />
-                  {i === 1 && <Skeleton className="h-4 w-14 rounded-full" />}
+                  {i === 1 && (
+                    <Skeleton className="h-4 w-[56px] rounded-full" />
+                  )}
                 </div>
-                <Skeleton className="h-5 w-48 rounded-md" />
-                <Skeleton className="h-4 w-32 rounded-sm" />
+                <Skeleton className="h-5 w-[192px] rounded-md" />
+                <Skeleton className="h-4 w-[128px] rounded-sm" />
               </div>
 
               {/* Right chevron */}

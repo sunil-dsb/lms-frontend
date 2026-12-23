@@ -32,7 +32,7 @@ export function TrainingSkeleton({
       >
         {variant === "overview" && (
           <>
-            <Skeleton className="h-5 w-24" />
+            <Skeleton className="h-5 w-[96px]" />
             <div className="space-y-2">
               <Skeleton className="h-10 w-[70%] rounded-[var(--radius-md)]" />
               <Skeleton className="h-4 w-full max-w-note" />
@@ -99,7 +99,7 @@ export function TrainingSkeleton({
               <Skeleton className="h-2 rounded-full" />
             </div>
             <div className="space-y-3">
-              <Skeleton className="h-3 w-40 bg-[var(--color-brand-tint)]" />
+              <Skeleton className="h-3 w-[160px] bg-[var(--color-brand-tint)]" />
               <Skeleton className="h-8 w-[90%] rounded-[var(--radius-md)]" />
               <Skeleton className="h-8 w-[55%] rounded-[var(--radius-md)]" />
             </div>

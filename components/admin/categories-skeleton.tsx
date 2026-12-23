@@ -38,8 +38,8 @@ export function CategoriesSkeleton({
 
       <section className="space-y-3">
         <div className="space-y-1">
-          <Skeleton className="h-4 w-28" />
-          <Skeleton className="h-3 w-64" />
+          <Skeleton className="h-4 w-[112px]" />
+          <Skeleton className="h-3 w-[256px]" />
         </div>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: stationCount }).map((_, i) => (
@@ -64,13 +64,13 @@ function CategoryCardSkeleton(): React.ReactElement {
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           <Skeleton className="size-10 shrink-0 rounded-[var(--radius-md)] bg-[var(--color-panel)]" />
-          <Skeleton className="mt-1 h-4 w-28" />
+          <Skeleton className="mt-1 h-4 w-[112px]" />
         </div>
         <Skeleton className="size-6 shrink-0 rounded-full bg-[var(--color-panel)]" />
       </div>
 
       <div className="mt-3 flex items-center justify-between border-t border-[var(--color-line)] pt-3">
-        <Skeleton className="h-3 w-40 bg-[var(--color-panel)]" />
+        <Skeleton className="h-3 w-[160px] bg-[var(--color-panel)]" />
         <Skeleton className="size-4 shrink-0 rounded-full bg-[var(--color-panel)]" />
       </div>
     </div>

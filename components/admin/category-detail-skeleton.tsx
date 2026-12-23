@@ -28,10 +28,10 @@ export function CategoryDetailSkeleton({
       {!hideHeader ? (
         <div className="flex flex-wrap items-start justify-between gap-4 pb-2">
           <div className="min-w-0 space-y-2">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-8 w-56" />
+            <Skeleton className="h-4 w-[96px]" />
+            <Skeleton className="h-8 w-[224px]" />
           </div>
-          <Skeleton className="h-10 w-36 rounded-[var(--radius-md)]" />
+          <Skeleton className="h-10 w-[144px] rounded-[var(--radius-md)]" />
         </div>
       ) : null}
 
@@ -42,12 +42,12 @@ export function CategoryDetailSkeleton({
             <div className="flex min-w-0 items-center gap-3">
               <Skeleton className="size-10 shrink-0 rounded-[var(--radius-md)] bg-[var(--color-panel)]" />
               <div className="min-w-0 space-y-2 overflow-hidden">
-                <Skeleton className="h-4 w-28 max-w-full" />
+                <Skeleton className="h-4 w-[112px] max-w-full" />
                 <Skeleton className="h-3 w-20 max-w-full bg-[var(--color-panel)]" />
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-3">
-              <Skeleton className="h-8 w-28 rounded-full bg-[var(--color-brand-600)]/40" />
+              <Skeleton className="h-8 w-[112px] rounded-full bg-[var(--color-brand-600)]/40" />
               <Skeleton className="size-4 rounded-full bg-[var(--color-panel)]" />
             </div>
           </div>
@@ -59,8 +59,8 @@ export function CategoryDetailSkeleton({
                   className="flex items-center justify-between gap-4 overflow-hidden px-4 py-3"
                 >
                   <div className="min-w-0 flex-1 space-y-2 overflow-hidden">
-                    <Skeleton className="h-4 w-48 max-w-full" />
-                    <Skeleton className="h-4 w-32 max-w-full bg-[var(--color-panel)]" />
+                    <Skeleton className="h-4 w-[192px] max-w-full" />
+                    <Skeleton className="h-4 w-[128px] max-w-full bg-[var(--color-panel)]" />
                   </div>
                   <div className="flex shrink-0 items-center gap-4">
                     <Skeleton className="h-6 w-20 rounded-md bg-[var(--color-panel)]" />
@@ -70,7 +70,7 @@ export function CategoryDetailSkeleton({
               ))}
             </ul>
             <div className="border-t border-[var(--color-line)] px-4 py-3">
-              <Skeleton className="h-3 w-44 bg-[var(--color-panel)]" />
+              <Skeleton className="h-3 w-[176px] bg-[var(--color-panel)]" />
             </div>
           </div>
         </div>
@@ -84,12 +84,12 @@ export function CategoryDetailSkeleton({
             <div className="flex min-w-0 items-center gap-3">
               <Skeleton className="size-10 shrink-0 rounded-[var(--radius-md)] bg-[var(--color-panel)]" />
               <div className="min-w-0 space-y-2 overflow-hidden">
-                <Skeleton className="h-4 w-24 max-w-full" />
+                <Skeleton className="h-4 w-[96px] max-w-full" />
                 <Skeleton className="h-3 w-16 max-w-full bg-[var(--color-panel)]" />
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-3">
-              <Skeleton className="h-8 w-28 rounded-full bg-[var(--color-brand-600)]/40" />
+              <Skeleton className="h-8 w-[112px] rounded-full bg-[var(--color-brand-600)]/40" />
               <Skeleton className="size-4 rounded-full bg-[var(--color-panel)]" />
             </div>
           </div>

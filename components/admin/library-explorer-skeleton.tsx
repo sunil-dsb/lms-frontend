@@ -56,9 +56,9 @@ function ChipWidths(): React.ReactElement {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Skeleton className="h-tap-admin w-full max-w-note rounded-[var(--radius-md)] border border-[var(--color-line-3)] bg-[var(--color-surface)]" />
         <div className="flex flex-wrap items-center gap-3">
-          <Skeleton className="h-tap-admin w-28 rounded-full border border-[var(--color-line-2)] bg-[var(--color-surface)] sm:w-32" />
-          <Skeleton className="h-tap-admin w-28 rounded-full border border-[var(--color-line-2)] bg-[var(--color-surface)] sm:w-32" />
-          <Skeleton className="h-tap-admin w-36 rounded-full border border-[var(--color-line-2)] bg-[var(--color-surface)] sm:w-44" />
+          <Skeleton className="h-tap-admin w-[112px] rounded-full border border-[var(--color-line-2)] bg-[var(--color-surface)] sm:w-[128px]" />
+          <Skeleton className="h-tap-admin w-[112px] rounded-full border border-[var(--color-line-2)] bg-[var(--color-surface)] sm:w-[128px]" />
+          <Skeleton className="h-tap-admin w-[144px] rounded-full border border-[var(--color-line-2)] bg-[var(--color-surface)] sm:w-[176px]" />
         </div>
       </div>
 
@@ -71,7 +71,7 @@ function ChipWidths(): React.ReactElement {
             <div className="min-w-0 flex-1 space-y-2">
               {/* Title + status pill */}
               <div className="flex items-center gap-3">
-                <Skeleton className="h-5 w-52" />
+                <Skeleton className="h-5 w-[208px]" />
                 <Skeleton className="h-5 w-16 rounded-full bg-[var(--color-panel)]" />
               </div>
               {/* Purpose */}

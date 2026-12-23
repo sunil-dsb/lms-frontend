@@ -17,9 +17,9 @@ export function AdminProcedureDetailSkeleton(): React.ReactElement {
     <div aria-hidden="true" className="mx-auto w-full max-w-doc space-y-6">
       {/* Top chrome bar: back link left, Start cooking + Edit + kebab right */}
       <div className="flex items-center justify-between gap-3">
-        <Skeleton className="h-5 w-24 rounded-[var(--radius-md)]" />
+        <Skeleton className="h-5 w-[96px] rounded-[var(--radius-md)]" />
         <div className="flex items-center gap-3">
-          <Skeleton className="h-10 w-36 rounded-full bg-[var(--color-brand-600)]/30" />
+          <Skeleton className="h-10 w-[144px] rounded-full bg-[var(--color-brand-600)]/30" />
           <Skeleton className="h-10 w-20 rounded-full" />
           <Skeleton className="size-8 rounded-full" />
         </div>
@@ -33,7 +33,7 @@ export function AdminProcedureDetailSkeleton(): React.ReactElement {
       </div>
 
       {/* Allergen banner */}
-      <Skeleton className="h-24 w-full rounded-[var(--radius-lg)] bg-[var(--color-warn-tint)]" />
+      <Skeleton className="h-[96px] w-full rounded-[var(--radius-lg)] bg-[var(--color-warn-tint)]" />
 
       {/* Purpose lines */}
       <div className="space-y-2">
@@ -43,12 +43,12 @@ export function AdminProcedureDetailSkeleton(): React.ReactElement {
 
       {/* Yield section: heading + batch pills + facts grid */}
       <div className="space-y-3">
-        <Skeleton className="h-6 w-24 rounded-[var(--radius-md)]" />
+        <Skeleton className="h-6 w-[96px] rounded-[var(--radius-md)]" />
         <div className="flex items-center gap-2">
           <Skeleton className="h-4 w-12" />
-          <Skeleton className="h-10 w-14 rounded-full" />
-          <Skeleton className="h-10 w-14 rounded-full" />
-          <Skeleton className="h-10 w-14 rounded-full" />
+          <Skeleton className="h-10 w-[56px] rounded-full" />
+          <Skeleton className="h-10 w-[56px] rounded-full" />
+          <Skeleton className="h-10 w-[56px] rounded-full" />
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
@@ -62,7 +62,7 @@ export function AdminProcedureDetailSkeleton(): React.ReactElement {
 
       {/* Body blocks: numbered steps */}
       <div className="space-y-4">
-        <Skeleton className="h-6 w-40 rounded-[var(--radius-md)]" />
+        <Skeleton className="h-6 w-[160px] rounded-[var(--radius-md)]" />
         {[0, 1, 2].map((i) => (
           <div key={i} className="flex items-start gap-3">
             <Skeleton className="size-6 shrink-0 rounded-full" />

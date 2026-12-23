@@ -13,7 +13,7 @@ export function EditProcedureSkeleton(): React.ReactElement {
         <div className="flex flex-wrap items-start justify-between gap-4 pb-2">
           <div className="min-w-0 space-y-2">
             <Skeleton className="h-4 w-20 rounded-[var(--radius-sm)]" />
-            <Skeleton className="h-8 w-48 rounded-[var(--radius-md)]" />
+            <Skeleton className="h-8 w-[192px] rounded-[var(--radius-md)]" />
           </div>
         </div>
       </div>
@@ -26,8 +26,8 @@ export function EditProcedureSkeleton(): React.ReactElement {
               {[
                 { num: 1, labelW: "w-16", active: true },
                 { num: 2, labelW: "w-12", active: false },
-                { num: 3, labelW: "w-14", active: false },
-                { num: 4, labelW: "w-14", active: false },
+                { num: 3, labelW: "w-[56px]", active: false },
+                { num: 4, labelW: "w-[56px]", active: false },
               ].map((step, idx) => (
                 <React.Fragment key={step.num}>
                   <div className="flex shrink-0 items-center gap-3">
@@ -58,7 +58,7 @@ export function EditProcedureSkeleton(): React.ReactElement {
 
       {/* ── Floating Preview Button (bottom right) ────────────────── */}
       <div className="pointer-events-none fixed bottom-[90px] right-5 z-30 lg:right-6">
-        <Skeleton className="h-10 w-28 rounded-full shadow-e2" />
+        <Skeleton className="h-10 w-[112px] rounded-full shadow-e2" />
       </div>
 
       {/* ── Form Content Container ─────────────────────────────────── */}
@@ -68,23 +68,23 @@ export function EditProcedureSkeleton(): React.ReactElement {
           <header className="flex items-start gap-3 border-b border-[var(--color-line)] pb-3">
             <Skeleton className="size-10 rounded-[var(--radius-md)] shrink-0" />
             <div className="min-w-0 flex-1 pt-1 space-y-1">
-              <Skeleton className="h-5 w-44 rounded-[var(--radius-sm)]" />
+              <Skeleton className="h-5 w-[176px] rounded-[var(--radius-sm)]" />
             </div>
           </header>
 
           <div className="space-y-5 pt-1">
             {/* Title Bilingual Input */}
             <div className="space-y-2">
-              <Skeleton className="h-4 w-14 rounded-[var(--radius-sm)]" />
+              <Skeleton className="h-4 w-[56px] rounded-[var(--radius-sm)]" />
               <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-line-2)] bg-[var(--color-surface)] shadow-xs">
                 {/* EN Field */}
                 <div className="flex items-center justify-between border-b border-[var(--color-line-2)] px-3 py-3">
-                  <Skeleton className="h-4 w-48 rounded-[var(--radius-sm)]" />
+                  <Skeleton className="h-4 w-[192px] rounded-[var(--radius-sm)]" />
                   <Skeleton className="h-4 w-12 rounded-[var(--radius-sm)]" />
                 </div>
                 {/* ES Field */}
                 <div className="flex items-center justify-between bg-[var(--color-wash)] px-3 py-3">
-                  <Skeleton className="h-4 w-40 rounded-[var(--radius-sm)]" />
+                  <Skeleton className="h-4 w-[160px] rounded-[var(--radius-sm)]" />
                   <Skeleton className="h-4 w-12 rounded-[var(--radius-sm)]" />
                 </div>
               </div>
@@ -92,7 +92,7 @@ export function EditProcedureSkeleton(): React.ReactElement {
 
             {/* Purpose Bilingual Multiline */}
             <div className="space-y-2">
-              <Skeleton className="h-4 w-24 rounded-[var(--radius-sm)]" />
+              <Skeleton className="h-4 w-[96px] rounded-[var(--radius-sm)]" />
               <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-line-2)] bg-[var(--color-surface)] shadow-xs">
                 {/* EN Multiline */}
                 <div className="border-b border-[var(--color-line-2)] p-3 space-y-2">
@@ -120,8 +120,8 @@ export function EditProcedureSkeleton(): React.ReactElement {
             <div className="flex items-start gap-3">
               <Skeleton className="size-10 rounded-[var(--radius-md)] shrink-0" />
               <div className="min-w-0 pt-1 space-y-1">
-                <Skeleton className="h-5 w-24 rounded-[var(--radius-sm)]" />
-                <Skeleton className="h-4 w-72 rounded-[var(--radius-sm)]" />
+                <Skeleton className="h-5 w-[96px] rounded-[var(--radius-sm)]" />
+                <Skeleton className="h-4 w-[288px] rounded-[var(--radius-sm)]" />
               </div>
             </div>
             <Skeleton className="h-6 w-20 rounded-full" />
@@ -130,8 +130,8 @@ export function EditProcedureSkeleton(): React.ReactElement {
           <div className="space-y-3 pt-2">
             <div className="rounded-[var(--radius-md)] border border-[var(--color-line-2)] bg-[var(--color-surface)] p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <Skeleton className="h-4 w-28 rounded-[var(--radius-sm)]" />
-                <Skeleton className="size-7 rounded-full" />
+                <Skeleton className="h-4 w-[112px] rounded-[var(--radius-sm)]" />
+                <Skeleton className="size-[28px] rounded-full" />
               </div>
               <Skeleton className="h-16 w-full rounded-[var(--radius-sm)]" />
             </div>
@@ -145,8 +145,8 @@ export function EditProcedureSkeleton(): React.ReactElement {
           <Skeleton className="h-6 w-20 rounded-full" />
         </div>
         <div className="flex items-center gap-2">
-          <Skeleton className="h-9 w-18 rounded-[var(--radius-md)]" />
-          <Skeleton className="h-9 w-18 rounded-[var(--radius-md)] bg-[var(--color-brand-600)]" />
+          <Skeleton className="h-[36px] w-18 rounded-[var(--radius-md)]" />
+          <Skeleton className="h-[36px] w-18 rounded-[var(--radius-md)] bg-[var(--color-brand-600)]" />
         </div>
       </div>
     </div>

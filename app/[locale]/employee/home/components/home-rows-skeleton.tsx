@@ -28,8 +28,8 @@ export function HomeRowsSkeleton({
         >
           <Skeleton className="size-12 shrink-0 rounded-lg bg-[var(--color-panel)]" />
           <div className="min-w-0 flex-1 space-y-2">
-            <Skeleton className="h-4 w-48" />
-            <Skeleton className="h-3 w-32 bg-[var(--color-panel)]" />
+            <Skeleton className="h-4 w-[192px]" />
+            <Skeleton className="h-3 w-[128px] bg-[var(--color-panel)]" />
           </div>
         </li>
       ))}
