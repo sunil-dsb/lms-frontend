@@ -1270,10 +1270,30 @@ export function QuizEditor({
             Boolean(q.prompt?.en?.trim() || q.prompt?.es?.trim()),
           ).length
         }
+        existingQuestions={working.questions
+          .map(describeQuestion)
+          .filter(Boolean)}
         onApplyQuestions={handleApplyAiQuestions}
       />
     </div>
   );
+}
+
+/** One line per question for the AI generator: the prompt plus its correct
+ *  answer, or its steps for a sequence (sequence prompts are nearly all
+ *  "Arrange the steps in order"). Matches questionFingerprint in the backend. */
+function describeQuestion(q: ProcedureQuizQuestion): string {
+  const prompt = (q.prompt?.en || q.prompt?.es || "").trim();
+  if (!prompt) return "";
+  if (q.type === "sequence") {
+    const steps = (q.sequenceItems ?? [])
+      .map((s) => (s.label?.en || s.label?.es || "").trim())
+      .filter(Boolean);
+    return `${prompt} Steps: ${steps.join("; ")}`.slice(0, 1000);
+  }
+  const correct = q.choices.find((c) => c.id === q.correctChoiceId);
+  const answer = (correct?.label?.en || correct?.label?.es || "").trim();
+  return (answer ? `${prompt} Answer: ${answer}` : prompt).slice(0, 1000);
 }
 
 function makeBlankQuiz(): ProcedureQuiz {

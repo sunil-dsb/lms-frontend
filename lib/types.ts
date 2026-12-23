@@ -680,8 +680,8 @@ export interface Procedure {
   /** Start timestamp of the promo run window. Before this instant the dish
    *  doesn't surface in the Promo section (null = active immediately). */
   promoStartsAt?: string | null;
-  /** Promo notification audience: station-specific or all staff. Promo
-   *  visibility itself is kitchen-wide. */
+  /** Promo visibility/notification audience: station-specific (using this
+   *  procedure's stationIds) or all staff. Supervisors always see promos. */
   promoAudience?: "station" | "everyone";
 }
 
@@ -770,9 +770,10 @@ export interface CreateProcedureInput {
   rootProcedureId?: string | null;
   /** Start timestamp of the promo run window. Before this instant the dish
    *  doesn't surface in the Promo section (null = active immediately). Promo
-   *  dishes are visible kitchen-wide; promoAudience only targets notifications. */
+   *  dishes target the procedure's selected stations; supervisors see all. */
   promoStartsAt?: string | null;
-  /** Promo notification audience: station-specific or all staff. */
+  /** Promo visibility/notification audience: station-specific (using this
+   *  procedure's stationIds) or all staff. */
   promoAudience?: "station" | "everyone";
   /** Acknowledgement statement shown on read; null/undefined disables.
    *  Legacy training-course shape. */

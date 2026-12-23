@@ -109,16 +109,27 @@ export function ChapterQuizPassedScreen({
       <div
         className={cn(
           "fixed bottom-0 right-0 z-30 flex justify-center left-0",
-          sidebarOffsetPx && sidebarOffsetPx > 0 && "lg:left-[280px]",
+          sidebarOffsetPx > 0 &&
+            "border-t border-[var(--color-line)] bg-[var(--color-surface)]/95 backdrop-blur-sm lg:left-[280px]",
         )}
       >
         <div
-          className="w-full max-w-doc px-4 sm:px-6 pt-4 space-y-3"
-          style={{
-            paddingBottom: "max(1.5rem, env(safe-area-inset-bottom, 1.5rem))",
-            background:
-              "linear-gradient(to top, var(--color-bg) 60%, color-mix(in srgb, var(--color-bg) 95%, transparent) 80%, transparent 100%)",
-          }}
+          className={cn(
+            "w-full max-w-doc px-4 sm:px-6 space-y-3",
+            sidebarOffsetPx > 0
+              ? "pt-3 pb-[max(1rem,env(safe-area-inset-bottom,1rem))]"
+              : "pt-4",
+          )}
+          style={
+            sidebarOffsetPx > 0
+              ? undefined
+              : {
+                  paddingBottom:
+                    "max(1.5rem, env(safe-area-inset-bottom, 1.5rem))",
+                  background:
+                    "linear-gradient(to top, var(--color-bg) 60%, color-mix(in srgb, var(--color-bg) 95%, transparent) 80%, transparent 100%)",
+                }
+          }
         >
           {nextChapterNumber ? (
             <PendingNavButton
@@ -214,16 +225,27 @@ export function ChapterQuizFailedScreen({
       <div
         className={cn(
           "fixed bottom-0 right-0 z-30 flex justify-center left-0",
-          sidebarOffsetPx && sidebarOffsetPx > 0 && "lg:left-[280px]",
+          sidebarOffsetPx > 0 &&
+            "border-t border-[var(--color-line)] bg-[var(--color-surface)]/95 backdrop-blur-sm lg:left-[280px]",
         )}
       >
         <div
-          className="w-full max-w-doc px-4 sm:px-6 pt-4 space-y-3"
-          style={{
-            paddingBottom: "max(1.5rem, env(safe-area-inset-bottom, 1.5rem))",
-            background:
-              "linear-gradient(to top, var(--color-bg) 60%, color-mix(in srgb, var(--color-bg) 95%, transparent) 80%, transparent 100%)",
-          }}
+          className={cn(
+            "w-full max-w-doc px-4 sm:px-6 space-y-3",
+            sidebarOffsetPx > 0
+              ? "pt-3 pb-[max(1rem,env(safe-area-inset-bottom,1rem))]"
+              : "pt-4",
+          )}
+          style={
+            sidebarOffsetPx > 0
+              ? undefined
+              : {
+                  paddingBottom:
+                    "max(1.5rem, env(safe-area-inset-bottom, 1.5rem))",
+                  background:
+                    "linear-gradient(to top, var(--color-bg) 60%, color-mix(in srgb, var(--color-bg) 95%, transparent) 80%, transparent 100%)",
+                }
+          }
         >
           <button
             type="button"

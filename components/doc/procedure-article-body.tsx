@@ -16,10 +16,12 @@ import { CookModeLauncher } from "@/components/doc/cook-mode-launcher";
 import { QuizReader } from "@/components/doc/quiz-reader";
 import { Watermark } from "@/components/doc/watermark";
 import { ContentProtection } from "@/components/security/content-protection";
+import { normalizeRole } from "@/lib/rbac";
 import { LuSparkles, LuArrowDown } from "react-icons/lu";
 import { getQuizById } from "@/lib/api";
 import { markProcedureReviewed } from "@/services/library/api";
 import { useQueryClient } from "@tanstack/react-query";
+import { PROCEDURES_QUERY_KEY } from "@/services/library/hooks";
 import type { Employee, Procedure, ProcedureBlock } from "@/lib/types";
 
 interface ProcedureArticleBodyProps {
@@ -90,6 +92,8 @@ export function ProcedureArticleBody({
     effectiveRole === "admin" ||
     employee?.role === "admin" ||
     employee?.role === "super_admin";
+  const actorRole = normalizeRole(employee?.role);
+  const isLibraryAdmin = actorRole === "super_admin" || actorRole === "manager";
   const canBypassCopyProtection =
     employee?.role === "admin" || employee?.role === "super_admin";
   const isEs = locale === "es";
@@ -113,9 +117,19 @@ export function ProcedureArticleBody({
     ? (proc.previousBodyEs?.blocks ?? proc.previousBodyEn?.blocks ?? [])
     : (proc.previousBodyEn?.blocks ?? proc.previousBodyEs?.blocks ?? []);
   const previousRest = splitCover(previousBlocks).rest;
-  const hasPendingReview =
-    !isAdmin && !reviewSaved && (proc.hasUnreviewedChanges ?? hasPreviousBody);
-  const showChangeComparison = isAdmin || hasPendingReview;
+  // Backend only computes `hasUnreviewedChanges` for non-admin actors
+  // (employees and supervisors). In the admin procedure view `isAdmin`
+  // reflects admin chrome/role, so key the review action off the flag itself
+  // rather than gating it on `!isAdmin` — otherwise supervisors, who do get
+  // the flag, never see "Mark changes reviewed".
+  // Managers/admins author procedures and are not tracked as reviewers, so the
+  // review banner and "Mark changes reviewed" action only apply to employees
+  // and supervisors.
+  const hasUnreviewedChanges =
+    !isLibraryAdmin &&
+    (proc.hasUnreviewedChanges ?? (!isAdmin ? hasPreviousBody : false));
+  const hasPendingReview = !reviewSaved && hasUnreviewedChanges;
+  const showChangeComparison = hasPendingReview;
   const hoisted = findAllergen(rest);
   const allergen = hoisted?.allergen;
 
@@ -210,11 +224,7 @@ export function ProcedureArticleBody({
         />
 
         {/* What Changed Banner with direct Jump-to-section */}
-        {(
-          isAdmin
-            ? proc.changeSummaryEn || proc.changeSummaryEs || hasPreviousBody
-            : hasPendingReview
-        ) ? (
+        {hasPendingReview ? (
           <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] p-4 text-xs shadow-xs mb-4">
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-2 font-semibold text-sm text-[var(--color-ink)]">
@@ -279,6 +289,9 @@ export function ProcedureArticleBody({
                         setReviewSaved(true);
                         void queryClient.invalidateQueries({
                           queryKey: ["procedures", "assigned"],
+                        });
+                        void queryClient.invalidateQueries({
+                          queryKey: PROCEDURES_QUERY_KEY,
                         });
                       } catch {
                         setReviewError(true);
