@@ -263,7 +263,7 @@ export function CourseChapterItem({
     return (
       <li
         id={`course-chapter-${chapter.id}`}
-        className="list-none"
+        className="list-none rounded-2xl"
         data-updated-course-chapter={chapter.isUpdated ? "true" : undefined}
       >
         <div
@@ -282,7 +282,7 @@ export function CourseChapterItem({
   return (
     <li
       id={`course-chapter-${chapter.id}`}
-      className="list-none"
+      className="list-none rounded-2xl"
       data-updated-course-chapter={chapter.isUpdated ? "true" : undefined}
     >
       <button

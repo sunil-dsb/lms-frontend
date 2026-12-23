@@ -109,7 +109,13 @@ export const getAccessProgress = (state: {
   const total = 3;
   let done = 1; // subcategory is selected
 
-  if (state.isGeneral || state.audience.stationIds.length > 0) done += 1;
+  if (
+    state.isGeneral ||
+    state.audience.stationIds.length > 0 ||
+    state.audience.employeeIds.length > 0
+  ) {
+    done += 1;
+  }
 
   if (state.audience.mode === "everyone") {
     done += 1;

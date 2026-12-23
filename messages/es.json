@@ -652,7 +652,7 @@
         "cancel": "Cancelar",
         "titleRequired": "Primero ponle un título.",
         "purposeRequired": "Agrega un propósito antes de continuar.",
-        "stationsRequired": "Elige al menos una estación antes de publicar.",
+        "stationsRequired": "Elige al menos una estación o asigna empleados antes de publicar.",
         "loading": "Abriendo el procedimiento…",
         "notFound": "No se encontró este procedimiento. Puede que se haya eliminado.",
         "previewUntitled": "Procedimiento sin título",
@@ -1324,7 +1324,7 @@
         "statusDraft": "Borrador",
         "statusPublished": "Publicado",
         "statusArchived": "Archivado",
-        "publishBlocked": "Para publicar se necesitan estaciones: asigna al menos una estación o mantén el procedimiento como General."
+        "publishBlocked": "Para publicar se necesita al menos una estación o un empleado asignado, o mantener el procedimiento como General."
       }
     },
     "shell": {

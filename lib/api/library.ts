@@ -172,10 +172,34 @@ export function canRead(p: Procedure, viewer: Employee): boolean {
   if (p.status !== "published" || p.isArchived || isPromoExpired(p))
     return false;
   if (!p.isPromo) {
+    const assigned =
+      (p as { assignUsers?: unknown[] | null }).assignUsers ??
+      p.audience?.employeeIds;
+    const isAssigned =
+      Boolean(
+        (p as { isAssigned?: boolean; assignedToMe?: boolean }).isAssigned,
+      ) ||
+      Boolean(
+        (p as { isAssigned?: boolean; assignedToMe?: boolean }).assignedToMe,
+      ) ||
+      (Array.isArray(assigned) &&
+        assigned.some((entry) =>
+          typeof entry === "string"
+            ? entry === viewer.id
+            : Boolean(
+                entry &&
+                typeof entry === "object" &&
+                (entry as { id?: string }).id === viewer.id,
+              ),
+        ));
     const stationIds = p.stationIds ?? [];
+    const viewerStations = Array.isArray(viewer.stationIds)
+      ? viewer.stationIds
+      : [];
     if (
+      !isAssigned &&
       stationIds.length > 0 &&
-      !stationIds.some((id) => viewer.stationIds.includes(id))
+      !stationIds.some((id) => viewerStations.includes(id))
     ) {
       return false;
     }
@@ -269,11 +293,14 @@ export async function getProcedureById(
   return { procedure: apiProc };
 }
 
-/** Publishing rule (per-procedure scope): general procedures (no stations)
- *  go live without a station; station-specific procedures need at least one
- *  station. A station-specific draft with no stations is represented by
- *  `showInListing: false` and stays blocked until a station is picked. */
+/** Publishing rule (per-procedure scope): general procedures (no stations),
+ *  station-specific procedures with at least one station, OR procedures with
+ *  explicitly assigned users can go live. */
 export function canPublishProcedure(p: Procedure): boolean {
+  const assigned =
+    (p as { assignUsers?: unknown[] | null }).assignUsers ??
+    p.audience?.employeeIds;
+  if (Array.isArray(assigned) && assigned.length > 0) return true;
   const ids = (p as { stationIds?: string[] | null }).stationIds;
   if (Array.isArray(ids)) {
     if (ids.length > 0) return true;
@@ -838,15 +865,9 @@ export async function getProcedureBySlug(
       `Procedure ${slug} not found`,
     );
   }
-  const { employee: viewer } = await fetchMe(cookieHeader);
-  // Not cleared reads exactly as not there: the cook is not told it exists.
-  if (!canRead(apiProc, viewer)) {
-    throw new ApiException(
-      404,
-      "PROCEDURE_NOT_FOUND",
-      `Procedure ${slug} not found`,
-    );
-  }
+  // Backend GET /api/v1/procedures/:slug is the single source of truth for
+  // station, linked-course completion, and assignUsers visibility — do not
+  // re-block a 200 OK response with the partial client-side `canRead` check.
   return { procedure: apiProc };
 }
 

@@ -17,7 +17,8 @@ import { QuizReader } from "@/components/doc/quiz-reader";
 import { Watermark } from "@/components/doc/watermark";
 import { ContentProtection } from "@/components/security/content-protection";
 import { normalizeRole } from "@/lib/rbac";
-import { LuSparkles, LuArrowDown } from "react-icons/lu";
+import { LuSparkles, LuArrowDown, LuCheck, LuLoader } from "react-icons/lu";
+import { Button } from "@/components/ui/button";
 import { getQuizById } from "@/lib/api";
 import { markProcedureReviewed } from "@/services/library/api";
 import { useQueryClient } from "@tanstack/react-query";
@@ -239,9 +240,11 @@ export function ProcedureArticleBody({
                       : "Recent Updates & Changes"}
                 </span>
               </div>
-              <div className="flex items-center gap-2">
-                <button
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
                   type="button"
+                  variant="surface"
+                  size="sm"
                   onClick={() => {
                     const target =
                       document.querySelector(
@@ -269,14 +272,15 @@ export function ProcedureArticleBody({
                       }, 2500);
                     }
                   }}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[var(--color-brand-600)]/10 hover:bg-[var(--color-brand-600)]/20 text-[var(--color-brand-700)] font-semibold text-xs cursor-pointer transition-colors"
                 >
                   <span>{isEs ? "Ir al cambio" : "Jump to change"}</span>
-                  <LuArrowDown className="size-3" />
-                </button>
+                  <LuArrowDown className="size-3.5" />
+                </Button>
                 {hasPendingReview ? (
-                  <button
+                  <Button
                     type="button"
+                    variant="primary"
+                    size="sm"
                     disabled={savingReview}
                     onClick={async () => {
                       setSavingReview(true);
@@ -299,16 +303,23 @@ export function ProcedureArticleBody({
                         setSavingReview(false);
                       }
                     }}
-                    className="inline-flex items-center rounded-lg border border-[var(--color-ok)]/30 bg-[var(--color-ok-tint)] px-3 py-1 text-xs font-semibold text-[var(--color-ok)] hover:opacity-90 disabled:opacity-60 cursor-pointer transition-opacity"
                   >
-                    {savingReview
-                      ? isEs
-                        ? "Guardando…"
-                        : "Saving…"
-                      : isEs
-                        ? "Marcar como revisado"
-                        : "Mark changes reviewed"}
-                  </button>
+                    {savingReview ? (
+                      <>
+                        <LuLoader className="size-3.5 animate-spin" />
+                        <span>{isEs ? "Guardando…" : "Saving…"}</span>
+                      </>
+                    ) : (
+                      <>
+                        <LuCheck className="size-3.5" />
+                        <span>
+                          {isEs
+                            ? "Marcar como revisado"
+                            : "Mark changes reviewed"}
+                        </span>
+                      </>
+                    )}
+                  </Button>
                 ) : null}
               </div>
             </div>

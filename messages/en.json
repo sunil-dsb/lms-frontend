@@ -652,7 +652,7 @@
         "cancel": "Cancel",
         "titleRequired": "Give it a title first.",
         "purposeRequired": "Add a purpose before continuing.",
-        "stationsRequired": "Pick at least one station before publishing.",
+        "stationsRequired": "Pick at least one station or assign employees before publishing.",
         "loading": "Opening the procedure…",
         "notFound": "This procedure could not be found. It may have been deleted.",
         "previewUntitled": "Untitled procedure",
@@ -1324,7 +1324,7 @@
         "statusDraft": "Draft",
         "statusPublished": "Published",
         "statusArchived": "Archived",
-        "publishBlocked": "Publishing needs stations — assign at least one station, or keep the procedure General."
+        "publishBlocked": "Publishing needs at least one station or assigned employee, or keep the procedure General."
       }
     },
     "shell": {

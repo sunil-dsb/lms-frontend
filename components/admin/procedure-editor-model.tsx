@@ -323,15 +323,28 @@ export function useProcedureEditorModel({
     const params = new URLSearchParams(window.location.search);
     if (params.get("publishBlocked") !== "1") return;
     setStep("access");
-    setStationsError(true);
-    toast.error(t("stationsRequired"));
-    const rafId = requestAnimationFrame(() => {
-      stationsSectionRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "center",
+    const hasCategory = Boolean(initial?.subcategoryId?.trim());
+    const hasAssigned = (audience.employeeIds?.length ?? 0) > 0;
+    const hasStations = (audience.stationIds?.length ?? 0) > 0;
+    if (!hasCategory) {
+      toast.error(
+        isEs
+          ? "Por favor, selecciona una categoría y subcategoría antes de publicar."
+          : "Please select a category and subcategory before publishing.",
+      );
+      return;
+    }
+    if (!isGeneral && !hasStations && !hasAssigned) {
+      setStationsError(true);
+      toast.error(t("stationsRequired"));
+      const rafId = requestAnimationFrame(() => {
+        stationsSectionRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
       });
-    });
-    return () => cancelAnimationFrame(rafId);
+      return () => cancelAnimationFrame(rafId);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -553,6 +566,7 @@ export function useProcedureEditorModel({
       purposeRequiredMessage: t("purposeRequired"),
       stationsSection: stationsSectionRef.current,
       isGeneral,
+      subcategoryId,
     });
 
   /* ----------------------------------------------------------------- save -- */

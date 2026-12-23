@@ -20,6 +20,7 @@ import type {
   ProcedureBlock,
 } from "@/lib/types";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import { Input } from "@/components/ui/input";
 import { CustomSelect } from "@/components/ui/custom-select";
 import {
@@ -156,6 +157,8 @@ export function LibraryProcedureExplorer({
       change: { status?: ProcedureStatus; isArchived?: boolean },
       row?: Procedure,
     ) => {
+      const prevStatus = statusOverrides.get(id);
+      const wasArchived = archivedIds.has(id);
       if (change.status) {
         setStatusOverrides((prev) => new Map(prev).set(id, change.status!));
       }
@@ -170,11 +173,31 @@ export function LibraryProcedureExplorer({
       try {
         await setProcedureState(id, change, row ? { row } : undefined);
         await queryClient.invalidateQueries({ queryKey: PROCEDURES_QUERY_KEY });
-      } catch {
+      } catch (err) {
+        if (change.status) {
+          setStatusOverrides((prev) => {
+            const next = new Map(prev);
+            if (prevStatus !== undefined) next.set(id, prevStatus);
+            else next.delete(id);
+            return next;
+          });
+        }
+        if (change.isArchived !== undefined) {
+          setArchivedIds((prev) => {
+            const next = new Set(prev);
+            if (wasArchived) next.add(id);
+            else next.delete(id);
+            return next;
+          });
+        }
+        const message =
+          (err as { message?: string })?.message ||
+          "Failed to update procedure status.";
+        toast.error(message);
         await queryClient.invalidateQueries({ queryKey: PROCEDURES_QUERY_KEY });
       }
     },
-    [queryClient],
+    [queryClient, statusOverrides, archivedIds],
   );
 
   // Filters State

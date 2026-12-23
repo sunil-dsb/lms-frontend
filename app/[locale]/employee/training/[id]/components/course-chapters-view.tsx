@@ -3,7 +3,8 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { LuSparkles, LuArrowDown } from "react-icons/lu";
+import { LuSparkles, LuArrowDown, LuCheck, LuLoader } from "react-icons/lu";
+import { Button } from "@/components/ui/button";
 import type { CourseChaptersViewData } from "@/lib/course-chapters-data";
 import { CourseChaptersHeader } from "./course-chapters-header";
 import { CourseChapterItem } from "./course-chapter-item";
@@ -195,8 +196,10 @@ export function CourseChaptersView({
                         : "Recent Updates & Changes"}
                   </span>
                 </div>
-                <button
+                <Button
                   type="button"
+                  variant="primary"
+                  size="sm"
                   disabled={savingReview}
                   onClick={async () => {
                     setSavingReview(true);
@@ -214,16 +217,23 @@ export function CourseChaptersView({
                       setSavingReview(false);
                     }
                   }}
-                  className="inline-flex items-center rounded-lg border border-[var(--color-ok)]/30 bg-[var(--color-ok-tint)] px-3 py-1 text-xs font-semibold text-[var(--color-ok)] hover:opacity-90 disabled:opacity-60 cursor-pointer transition-opacity"
                 >
-                  {savingReview
-                    ? locale === "es"
-                      ? "Guardando…"
-                      : "Saving…"
-                    : locale === "es"
-                      ? "Marcar cambios revisados"
-                      : "Mark changes reviewed"}
-                </button>
+                  {savingReview ? (
+                    <>
+                      <LuLoader className="size-3.5 animate-spin" />
+                      <span>{locale === "es" ? "Guardando…" : "Saving…"}</span>
+                    </>
+                  ) : (
+                    <>
+                      <LuCheck className="size-3.5" />
+                      <span>
+                        {locale === "es"
+                          ? "Marcar cambios revisados"
+                          : "Mark changes reviewed"}
+                      </span>
+                    </>
+                  )}
+                </Button>
               </div>
               {(() => {
                 const summaryText =
@@ -266,9 +276,11 @@ export function CourseChaptersView({
                   }
                 >
                   {updatedChapters.map((chapter) => (
-                    <button
+                    <Button
                       key={chapter.id}
                       type="button"
+                      variant="surface"
+                      size="sm"
                       onClick={() => {
                         const target = document.getElementById(
                           `course-chapter-${chapter.id}`,
@@ -281,7 +293,7 @@ export function CourseChaptersView({
                         target.classList.add(
                           "ring-2",
                           "ring-[var(--color-brand)]",
-                          "transition-all",
+                          "transition-shadow",
                           "duration-500",
                         );
                         setTimeout(
@@ -293,11 +305,10 @@ export function CourseChaptersView({
                           2500,
                         );
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[var(--color-brand-600)]/10 px-3 py-1 text-xs font-semibold text-[var(--color-brand-700)] transition-colors hover:bg-[var(--color-brand-600)]/20"
                     >
                       <span>{chapter.title}</span>
-                      <LuArrowDown className="size-3" />
-                    </button>
+                      <LuArrowDown className="size-3.5" />
+                    </Button>
                   ))}
                 </div>
               )}

@@ -205,6 +205,13 @@ export function ProcedureEditorView({
   const [changeSummary, setChangeSummary] = React.useState("");
   const [changeSummaryError, setChangeSummaryError] = React.useState(false);
   const [bumpLinkedCourses, setBumpLinkedCourses] = React.useState(false);
+  const [pendingAction, setPendingAction] = React.useState<
+    "draft" | "publish" | null
+  >(null);
+
+  React.useEffect(() => {
+    if (!pending) setPendingAction(null);
+  }, [pending]);
 
   // Real family size (current + archived snapshots). The `version` number
   // alone cannot tell how many rows are kept after older versions are pruned.
@@ -654,6 +661,7 @@ export function ProcedureEditorView({
                   const next = audience.employeeIds.includes(id)
                     ? audience.employeeIds.filter((x) => x !== id)
                     : [...audience.employeeIds, id];
+                  if (next.length > 0) setStationsError(false);
                   edit(setAudience)({ ...audience, employeeIds: next });
                 }}
                 isEs={isEs}
@@ -664,8 +672,8 @@ export function ProcedureEditorView({
                     ? "Los empleados seleccionados verán este procedimiento general en su sección “Asignados a mí”."
                     : "Selected employees will see this general procedure in their “Assigned to me” section."
                   : isEs
-                    ? "Asignar empleados aquí no cambia la visibilidad: solo lo verán los empleados de las estaciones seleccionadas (y, si hay un curso vinculado, después de completarlo)."
-                    : "Assigning employees here does not change visibility: only employees at the selected stations will see it (and, if a course is linked, after completing it)."}
+                    ? "Los empleados asignados aquí podrán ver este procedimiento directamente, sin restricciones de estación ni de finalización de curso."
+                    : "Assigned employees can view this procedure directly, without station or course-completion checks."}
               </p>
             </section>
           </div>
@@ -740,10 +748,15 @@ export function ProcedureEditorView({
               <LoadingButton
                 type="button"
                 variant="surface"
-                loading={pending}
+                loading={pending && pendingAction === "publish"}
                 loadingLabel={t("saving")}
-                disabled={translating}
-                onClick={handlePublishClick}
+                disabled={
+                  translating || (pending && pendingAction !== "publish")
+                }
+                onClick={() => {
+                  setPendingAction("publish");
+                  handlePublishClick();
+                }}
                 size="sm"
                 className="text-xs sm:text-sm h-8 sm:h-9"
               >
@@ -753,10 +766,13 @@ export function ProcedureEditorView({
               <LoadingButton
                 type="button"
                 variant="surface"
-                loading={pending}
+                loading={pending && pendingAction === "draft"}
                 loadingLabel={t("saving")}
-                disabled={translating}
-                onClick={() => save("draft")}
+                disabled={translating || (pending && pendingAction !== "draft")}
+                onClick={() => {
+                  setPendingAction("draft");
+                  save("draft");
+                }}
                 size="sm"
                 className="text-xs sm:text-sm h-8 sm:h-9"
               >
@@ -767,10 +783,15 @@ export function ProcedureEditorView({
             {isLastStep ? (
               <LoadingButton
                 type="button"
-                loading={pending}
+                loading={pending && pendingAction === "publish"}
                 loadingLabel={t("saving")}
-                disabled={translating}
-                onClick={handlePublishClick}
+                disabled={
+                  translating || (pending && pendingAction !== "publish")
+                }
+                onClick={() => {
+                  setPendingAction("publish");
+                  handlePublishClick();
+                }}
                 size="sm"
                 className="text-xs sm:text-sm h-8 sm:h-9"
               >

@@ -576,25 +576,22 @@ export function InsertAfterButton({
         align="start"
         width={220}
       >
-        <div className="p-1 space-y-1">
+        <div className="p-1 space-y-0.5 max-h-[360px] overflow-y-auto">
           {allowLinkProcedure && (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  onInsert("linked_procedures");
-                  setOpen(false);
-                }}
-                className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-semibold text-[var(--color-brand)] hover:bg-[var(--color-wash)] transition-colors cursor-pointer"
-              >
-                <Icon
-                  icon="ri-links-line"
-                  className="text-base text-[var(--color-brand)] shrink-0"
-                />
-                <span>Link procedure</span>
-              </button>
-              <div className="my-1 border-t border-[var(--color-line-1)]" />
-            </>
+            <button
+              type="button"
+              onClick={() => {
+                onInsert("linked_procedures");
+                setOpen(false);
+              }}
+              className="flex w-full items-center gap-3 rounded-md bg-[var(--color-brand-tint)]/60 px-3 py-2 text-left text-sm font-semibold text-[var(--color-brand)] hover:bg-[var(--color-brand-tint)] transition-colors cursor-pointer"
+            >
+              <Icon
+                icon="ri-links-line"
+                className="text-base text-[var(--color-brand)] shrink-0"
+              />
+              <span>Link procedure</span>
+            </button>
           )}
           {standardOptions.map((opt) => (
             <button

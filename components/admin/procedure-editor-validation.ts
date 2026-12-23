@@ -22,6 +22,7 @@ interface ProcedureValidationInput {
   purposeRequiredMessage: string;
   stationsSection: HTMLElement | null;
   isGeneral: boolean;
+  subcategoryId?: string;
 }
 
 export function validateProcedureForm({
@@ -36,6 +37,7 @@ export function validateProcedureForm({
   purposeRequiredMessage,
   stationsSection,
   isGeneral,
+  subcategoryId,
 }: ProcedureValidationInput): ValidationErrorResult | null {
   // 1. Details validation (Title, Purpose, Content Blocks)
   if (scope === "details" || scope === "all") {
@@ -210,18 +212,28 @@ export function validateProcedureForm({
     }
   }
 
-  // 2. Access validation on publish — station-specific procedures need at
-  // least one station; general procedures apply to every station.
-  if (
-    (scope === "access" || scope === "all") &&
-    status === "published" &&
-    !isGeneral
-  ) {
-    if (audience.stationIds.length === 0) {
+  // 2. Access validation on publish — category/subcategory is required first,
+  // then either General, at least one station, OR at least one assigned employee.
+  if ((scope === "access" || scope === "all") && status === "published") {
+    if (!subcategoryId || !subcategoryId.trim()) {
       return {
         message: isEs
-          ? "Por favor, selecciona al menos una estación antes de publicar."
-          : "Please select at least one station before publishing.",
+          ? "Por favor, selecciona una categoría y subcategoría antes de publicar."
+          : "Please select a category and subcategory before publishing.",
+        target: "proc-category",
+        step: "access",
+      };
+    }
+
+    if (
+      !isGeneral &&
+      audience.stationIds.length === 0 &&
+      (audience.employeeIds?.length ?? 0) === 0
+    ) {
+      return {
+        message: isEs
+          ? "Por favor, selecciona al menos una estación o asigna empleados antes de publicar."
+          : "Please select at least one station or assign employees before publishing.",
         target: stationsSection || "proc-stations",
         step: "access",
         field: "stations",

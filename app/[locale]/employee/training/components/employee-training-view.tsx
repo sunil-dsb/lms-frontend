@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { LuEye } from "react-icons/lu";
+import { buttonClassName } from "@/components/ui/button";
 import type {
   EmployeeTrainingItem,
   TrainingTabFilter,
@@ -135,10 +136,14 @@ export function EmployeeTrainingView({
                   </p>
                   <Link
                     href={`${resolvedBasePath}/${item.courseId}`}
-                    className="mt-3 inline-flex items-center gap-1 rounded-lg bg-[var(--color-brand-600)]/10 px-3 py-1 text-xs font-semibold text-[var(--color-brand-700)] transition-colors hover:bg-[var(--color-brand-600)]/20"
+                    className={buttonClassName({
+                      variant: "surface",
+                      size: "sm",
+                      className: "mt-3",
+                    })}
                   >
-                    <LuEye className="size-3" aria-hidden="true" />
-                    {t("viewChanges")}
+                    <LuEye className="size-3.5" aria-hidden="true" />
+                    <span>{t("viewChanges")}</span>
                   </Link>
                 </div>
               </li>
