@@ -10,10 +10,10 @@ export default function NotificationsLoading(): React.ReactElement {
     >
       <div className="flex items-end justify-between gap-4">
         <div className="space-y-2">
-          <Skeleton className="h-8 w-44" />
-          <Skeleton className="h-4 w-64" />
+          <Skeleton className="h-8 w-[176px]" />
+          <Skeleton className="h-4 w-[256px]" />
         </div>
-        <Skeleton className="h-8 w-28 rounded-full" />
+        <Skeleton className="h-8 w-[112px] rounded-full" />
       </div>
 
       <div className="space-y-3">
@@ -26,7 +26,7 @@ export default function NotificationsLoading(): React.ReactElement {
             <div className="flex-1 space-y-2">
               <Skeleton className="h-4 w-2/3" />
               <Skeleton className="h-3 w-full" />
-              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-3 w-[96px]" />
             </div>
           </div>
         ))}

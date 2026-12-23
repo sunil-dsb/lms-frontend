@@ -45,7 +45,7 @@ export function ZoomStepper({
       role="group"
       aria-label={label}
       className={cn(
-        "flex shrink-0 items-center gap-1 rounded-lg border border-line bg-wash px-1 py-0.5",
+        "flex shrink-0 items-center gap-1 rounded-lg border border-line bg-wash px-1 py-1",
         className,
       )}
     >

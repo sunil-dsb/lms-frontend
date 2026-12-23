@@ -8,15 +8,15 @@ export default function ProcedureReaderLoading(): React.ReactElement {
       aria-busy="true"
       aria-label="Loading procedure"
     >
-      <Skeleton className="h-4 w-28" />
+      <Skeleton className="h-4 w-[112px]" />
       <div className="space-y-3">
         <Skeleton className="h-10 w-4/5" />
         <Skeleton className="h-4 w-full" />
         <Skeleton className="h-4 w-2/3" />
       </div>
-      <Skeleton className="h-56 w-full rounded-[var(--radius-lg)]" />
+      <Skeleton className="h-[224px] w-full rounded-[var(--radius-lg)]" />
       <div className="space-y-3">
-        <Skeleton className="h-6 w-40" />
+        <Skeleton className="h-6 w-[160px]" />
         <Skeleton className="h-4 w-full" />
         <Skeleton className="h-4 w-5/6" />
         <Skeleton className="h-4 w-4/6" />

@@ -210,14 +210,14 @@ export function MultiSelectModal({
           <button
             type="button"
             onClick={onClose}
-            className="h-9 rounded-full border border-[var(--color-line)] px-4 text-sm font-medium text-[var(--color-ink)] hover:bg-[var(--color-panel)]"
+            className="min-h-tap-admin rounded-full bg-[var(--color-panel)] px-4 text-sm font-medium text-[var(--color-ink)] hover:bg-[var(--color-panel-2)]"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={handleDone}
-            className="h-9 rounded-full bg-[#d4472a] px-5 text-sm font-medium text-white hover:bg-[#b83b21]"
+            className="min-h-tap-admin rounded-full bg-[var(--color-brand-600)] px-5 text-sm font-medium text-white hover:bg-[var(--color-brand-hover)]"
           >
             Done
           </button>

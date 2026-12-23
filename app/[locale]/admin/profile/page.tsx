@@ -9,5 +9,5 @@ export default async function AdminProfilePage({
 }): Promise<React.ReactElement> {
   const { locale } = await params;
   setRequestLocale(locale);
-  return <MyProfilePage locale={locale} />;
+  return <MyProfilePage locale={locale} variant="admin" />;
 }

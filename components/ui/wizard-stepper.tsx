@@ -150,7 +150,7 @@ export function WizardStepper({
 
                 {idx < steps.length - 1 && (
                   <div
-                    className="mx-2 sm:mx-3 h-0.5 min-w-3 sm:min-w-8 flex-1 overflow-hidden rounded-full bg-[var(--color-line-2)]"
+                    className="mx-2 sm:mx-3 h-0_5 min-w-3 sm:min-w-8 flex-1 overflow-hidden rounded-full bg-[var(--color-line-2)]"
                     aria-hidden="true"
                   >
                     <div

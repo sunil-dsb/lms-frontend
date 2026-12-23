@@ -36,7 +36,7 @@ import {
   titleOf,
   type AttentionGroup,
   type TrainingPerson,
-} from "./components/home/home-data";
+} from "../components/home/home-data";
 import {
   AttentionList,
   ContinueTraining,
@@ -50,7 +50,7 @@ import {
   type GroupCopy,
   type RecentCard,
   // type Stat,
-} from "./components/home/HomeSections";
+} from "../components/home/HomeSections";
 import {
   LuBookOpen,
   // LuClock,

@@ -140,7 +140,7 @@ export function LocalisedInput({
         />
       )}
       {maxLength !== undefined && showCount && (
-        <div className="flex items-center justify-end px-1 pt-0.5 select-none pointer-events-none">
+        <div className="flex items-center justify-end px-1 pt-1 select-none pointer-events-none">
           <span
             className={cn(
               "font-mono text-xs tabular-nums transition-colors",

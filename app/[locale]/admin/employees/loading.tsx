@@ -10,16 +10,16 @@ export default function EmployeesLoading(): React.ReactElement {
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-2">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-4 w-72" />
+          <Skeleton className="h-8 w-[192px]" />
+          <Skeleton className="h-4 w-[288px]" />
         </div>
-        <Skeleton className="h-10 w-40 rounded-full" />
+        <Skeleton className="h-10 w-[160px] rounded-full" />
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <Skeleton className="h-10 w-64 rounded-full" />
-        <Skeleton className="h-10 w-36 rounded-full" />
-        <Skeleton className="h-10 w-36 rounded-full" />
+        <Skeleton className="h-10 w-[256px] rounded-full" />
+        <Skeleton className="h-10 w-[144px] rounded-full" />
+        <Skeleton className="h-10 w-[144px] rounded-full" />
       </div>
 
       <div className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)]">
@@ -35,9 +35,9 @@ export default function EmployeesLoading(): React.ReactElement {
           >
             <div className="flex items-center gap-3">
               <Skeleton className="size-8 shrink-0 rounded-full" />
-              <Skeleton className="h-4 w-28" />
+              <Skeleton className="h-4 w-[112px]" />
             </div>
-            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-4 w-[96px]" />
             <Skeleton className="h-4 w-20" />
             <Skeleton className="h-6 w-20 rounded-md" />
             <Skeleton className="h-4 w-16 justify-self-end" />

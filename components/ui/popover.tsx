@@ -171,7 +171,7 @@ export function PopoverGroup({
       <div className="px-3 text-sm font-semibold text-[var(--color-ink-3)]">
         {label}
       </div>
-      <div className="space-y-0.5">{children}</div>
+      <div className="space-y-1">{children}</div>
     </div>
   );
 }

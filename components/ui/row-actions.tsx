@@ -211,10 +211,10 @@ export function RowActions({
               {confirmIndex !== null ? (
                 <div className="space-y-4">
                   <div className="flex items-start gap-3">
-                    <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-bad-tint)] text-[var(--color-bad)]">
+                    <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-bad-tint)] text-[var(--color-bad)]">
                       <LuTriangleAlert aria-hidden="true" className="size-5" />
                     </div>
-                    <div className="min-w-0 flex-1 pt-0.5">
+                    <div className="min-w-0 flex-1 pt-1">
                       <h3 className="text-base font-semibold text-[var(--color-ink)] tracking-tight">
                         {items[confirmIndex]?.confirmTitle ??
                           t("rowActionsConfirmTitle")}

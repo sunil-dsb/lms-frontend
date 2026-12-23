@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/admin/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar } from "@/components/ui/avatar";
+import { StatusPill } from "@/components/ui/status-pill";
 import { LuBriefcaseBusiness, LuContact, LuUserRound } from "react-icons/lu";
 import { NotificationPreferences } from "@/components/notifications/NotificationPreferences";
 
@@ -54,11 +55,19 @@ function ProfileSection({
 
 export function MyProfilePage({
   locale,
+  variant = "employee",
 }: {
   locale: string;
+  variant?: "admin" | "employee";
 }): React.ReactElement {
   const { employee: basicEmployee, isLoading, error } = useMe();
   const isEs = locale === "es";
+  const containerClass =
+    variant === "admin"
+      ? "mx-auto w-full max-w-page space-y-6 pb-12"
+      : "mx-auto w-full max-w-doc space-y-5 px-3 pt-4 sm:px-6 sm:pt-8";
+  const containerStyle =
+    variant === "admin" ? undefined : { paddingBottom: "100px" };
   const isManagementUser = [
     "admin",
     "super_admin",
@@ -84,10 +93,7 @@ export function MyProfilePage({
     (detailsQuery.isLoading && !detailsQuery.data && !basicEmployee)
   ) {
     return (
-      <main
-        className="mx-auto w-full max-w-doc space-y-5 px-3 pt-4 sm:px-6 sm:pt-8"
-        style={{ paddingBottom: "100px" }}
-      >
+      <main className={containerClass} style={containerStyle}>
         <PageHeader
           eyebrow={isEs ? "Volver al inicio" : "Back to home"}
           eyebrowHref={backHref}
@@ -107,10 +113,7 @@ export function MyProfilePage({
 
   if (error || !basicEmployee) {
     return (
-      <main
-        className="mx-auto w-full max-w-doc space-y-5 px-3 pt-4 sm:px-6 sm:pt-8"
-        style={{ paddingBottom: "100px" }}
-      >
+      <main className={containerClass} style={containerStyle}>
         <PageHeader
           eyebrow={isEs ? "Volver al inicio" : "Back to home"}
           eyebrowHref={backHref}
@@ -150,12 +153,9 @@ export function MyProfilePage({
     values?.length ? (
       <span className="flex flex-wrap gap-2">
         {values.map((item) => (
-          <span
-            key={item.id}
-            className="rounded-full border border-[var(--color-line-2)] bg-[var(--color-panel)] px-3 py-1 text-xs font-medium"
-          >
+          <StatusPill key={item.id} tone="neutral">
             {item.name}
-          </span>
+          </StatusPill>
         ))}
       </span>
     ) : undefined;
@@ -173,10 +173,7 @@ export function MyProfilePage({
     .toUpperCase();
 
   return (
-    <main
-      className="mx-auto w-full max-w-doc space-y-5 px-3 pt-4 sm:px-6 sm:pt-8"
-      style={{ paddingBottom: "100px" }}
-    >
+    <main className={containerClass} style={containerStyle}>
       <PageHeader
         eyebrow={isEs ? "Volver al inicio" : "Back to home"}
         eyebrowHref={backHref}
@@ -200,16 +197,16 @@ export function MyProfilePage({
               <h2 className="font-[family-name:var(--font-display)] text-xl sm:text-2xl font-bold tracking-tight text-[var(--color-ink)] truncate">
                 {employee.name}
               </h2>
-              <p className="mt-0.5 text-xs sm:text-sm text-[var(--color-ink-2)] truncate">
+              <p className="mt-1 text-xs sm:text-sm text-[var(--color-ink-2)] truncate">
                 {employee.email ||
                   (isEs ? "Sin correo electrónico" : "No email on file")}
               </p>
             </div>
           </div>
           <div className="shrink-0">
-            <span className="inline-flex rounded-full border border-[var(--color-line-2)] bg-[var(--color-panel)] px-3 py-1 text-xs font-semibold text-[var(--color-ink)]">
+            <StatusPill tone="neutral">
               {formatSystemRole(employee.role, isEs)}
-            </span>
+            </StatusPill>
           </div>
         </CardContent>
       </Card>

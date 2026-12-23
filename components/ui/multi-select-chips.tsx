@@ -93,17 +93,14 @@ export function MultiSelectChips({
   const isBlocked = Boolean(blockedReason);
   const atLimit = maxSelected != null && value.length >= maxSelected;
   const triggerDisabled =
-    disabled ||
-    isLoading ||
-    isBlocked ||
-    options.length === 0;
+    disabled || isLoading || isBlocked || options.length === 0;
 
   return (
     <div
       className={cn("flex flex-col gap-2 h-full", className)}
       data-slot="multi-select-chips"
     >
-      <div className="flex flex-col gap-0.5 min-h-[44px]">
+      <div className="flex flex-col gap-1 min-h-[44px]">
         <span className="text-sm font-semibold text-[var(--color-ink)]">
           {label}
           {labelTrailing}

@@ -8,10 +8,10 @@ export default function AssignCourseLoading(): React.ReactElement {
       aria-busy="true"
       aria-label="Loading course assignment"
     >
-      <Skeleton className="h-4 w-32" />
+      <Skeleton className="h-4 w-[128px]" />
       <div className="space-y-2">
-        <Skeleton className="h-8 w-56" />
-        <Skeleton className="h-4 w-72" />
+        <Skeleton className="h-8 w-[224px]" />
+        <Skeleton className="h-4 w-[288px]" />
       </div>
 
       <div className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-6">
@@ -24,8 +24,8 @@ export default function AssignCourseLoading(): React.ReactElement {
             <div className="flex items-center gap-3">
               <Skeleton className="size-8 shrink-0 rounded-full" />
               <div className="space-y-1">
-                <Skeleton className="h-4 w-36" />
-                <Skeleton className="h-3 w-24" />
+                <Skeleton className="h-4 w-[144px]" />
+                <Skeleton className="h-3 w-[96px]" />
               </div>
             </div>
             <Skeleton className="h-8 w-20 rounded-full" />

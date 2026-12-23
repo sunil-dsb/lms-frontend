@@ -10,18 +10,18 @@ export default function EditCourseLoading(): React.ReactElement {
     >
       {/* Top Header Section */}
       <div className="space-y-3">
-        <Skeleton className="h-4 w-52 max-w-full" />
+        <Skeleton className="h-4 w-[208px] max-w-full" />
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-2">
-            <Skeleton className="h-10 w-72 max-w-full rounded-[var(--radius-md)]" />
-            <Skeleton className="h-4 w-44 max-w-full" />
+            <Skeleton className="h-10 w-[288px] max-w-full rounded-[var(--radius-md)]" />
+            <Skeleton className="h-4 w-[176px] max-w-full" />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Skeleton className="h-10 w-28 rounded-full" />
-            <Skeleton className="h-10 w-24 rounded-full" />
-            <Skeleton className="h-10 w-36 rounded-full" />
+            <Skeleton className="h-10 w-[112px] rounded-full" />
+            <Skeleton className="h-10 w-[96px] rounded-full" />
+            <Skeleton className="h-10 w-[144px] rounded-full" />
           </div>
         </div>
       </div>
@@ -29,7 +29,7 @@ export default function EditCourseLoading(): React.ReactElement {
       {/* Chapters Card Container */}
       <div className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-line-2)] bg-[var(--color-surface)] p-6">
         <div className="flex items-center justify-between border-b border-[var(--color-line-2)] pb-3">
-          <Skeleton className="h-5 w-24" />
+          <Skeleton className="h-5 w-[96px]" />
           <Skeleton className="h-4 w-20" />
         </div>
 
@@ -42,9 +42,9 @@ export default function EditCourseLoading(): React.ReactElement {
               <div className="flex min-w-0 flex-1 items-start gap-3">
                 <Skeleton className="mt-1 size-5 shrink-0" />
                 <div className="max-w-note flex-1 space-y-2">
-                  <Skeleton className="h-4 w-40 max-w-full" />
-                  <Skeleton className="h-4 w-64 max-w-full" />
-                  <Skeleton className="h-4 w-36 max-w-full" />
+                  <Skeleton className="h-4 w-[160px] max-w-full" />
+                  <Skeleton className="h-4 w-[256px] max-w-full" />
+                  <Skeleton className="h-4 w-[144px] max-w-full" />
                 </div>
               </div>
 
@@ -58,7 +58,7 @@ export default function EditCourseLoading(): React.ReactElement {
         </div>
 
         <div className="pt-2">
-          <Skeleton className="h-10 w-36 rounded-full" />
+          <Skeleton className="h-10 w-[144px] rounded-full" />
         </div>
       </div>
     </div>

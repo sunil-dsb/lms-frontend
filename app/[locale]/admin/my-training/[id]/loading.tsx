@@ -8,7 +8,7 @@ export default function AdminMyTrainingDetailLoading(): React.ReactElement {
       aria-busy="true"
       aria-label="Loading training course"
     >
-      <Skeleton className="h-4 w-24" />
+      <Skeleton className="h-4 w-[96px]" />
       <div className="space-y-2">
         <Skeleton className="h-8 w-3/4" />
         <Skeleton className="h-4 w-full" />
@@ -23,7 +23,7 @@ export default function AdminMyTrainingDetailLoading(): React.ReactElement {
             <Skeleton className="size-8 shrink-0 rounded-full" />
             <div className="flex-1 space-y-2">
               <Skeleton className="h-3 w-20" />
-              <Skeleton className="h-4 w-48" />
+              <Skeleton className="h-4 w-[192px]" />
             </div>
           </div>
         ))}
