@@ -24,7 +24,7 @@ export function TrainingEmptyState({
       <h3 className="font-[family-name:var(--font-display)] text-lg sm:text-xl font-bold tracking-tight text-[var(--color-ink)]">
         {title}
       </h3>
-      <p className="mx-auto mt-2 max-w-md text-sm text-[var(--color-ink-2)] leading-relaxed">
+      <p className="mx-auto mt-2 max-w-note text-sm text-[var(--color-ink-2)] leading-relaxed">
         {subtitle}
       </p>
     </div>

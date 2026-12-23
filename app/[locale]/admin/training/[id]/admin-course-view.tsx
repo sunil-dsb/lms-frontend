@@ -302,7 +302,7 @@ export function AdminCourseView({
               ? "Conceptos básicos de seguridad alimentaria"
               : "Food Safety Basics"}
           </h1>
-          <p className="mt-2 max-w-2xl text-[var(--color-ink-2)]">
+          <p className="mt-2 max-w-doc text-[var(--color-ink-2)]">
             {isEs
               ? "Aprende los fundamentos de seguridad e higiene alimentaria."
               : "Learn the fundamentals of food safety and hygiene."}

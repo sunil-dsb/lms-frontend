@@ -165,7 +165,7 @@ export function ResetPasswordForm({
           <CardTitle className="font-[family-name:var(--font-display)] text-2xl sm:text-3xl font-bold tracking-tight text-[var(--color-ink)]">
             {t("successTitle")}
           </CardTitle>
-          <CardDescription className="text-xs sm:text-sm text-[var(--color-ink-2)] mt-2 max-w-sm mx-auto leading-relaxed">
+          <CardDescription className="text-xs sm:text-sm text-[var(--color-ink-2)] mt-2 max-w-card mx-auto leading-relaxed">
             {t("successBody")}
           </CardDescription>
         </CardHeader>
@@ -204,7 +204,7 @@ export function ResetPasswordForm({
         >
           {t("title")}
         </CardTitle>
-        <CardDescription className="text-xs sm:text-sm text-[var(--color-ink-2)] mt-2 max-w-sm mx-auto leading-relaxed">
+        <CardDescription className="text-xs sm:text-sm text-[var(--color-ink-2)] mt-2 max-w-card mx-auto leading-relaxed">
           {t("subtitle")}
         </CardDescription>
       </CardHeader>

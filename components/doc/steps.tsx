@@ -305,10 +305,10 @@ export function MethodSteps({
                   className={cn(
                     "grid gap-3 mt-3 items-stretch",
                     s.shots.length === 2
-                      ? "grid-cols-2 max-w-2xl"
+                      ? "grid-cols-2 max-w-doc"
                       : s.shots.length === 3
-                        ? "grid-cols-2 sm:grid-cols-3 max-w-3xl"
-                        : "grid-cols-2 sm:grid-cols-4 max-w-4xl",
+                        ? "grid-cols-2 sm:grid-cols-3 max-w-doc"
+                        : "grid-cols-2 sm:grid-cols-4 max-w-page",
                   )}
                 >
                   {s.shots.slice(0, 4).map((sh, j) => (
@@ -324,7 +324,7 @@ export function MethodSteps({
                   ))}
                 </div>
               ) : !showSideThumb && s.shots && s.shots.length === 1 ? (
-                <div className="mt-3 max-w-xl">
+                <div className="mt-3 max-w-narrow">
                   <Shot
                     src={s.shots[0].src}
                     alt={s.shots[0].alt}
@@ -336,7 +336,7 @@ export function MethodSteps({
 
               {/* In-step Video: always visible when present */}
               {s.video && (
-                <div className="mt-3 max-w-xl">
+                <div className="mt-3 max-w-narrow">
                   <StepVideo src={s.video.src} caption={s.video.caption} />
                 </div>
               )}

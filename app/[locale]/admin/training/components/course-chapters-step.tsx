@@ -219,7 +219,7 @@ export function CourseChaptersStep({
     <>
       <div
         aria-busy={isSaving || undefined}
-        className="mx-auto max-w-4xl space-y-6 pb-16 animate-in fade-in duration-200"
+        className="mx-auto max-w-page space-y-6 pb-16"
       >
         {/* Breadcrumbs */}
         <nav

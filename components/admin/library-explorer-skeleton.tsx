@@ -54,7 +54,7 @@ function ChipWidths(): React.ReactElement {
     <>
       {/* Search + filter selects */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Skeleton className="h-tap-admin w-full max-w-md rounded-[var(--radius-md)] border border-[var(--color-line-3)] bg-[var(--color-surface)]" />
+        <Skeleton className="h-tap-admin w-full max-w-note rounded-[var(--radius-md)] border border-[var(--color-line-3)] bg-[var(--color-surface)]" />
         <div className="flex flex-wrap items-center gap-3">
           <Skeleton className="h-tap-admin w-28 rounded-full border border-[var(--color-line-2)] bg-[var(--color-surface)] sm:w-32" />
           <Skeleton className="h-tap-admin w-28 rounded-full border border-[var(--color-line-2)] bg-[var(--color-surface)] sm:w-32" />

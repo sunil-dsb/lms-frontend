@@ -59,7 +59,7 @@ export function ChapterQuizPassedScreen({
           <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[var(--color-ink)] sm:text-3xl">
             {isEs ? "¡Excelente trabajo!" : "Great job!"}
           </h1>
-          <p className="text-base text-[var(--color-ink-2)] max-w-md mx-auto">
+          <p className="text-base text-[var(--color-ink-2)] max-w-note mx-auto">
             {isEs
               ? `Obtuviste ${score} de ${totalQuestions} respuestas correctas (requisito mínimo: ${passingRequirement}).`
               : `You answered ${score} of ${totalQuestions} questions correctly (minimum required: ${passingRequirement}).`}
@@ -67,10 +67,10 @@ export function ChapterQuizPassedScreen({
         </div>
 
         {/* Score & unlock badge */}
-        <div className="rounded-2xl border border-[var(--color-line-2)] bg-[var(--color-surface)] p-5 text-left shadow-xs max-w-lg mx-auto">
+        <div className="rounded-2xl border border-[var(--color-line-2)] bg-[var(--color-surface)] p-5 text-left shadow-xs max-w-note mx-auto">
           <div className="flex items-center justify-between pb-4 border-b border-[var(--color-line-2)]">
             <div className="flex items-center gap-2">
-              <div className="flex size-7 items-center justify-center rounded-lg bg-[var(--color-ok-tint)] text-[var(--color-ok)]">
+              <div className="flex size-8 items-center justify-center rounded-lg bg-[var(--color-ok-tint)] text-[var(--color-ok)]">
                 <LuTarget className="w-4 h-4" />
               </div>
               <span className="text-sm font-bold text-[var(--color-ink)]">
@@ -200,7 +200,7 @@ export function ChapterQuizFailedScreen({
           <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[var(--color-ink)] sm:text-3xl">
             {isEs ? "Casi lo logras" : "Almost there"}
           </h1>
-          <p className="text-base text-[var(--color-ink-2)] max-w-md mx-auto">
+          <p className="text-base text-[var(--color-ink-2)] max-w-note mx-auto">
             {isEs
               ? `Obtuviste ${score} de ${totalQuestions} respuestas correctas. Necesitas al menos ${passingRequirement} correctas para aprobar.`
               : `You got ${score} of ${totalQuestions} questions correct. You need at least ${passingRequirement} correct to pass.`}
@@ -208,7 +208,7 @@ export function ChapterQuizFailedScreen({
         </div>
 
         {/* Tips card */}
-        <div className="rounded-2xl border border-[var(--color-line-2)] bg-[var(--color-surface)] p-5 text-left space-y-3 shadow-xs max-w-lg mx-auto">
+        <div className="rounded-2xl border border-[var(--color-line-2)] bg-[var(--color-surface)] p-5 text-left space-y-3 shadow-xs max-w-note mx-auto">
           <div className="flex items-center gap-2 text-sm font-bold text-[var(--color-ink)]">
             <LuBookOpen className="text-lg text-[var(--color-brand-600)]" />
             <span>{isEs ? "Sugerencia de estudio" : "Study tip"}</span>

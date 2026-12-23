@@ -515,7 +515,7 @@ export function EmployeeDetailClient({
         <BackLink href={`/${locale}/admin/employees`}>
           {t("backToList")}
         </BackLink>
-        <Card className="p-8 text-center max-w-md mx-auto">
+        <Card className="p-8 text-center max-w-note mx-auto">
           <div className="flex flex-col items-center gap-3">
             <div className="size-12 rounded-full bg-[var(--color-bad-tint)] flex items-center justify-center text-[var(--color-bad)]">
               <LuShieldAlert className="size-6" />

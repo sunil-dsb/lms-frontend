@@ -388,7 +388,7 @@ export function ChapterContentEditor({
     <div
       aria-busy={isSaving || undefined}
       className={cn(
-        "mx-auto max-w-4xl space-y-6 pb-48 sm:pb-32 animate-in fade-in duration-200",
+        "mx-auto max-w-page space-y-6 pb-48 sm:pb-32",
         // While saving nothing on the page can be pressed, and the form dims so
         // the spinner in the pressed button is the only live thing.
         isSaving &&
@@ -412,7 +412,7 @@ export function ChapterContentEditor({
                   ? `Nuevo capítulo #${chapterNumber}`
                   : `New chapter #${chapterNumber}`}
             </h1>
-            <p className="mt-0.5 text-xs sm:text-sm text-[var(--color-ink-2)]">
+            <p className="mt-1 text-xs sm:text-sm text-[var(--color-ink-2)]">
               {courseName}
             </p>
           </div>
@@ -421,7 +421,7 @@ export function ChapterContentEditor({
 
       {/* Stepper */}
       <div className="sticky top-[56px] z-10 -mx-4 bg-[var(--color-bg-admin)]/95 px-4 py-2 backdrop-blur-md transition-all sm:-mx-6 sm:px-6 lg:top-[75px] lg:-mx-10 lg:px-10 border-b border-[var(--color-line-2)]/60">
-        <div className="mx-auto max-w-4xl">
+        <div className="mx-auto max-w-page">
           <WizardStepper
             className="my-0"
             ariaLabel={isEs ? "Pasos del capítulo" : "Chapter steps"}

@@ -71,7 +71,7 @@ export default function EditCourseLoading() {
                   style={{ width: 20, height: 20, backgroundColor: "#dcd9d2" }}
                 />
                 {/* 3 Stacked Text Lines (Title, Description, Metadata) */}
-                <div className="space-y-2 flex-1 max-w-md">
+                <div className="space-y-2 flex-1 max-w-note">
                   <div
                     className="animate-pulse rounded max-w-full"
                     style={{

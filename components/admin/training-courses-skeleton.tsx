@@ -185,8 +185,8 @@ export function CourseDetailSkeleton({
 
         {/* Title + Purpose */}
         <div className="space-y-2">
-          <Skeleton className="h-8 w-3/4 max-w-md rounded-md" />
-          <Skeleton className="h-4 w-full max-w-lg rounded-md" />
+          <Skeleton className="h-8 w-3/4 max-w-note rounded-md" />
+          <Skeleton className="h-4 w-full max-w-note rounded-md" />
         </div>
 
         {/* Badges row */}

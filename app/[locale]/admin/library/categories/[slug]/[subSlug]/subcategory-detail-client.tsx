@@ -297,7 +297,7 @@ export function SubcategoryDetailClient({
 
       {/* Search & Sort Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="find max-w-sm" role="search">
+        <div className="find max-w-card" role="search">
           <LuSearch aria-hidden="true" className="i" />
           <label className="sr-only" htmlFor="subcat-search">
             {isEs ? "Buscar procedimientos" : "Search procedures"}

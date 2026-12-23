@@ -47,10 +47,10 @@ export function StationSection({
           <HomeRowsSkeleton />
         ) : rows.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-[var(--radius-lg)] border border-dashed border-[var(--color-line-2)] bg-[var(--color-panel)]/40 py-6 px-4 text-center mt-3">
-            <div className="flex size-9 items-center justify-center rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink-2)]">
+            <div className="flex size-8 items-center justify-center rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink-2)]">
               <LuBookOpen className="size-4" />
             </div>
-            <p className="mt-2 text-xs sm:text-sm font-medium text-[var(--color-ink-2)] max-w-sm">
+            <p className="mt-2 text-xs sm:text-sm font-medium text-[var(--color-ink-2)] max-w-card">
               {empty}
             </p>
           </div>

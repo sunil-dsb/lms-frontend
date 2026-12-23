@@ -135,7 +135,7 @@ export function SetPasswordForm({
         >
           {t("title")}
         </CardTitle>
-        <CardDescription className="text-xs sm:text-sm text-[var(--color-ink-2)] mt-2 max-w-sm mx-auto leading-relaxed">
+        <CardDescription className="text-xs sm:text-sm text-[var(--color-ink-2)] mt-2 max-w-card mx-auto leading-relaxed">
           {employeeName
             ? t("intro", { name: employeeName })
             : locale === "es"

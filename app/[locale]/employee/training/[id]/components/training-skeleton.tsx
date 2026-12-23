@@ -38,7 +38,7 @@ export function TrainingSkeleton({
             <div className="animate-pulse h-5 w-[96px] rounded bg-[var(--color-panel-2)]" />
             <div className="space-y-2">
               <div className="animate-pulse h-10 w-[70%] rounded-lg bg-[var(--color-panel-2)]" />
-              <div className="animate-pulse h-4 w-full max-w-md rounded bg-[var(--color-panel)]" />
+              <div className="animate-pulse h-4 w-full max-w-note rounded bg-[var(--color-panel)]" />
             </div>
             <div className="flex gap-2">
               <div className="animate-pulse h-8 w-[104px] rounded-full bg-[var(--color-panel)]" />

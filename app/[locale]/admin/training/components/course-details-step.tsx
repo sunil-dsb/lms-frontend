@@ -47,7 +47,7 @@ export function CourseDetailsStep({
   onProceed,
 }: CourseDetailsStepProps): React.ReactElement {
   return (
-    <div className="mx-auto max-w-2xl space-y-6 pb-16 animate-in fade-in duration-200">
+    <div className="mx-auto max-w-doc space-y-6 pb-16">
       {/* Breadcrumbs */}
       <nav aria-label="Breadcrumb">
         <BackLink href={`/${locale}/admin/training`}>

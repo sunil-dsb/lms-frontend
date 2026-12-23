@@ -84,7 +84,7 @@ export function ForgotPasswordForm({
         <CardTitle className="font-[family-name:var(--font-display)] text-xl sm:text-2xl font-bold tracking-tight text-[var(--color-ink)] leading-tight">
           {t("title")}
         </CardTitle>
-        <CardDescription className="text-xs text-[var(--color-ink-2)] mt-1 max-w-xs mx-auto leading-relaxed">
+        <CardDescription className="text-xs text-[var(--color-ink-2)] mt-1 max-w-sheet mx-auto leading-relaxed">
           {t("subtitle")}
         </CardDescription>
       </CardHeader>

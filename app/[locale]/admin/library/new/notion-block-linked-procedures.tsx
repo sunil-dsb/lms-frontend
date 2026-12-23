@@ -126,7 +126,7 @@ export function LinkedProceduresBody({
               <p className="mt-3 text-sm font-semibold text-[var(--color-ink)]">
                 {isEs ? "Vincular un procedimiento" : "Link a procedure"}
               </p>
-              <p className="mt-1 text-xs text-[var(--color-ink-3)] max-w-sm">
+              <p className="mt-1 text-xs text-[var(--color-ink-3)] max-w-card">
                 {isEs
                   ? "Selecciona un procedimiento de la biblioteca para incluirlo en este capítulo."
                   : "Select a procedure from the library to include it in this chapter."}

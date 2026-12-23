@@ -590,7 +590,7 @@ function EmptyProceduresCard({
         {title}
       </h3>
 
-      <p className="mt-2 max-w-md text-sm text-[var(--color-ink-2)] leading-relaxed">
+      <p className="mt-2 max-w-note text-sm text-[var(--color-ink-2)] leading-relaxed">
         {body}
       </p>
 

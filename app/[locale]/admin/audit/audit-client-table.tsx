@@ -783,7 +783,7 @@ export function AuditClientTable({
       {/* 2. Controls toolbar: search on left, action dropdown + date range on right */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Search using standard house .find component */}
-        <div className="find max-w-sm w-full sm:w-auto" role="search">
+        <div className="find max-w-card w-full sm:w-auto" role="search">
           <LuSearch aria-hidden="true" className="i" />
           <label className="sr-only" htmlFor="audit-search">
             {labels.searchLabel}
