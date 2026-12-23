@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function NotificationsLoading(): React.ReactElement {
   return (
     <div
-      className="mx-auto w-full max-w-doc space-y-5 px-4 pt-6 pb-12"
+      className="mx-auto w-full max-w-page space-y-5 pb-12"
       aria-busy="true"
       aria-label="Loading notifications"
     >

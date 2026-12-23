@@ -5,7 +5,7 @@ import { useParams, usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMe } from "@/services/auth/hooks";
-import { isSupervisor } from "@/lib/rbac";
+import { canAccessAdminPortal, isSupervisor } from "@/lib/rbac";
 import {
   fetchNotifications,
   markNotificationRead,
@@ -150,7 +150,11 @@ export function NotificationBell({
       markReadMutation.mutate(item.id);
     }
     setOpen(false);
-    let target = resolveNotificationHref(item.actionUrl, locale);
+    let target = resolveNotificationHref(
+      item.actionUrl,
+      locale,
+      canAccessAdminPortal(me?.role),
+    );
     if (
       target &&
       pathname.includes("/admin") &&

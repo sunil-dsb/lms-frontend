@@ -91,6 +91,7 @@ export async function updateNotificationPreferences(
 export function resolveNotificationHref(
   actionUrl: string | null,
   locale: string,
+  isAdmin = false,
 ): string | null {
   if (!actionUrl) return null;
   if (/^https?:\/\//i.test(actionUrl)) return actionUrl;
@@ -100,14 +101,29 @@ export function resolveNotificationHref(
   // Already localized — leave it alone.
   if (path === `/${locale}` || path.startsWith(`/${locale}/`)) return path;
 
-  // Backend course URLs → employee training routes.
-  if (path === "/courses") return `/${locale}/employee/training`;
+  // Backend course URLs → role-appropriate training route.
+  if (path === "/courses") {
+    return isAdmin
+      ? `/${locale}/admin/training`
+      : `/${locale}/employee/training`;
+  }
   if (path.startsWith("/courses/")) {
-    return `/${locale}/employee/training${path.slice("/courses".length)}`;
+    const rest = path.slice("/courses".length);
+    return isAdmin
+      ? `/${locale}/admin/training${rest}`
+      : `/${locale}/employee/training${rest}`;
   }
 
-  // Procedure URLs already match the public route shape.
-  if (path.startsWith("/procedures")) return `/${locale}${path}`;
+  // Procedure URLs → keep admins/managers/supervisors inside AdminShell.
+  if (path === "/procedures") {
+    return isAdmin ? `/${locale}/admin/library` : `/${locale}/procedures`;
+  }
+  if (path.startsWith("/procedures/")) {
+    const rest = path.slice("/procedures".length);
+    return isAdmin
+      ? `/${locale}/admin/library${rest}`
+      : `/${locale}/procedures${rest}`;
+  }
 
   return `/${locale}${path}`;
 }

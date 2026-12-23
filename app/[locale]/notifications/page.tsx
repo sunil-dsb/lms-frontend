@@ -11,7 +11,11 @@ import {
   resolveNotificationHref,
   type NotificationItem,
 } from "@/lib/api/notifications";
-import { EmployeeTopBarClient } from "@/components/employee/employee-top-bar-client";
+import { useMe } from "@/services/auth/hooks";
+import { canAccessAdminPortal } from "@/lib/rbac";
+import { Pagination } from "@/components/ui/pagination";
+
+const PAGE_SIZE = 15;
 
 function formatRelativeTime(iso: string): string {
   const diffMs = Date.now() - new Date(iso).getTime();
@@ -83,11 +87,14 @@ function getTypeIcon(type: string): string {
 
 export default function NotificationsPage() {
   const [tab, setTab] = useState<"all" | "unread">("all");
+  const [page, setPage] = useState(1);
   const router = useRouter();
   const params = useParams<{ locale?: string }>();
   const locale = params?.locale || "en";
   const queryClient = useQueryClient();
   const tNotifications = useTranslations("employee.notifications");
+  const { employee } = useMe();
+  const isAdmin = canAccessAdminPortal(employee?.role);
 
   const { data, isLoading } = useQuery({
     queryKey: ["notifications", { limit: 100 }],
@@ -112,14 +119,20 @@ export default function NotificationsPage() {
   const unreadCount = data?.unreadCount ?? 0;
   const filtered =
     tab === "unread" ? allItems.filter((i) => !i.isRead) : allItems;
-  const todayItems = filtered.filter((i) => isToday(i.createdAt));
-  const earlierItems = filtered.filter((i) => !isToday(i.createdAt));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageItems = filtered.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE,
+  );
+  const todayItems = pageItems.filter((i) => isToday(i.createdAt));
+  const earlierItems = pageItems.filter((i) => !isToday(i.createdAt));
 
   function handleItemClick(item: NotificationItem) {
     if (!item.isRead) {
       markReadMutation.mutate(item.id);
     }
-    const target = resolveNotificationHref(item.actionUrl, locale);
+    const target = resolveNotificationHref(item.actionUrl, locale, isAdmin);
     if (target) router.push(target);
   }
 
@@ -135,7 +148,7 @@ export default function NotificationsPage() {
           !item.isRead ? "bg-[var(--color-panel)]" : ""
         }`}
       >
-        <span className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--color-line)] bg-[var(--color-bg)] text-base">
+        <span className="mt-1 flex size-10 shrink-0 items-center justify-center rounded-full border border-[var(--color-line)] bg-[var(--color-bg)] text-base">
           {getTypeIcon(item.type)}
         </span>
         <div className="min-w-0 flex-1">
@@ -144,7 +157,7 @@ export default function NotificationsPage() {
               {item.title}
             </span>
             {!item.isRead && (
-              <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#d4472a]" />
+              <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[var(--color-brand-600)]" />
             )}
           </div>
           <p className="mt-1 text-sm text-[var(--color-ink-2)]">
@@ -155,7 +168,9 @@ export default function NotificationsPage() {
               {formatRelativeTime(item.createdAt)}
             </span>
             {actionLabel && (
-              <span className="font-medium text-[#d4472a]">{actionLabel}</span>
+              <span className="font-medium text-[var(--color-brand-600)]">
+                {actionLabel}
+              </span>
             )}
           </div>
         </div>
@@ -164,99 +179,118 @@ export default function NotificationsPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--color-bg)] text-[var(--color-ink)]">
-      <EmployeeTopBarClient locale={locale} loginHref={`/${locale}/login`} />
-      <div className="flex-1 px-4 py-6">
-        <div className="mx-auto w-full max-w-[720px]">
-          <div className="overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)]">
-            <div className="flex items-center justify-between px-4 pt-5">
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => router.back()}
-                  aria-label="Back"
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--color-ink)] hover:bg-[var(--color-panel)]"
-                >
-                  ‹
-                </button>
-                <h1 className="text-lg font-semibold text-[var(--color-ink)]">
-                  Notifications
-                </h1>
-              </div>
-              {unreadCount > 0 && (
-                <button
-                  type="button"
-                  disabled={markAllMutation.isPending}
-                  onClick={() => markAllMutation.mutate()}
-                  className="text-xs font-medium text-[#d4472a] hover:underline disabled:opacity-50"
-                >
-                  {markAllMutation.isPending ? "Marking..." : "Mark all read"}
-                </button>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2 border-b border-[var(--color-line)] px-4 py-4">
-              <button
-                type="button"
-                onClick={() => setTab("all")}
-                className={`rounded-full px-4 py-1 text-xs font-medium transition ${
-                  tab === "all"
-                    ? "bg-[var(--color-ink)] text-[var(--color-bg)]"
-                    : "border border-[var(--color-line)] text-[var(--color-ink-2)]"
-                }`}
-              >
-                All
-              </button>
-              <button
-                type="button"
-                onClick={() => setTab("unread")}
-                className={`rounded-full px-4 py-1 text-xs font-medium transition ${
-                  tab === "unread"
-                    ? "bg-[var(--color-ink)] text-[var(--color-bg)]"
-                    : "border border-[var(--color-line)] text-[var(--color-ink-2)]"
-                }`}
-              >
-                Unread · {unreadCount}
-              </button>
-            </div>
-
-            <div className="divide-y divide-[var(--color-line)]">
-              {isLoading ? (
-                <div className="px-4 py-10 text-center text-sm text-[var(--color-ink-2)]">
-                  Loading notifications...
-                </div>
-              ) : filtered.length === 0 ? (
-                <div className="px-4 py-10 text-center text-sm text-[var(--color-ink-2)]">
-                  No notifications yet.
-                </div>
-              ) : (
-                <>
-                  {todayItems.length > 0 && (
-                    <div>
-                      <div className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--color-ink-2)]">
-                        Today
-                      </div>
-                      <div className="divide-y divide-[var(--color-line)]">
-                        {todayItems.map(renderRow)}
-                      </div>
-                    </div>
-                  )}
-                  {earlierItems.length > 0 && (
-                    <div>
-                      <div className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--color-ink-2)]">
-                        Earlier
-                      </div>
-                      <div className="divide-y divide-[var(--color-line)]">
-                        {earlierItems.map(renderRow)}
-                      </div>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
+    <div
+      className={
+        isAdmin
+          ? "mx-auto w-full max-w-page space-y-6 pb-12"
+          : "mx-auto w-full max-w-doc px-4 py-6 pb-20"
+      }
+    >
+      <div className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-line-2)] bg-[var(--color-surface)]">
+        <div className="flex items-center justify-between px-4 pt-5">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => router.back()}
+              aria-label="Back"
+              className="flex size-8 items-center justify-center rounded-full text-[var(--color-ink)] hover:bg-[var(--color-panel)]"
+            >
+              ‹
+            </button>
+            <h1 className="text-lg font-semibold text-[var(--color-ink)]">
+              Notifications
+            </h1>
           </div>
+          {unreadCount > 0 && (
+            <button
+              type="button"
+              disabled={markAllMutation.isPending}
+              onClick={() => markAllMutation.mutate()}
+              className="text-xs font-medium text-[var(--color-brand-600)] hover:underline disabled:opacity-50"
+            >
+              {markAllMutation.isPending ? "Marking..." : "Mark all read"}
+            </button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 border-b border-[var(--color-line)] px-4 py-4">
+          <button
+            type="button"
+            onClick={() => {
+              setTab("all");
+              setPage(1);
+            }}
+            className={`rounded-full px-4 py-1 text-xs font-medium transition ${
+              tab === "all"
+                ? "bg-[var(--color-ink)] text-[var(--color-bg)]"
+                : "border border-[var(--color-line)] text-[var(--color-ink-2)]"
+            }`}
+          >
+            All
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setTab("unread");
+              setPage(1);
+            }}
+            className={`rounded-full px-4 py-1 text-xs font-medium transition ${
+              tab === "unread"
+                ? "bg-[var(--color-ink)] text-[var(--color-bg)]"
+                : "border border-[var(--color-line)] text-[var(--color-ink-2)]"
+            }`}
+          >
+            Unread · {unreadCount}
+          </button>
+        </div>
+
+        <div className="divide-y divide-[var(--color-line)]">
+          {isLoading ? (
+            <div className="px-4 py-10 text-center text-sm text-[var(--color-ink-2)]">
+              Loading notifications...
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="px-4 py-10 text-center text-sm text-[var(--color-ink-2)]">
+              No notifications yet.
+            </div>
+          ) : (
+            <>
+              {todayItems.length > 0 && (
+                <div>
+                  <div className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--color-ink-2)]">
+                    Today
+                  </div>
+                  <div className="divide-y divide-[var(--color-line)]">
+                    {todayItems.map(renderRow)}
+                  </div>
+                </div>
+              )}
+              {earlierItems.length > 0 && (
+                <div>
+                  <div className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--color-ink-2)]">
+                    Earlier
+                  </div>
+                  <div className="divide-y divide-[var(--color-line)]">
+                    {earlierItems.map(renderRow)}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
         </div>
       </div>
+
+      {filtered.length > PAGE_SIZE && (
+        <Pagination
+          page={safePage}
+          totalPages={totalPages}
+          totalItems={filtered.length}
+          pageSize={PAGE_SIZE}
+          onPageChange={setPage}
+          isEs={locale === "es"}
+          itemLabel={locale === "es" ? "notificaciones" : "notifications"}
+        />
+      )}
     </div>
   );
 }
