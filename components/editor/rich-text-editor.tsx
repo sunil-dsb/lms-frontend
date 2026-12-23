@@ -387,7 +387,7 @@ export function RichTextEditor({
       {(!embedded || active) && (
         <div
           aria-label="Text formatting"
-          className={`rich-text-toolbar flex flex-wrap gap-1 border-b border-[var(--color-line)] ${embedded ? "px-1 py-0.5" : "p-2"}`}
+          className={`rich-text-toolbar flex flex-wrap gap-1 border-b border-[var(--color-line)] ${embedded ? "px-1 py-0_5" : "p-2"}`}
         >
           {buttons.map(
             ({ label: buttonLabel, icon: Icon, active: btnActive, run }) => (

@@ -67,7 +67,7 @@ export function AuthShell({
         <header className="flex sm:hidden items-center justify-between px-3 py-2 w-full z-20 shrink-0">
           <div className="flex items-center gap-2 min-w-0 pr-2">
             <div
-              className="flex items-center justify-center rounded-full bg-white shadow-xs border border-[var(--color-line-2)] p-0.5 shrink-0"
+              className="flex items-center justify-center rounded-full bg-white shadow-xs border border-[var(--color-line-2)] p-0_5 shrink-0"
               style={{
                 width: "28px",
                 height: "28px",

@@ -91,7 +91,7 @@ function SortableItem({
       ref={setNodeRef}
       style={style}
       className={cn(
-        "group flex items-center gap-3 rounded-xl border p-3.5 sm:p-4 transition-all select-none",
+        "group flex items-center gap-3 rounded-xl border p-4 sm:p-4 transition-all select-none",
         isDragging
           ? "z-50 bg-[var(--color-surface)] border-[var(--color-brand)] shadow-lg scale-[1.01] opacity-95"
           : isReview && isAllCorrect
@@ -232,7 +232,7 @@ export function SequenceSortableList({
         items={orderedIds}
         strategy={verticalListSortingStrategy}
       >
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           {orderedIds.map((id, index) => {
             const item = itemMap.get(id);
             if (!item) return null;

@@ -537,7 +537,7 @@ export function EmployeeProgressDetail({
                               currentDueDate: row.dueDate,
                             })
                           }
-                          className="group inline-flex cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] py-0_5 px-2 -mx-1.5 text-left transition-colors hover:bg-[var(--color-surface-2)] hover:text-[var(--color-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-600)]"
+                          className="group inline-flex cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] py-0_5 px-2 -mx-2 text-left transition-colors hover:bg-[var(--color-surface-2)] hover:text-[var(--color-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-600)]"
                           title={t("changeDueDate")}
                         >
                           <span>{formatDate(row.dueDate, locale)}</span>

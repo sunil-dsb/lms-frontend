@@ -201,7 +201,7 @@ export function EmployeeTopBar({
               style={{ width: "220px", padding: "16px" }}
             >
               {/* User info */}
-              <div className="space-y-0.5">
+              <div className="space-y-0_5">
                 <p className="font-bold text-sm sm:text-base text-[var(--color-ink)] leading-tight">
                   {name}
                 </p>
