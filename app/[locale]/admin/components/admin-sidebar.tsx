@@ -296,7 +296,7 @@ export function Sidebar({
                   {headingFor(group.headingKey)}
                 </p>
               )}
-              <ul className="space-y-0.5">
+              <ul className="space-y-0_5">
                 {visibleItems.map((item) => {
                   const isLocked = supervisorLocked && item.requiresUnlock;
                   return (
@@ -426,7 +426,7 @@ function NavLink({
         {label}
       </span>
       {soon ? (
-        <span className="rounded-sm bg-white/10 px-2 py-0.5 text-xs font-semibold text-sidebar-ink">
+        <span className="rounded-sm bg-white/10 px-2 py-0_5 text-xs font-semibold text-sidebar-ink">
           {soon}
         </span>
       ) : null}

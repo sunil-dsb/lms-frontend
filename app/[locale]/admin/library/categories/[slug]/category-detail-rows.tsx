@@ -234,7 +234,7 @@ export function SubcategoryAccordion({
                     : "procedures"}
               </span>
             </div>
-            <p className="mt-0.5 truncate text-sm leading-meta text-[var(--color-ink-3)]">
+            <p className="mt-0_5 truncate text-sm leading-meta text-[var(--color-ink-3)]">
               {subNameSecondary}
             </p>
           </div>

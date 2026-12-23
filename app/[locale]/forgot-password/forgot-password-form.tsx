@@ -76,7 +76,7 @@ export function ForgotPasswordForm({
       <div className="h-2 w-full bg-gradient-to-r from-[var(--color-brand)] via-[var(--color-brand-600)] to-[var(--color-brand-700)] shrink-0" />
 
       <CardHeader className="text-center pt-6 pb-1 px-4 sm:px-8 sm:mt-12 shrink-0">
-        <div className="p-3 mx-auto mb-2 inline-flex items-center gap-2 rounded-full bg-[var(--color-brand-tint)]/60 px-3 py-0.5 text-xs font-semibold text-[var(--color-brand-700)] border border-[var(--color-brand)]/20">
+        <div className="p-3 mx-auto mb-2 inline-flex items-center gap-2 rounded-full bg-[var(--color-brand-tint)]/60 px-3 py-0_5 text-xs font-semibold text-[var(--color-brand-700)] border border-[var(--color-brand)]/20">
           <LuKeyRound className="text-xs" />
           <span>{t("badge")}</span>
         </div>

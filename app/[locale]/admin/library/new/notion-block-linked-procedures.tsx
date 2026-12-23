@@ -210,7 +210,7 @@ export function LinkedProceduresBody({
                       <h4 className="text-sm sm:text-base font-semibold text-[var(--color-ink)] truncate">
                         {title}
                       </h4>
-                      <p className="mt-0.5 text-xs text-[var(--color-ink-2)] truncate">
+                      <p className="mt-0_5 text-xs text-[var(--color-ink-2)] truncate">
                         {metaText}
                       </p>
                     </div>

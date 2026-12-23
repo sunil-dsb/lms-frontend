@@ -564,7 +564,7 @@ export function CourseProgressDetail({
                             total: row.chapterCount,
                           })}
                           {currentChapterTitle(row, locale) ? (
-                            <span className="mt-0.5 block text-sm text-[var(--color-ink-3)]">
+                            <span className="mt-0_5 block text-sm text-[var(--color-ink-3)]">
                               {currentChapterTitle(row, locale)}
                             </span>
                           ) : null}
@@ -586,7 +586,7 @@ export function CourseProgressDetail({
                         <button
                           type="button"
                           onClick={() => openSingleDueDate(row)}
-                          className="group inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] py-0.5 px-1.5 -mx-1.5 text-left transition-colors hover:bg-[var(--color-surface-2)] hover:text-[var(--color-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-600)]"
+                          className="group inline-flex cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] py-0_5 px-2 -mx-1.5 text-left transition-colors hover:bg-[var(--color-surface-2)] hover:text-[var(--color-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-600)]"
                           title={t("changeDueDate")}
                         >
                           <span>{formatDate(row.dueDate, locale)}</span>

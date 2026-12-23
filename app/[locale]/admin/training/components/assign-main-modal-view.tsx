@@ -174,7 +174,7 @@ export function AssignMainModalView({
             : `${targetEmployeeCount + matchedAssignedCount} in total · ${matchedAssignedCount} already have it`}
         </p>
       </div>
-      <span className="shrink-0 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--color-brand-600)]/20 bg-[var(--color-brand-tint)] px-2 py-0.5 text-xs font-semibold text-[var(--color-brand-700)]">
+      <span className="shrink-0 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--color-brand-600)]/20 bg-[var(--color-brand-tint)] px-2 py-0_5 text-xs font-semibold text-[var(--color-brand-700)]">
         {isFilteringPeople ? (
           <LuLoader className="size-4 animate-spin" />
         ) : isEs ? (
@@ -311,7 +311,7 @@ export function AssignMainModalView({
                 {hasMissingQuizQuestions && (
                   <div className="mt-2 rounded-2xl border border-[var(--color-warn-tint-2)] bg-[var(--color-warn-tint)] p-4 sm:p-5 space-y-1 shadow-xs">
                     <div className="flex items-start gap-3">
-                      <LuTriangleAlert className="w-5 h-5 text-[var(--color-warn)] shrink-0 mt-0.5" />
+                      <LuTriangleAlert className="w-5 h-5 text-[var(--color-warn)] shrink-0 mt-0_5" />
                       <div className="space-y-1 flex-1">
                         <h4 className="text-sm font-bold text-[var(--color-warn-ink)]">
                           {isEs
@@ -455,7 +455,7 @@ export function AssignMainModalView({
                     : `${targetEmployeeCount + matchedAssignedCount} in total · ${matchedAssignedCount} already have it`}
                 </p>
               </div>
-              <span className="shrink-0 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--color-brand-600)]/20 bg-[var(--color-brand-tint)] px-2 py-0.5 text-xs font-semibold text-[var(--color-brand-700)]">
+              <span className="shrink-0 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--color-brand-600)]/20 bg-[var(--color-brand-tint)] px-2 py-0_5 text-xs font-semibold text-[var(--color-brand-700)]">
                 {isFilteringPeople ? (
                   <LuLoader className="size-4 animate-spin" />
                 ) : targetEmployeeCount > 0 ? (
@@ -893,7 +893,7 @@ export function AssignMainModalView({
                           </div>
                           <span
                             className={cn(
-                              "shrink-0 whitespace-nowrap rounded-[var(--radius-sm)] border px-2 py-0.5 text-xs font-semibold",
+                              "shrink-0 whitespace-nowrap rounded-[var(--radius-sm)] border px-2 py-0_5 text-xs font-semibold",
                               assigned
                                 ? "border-[var(--color-line)] text-[var(--color-ink-2)]"
                                 : "border-[var(--color-ok)]/30 bg-[var(--color-ok-tint)] text-[var(--color-ok)]",

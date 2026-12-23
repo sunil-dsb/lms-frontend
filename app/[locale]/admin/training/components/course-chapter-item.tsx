@@ -110,7 +110,7 @@ export function CourseChapterItem({
     >
       <div className="flex items-start gap-4 min-w-0 flex-1">
         {/* Chapter index number without pill badge */}
-        <span className="w-5 shrink-0 pt-0.5 text-sm font-semibold text-[var(--color-ink-3)] font-mono select-none">
+        <span className="w-5 shrink-0 pt-0_5 text-sm font-semibold text-[var(--color-ink-3)] font-mono select-none">
           {index + 1}
         </span>
         <div className="min-w-0 flex-1">
@@ -120,7 +120,7 @@ export function CourseChapterItem({
             </h4>
           </div>
           {chapter.subtitle && (
-            <p className="mt-0.5 text-xs text-[var(--color-ink-2)] line-clamp-1">
+            <p className="mt-0_5 text-xs text-[var(--color-ink-2)] line-clamp-1">
               {chapter.subtitle}
             </p>
           )}

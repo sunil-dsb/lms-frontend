@@ -142,7 +142,7 @@ export function EmployeeTrainingView({
                       className: "mt-3",
                     })}
                   >
-                    <LuEye className="size-3.5" aria-hidden="true" />
+                    <LuEye className="size-4" aria-hidden="true" />
                     <span>{t("viewChanges")}</span>
                   </Link>
                 </div>

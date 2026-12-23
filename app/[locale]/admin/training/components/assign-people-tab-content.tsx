@@ -164,7 +164,7 @@ export function AssignPeopleTabContent({
                   </span>
                   <span
                     className={cn(
-                      "shrink-0 whitespace-nowrap rounded-[var(--radius-sm)] border px-2 py-0.5 text-xs font-semibold",
+                      "shrink-0 whitespace-nowrap rounded-[var(--radius-sm)] border px-2 py-0_5 text-xs font-semibold",
                       assigned
                         ? "border-[var(--color-line)] text-[var(--color-ink-2)]"
                         : selected

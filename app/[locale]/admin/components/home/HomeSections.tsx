@@ -527,7 +527,7 @@ export function LibraryHealthCard({
       <span
         role="img"
         aria-label={copy.barAria}
-        className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-panel-2"
+        className="flex h-2 gap-0_5 overflow-hidden rounded-full bg-panel-2"
       >
         {segments.map((s) => (
           <span key={s.key} className={s.fill} style={{ flexGrow: s.value }} />

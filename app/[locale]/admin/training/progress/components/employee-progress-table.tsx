@@ -169,7 +169,7 @@ export function EmployeeProgressTable({
                   })}
                 </div>
                 {row.requiredCoursesTotal && row.requiredCoursesTotal > 0 ? (
-                  <div className="text-xs text-[var(--color-ink-3)] font-normal mt-0.5">
+                  <div className="text-xs text-[var(--color-ink-3)] font-normal mt-0_5">
                     {t("requiredRatio", {
                       done: row.requiredCoursesDone ?? 0,
                       total: row.requiredCoursesTotal,

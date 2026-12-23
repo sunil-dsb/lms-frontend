@@ -47,9 +47,9 @@ export function EmployeeTrainingLoading(): React.ReactElement {
             key={i}
             className="animate-pulse flex items-center justify-between gap-4 rounded-2xl border border-[var(--color-line-2)] bg-[var(--color-surface)] p-4 sm:p-5"
           >
-            <div className="min-w-0 flex-1 space-y-2.5">
+            <div className="min-w-0 flex-1 space-y-3">
               <div className="h-5 w-48 sm:w-64 rounded bg-[var(--color-panel-2)]" />
-              <div className="h-3.5 w-32 rounded bg-[var(--color-panel)]" />
+              <div className="h-4 w-32 rounded bg-[var(--color-panel)]" />
               <div className="pt-1 flex gap-2">
                 <div className="h-5 w-20 rounded-md bg-[var(--color-panel)]" />
               </div>

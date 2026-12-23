@@ -37,7 +37,7 @@ export function ChapterLinkedQuizBanner({
                 ? "Preguntas de procedimientos vinculados incluidas"
                 : "Linked procedure questions included"}
             </h4>
-            <p className="text-xs text-[var(--color-ink-2)] mt-0.5">
+            <p className="text-xs text-[var(--color-ink-2)] mt-0_5">
               {isEs
                 ? "Las preguntas de los procedimientos vinculados están precargadas abajo como parte del cuestionario de este capítulo."
                 : "Questions from linked procedures are automatically prefilled below as part of this chapter's quiz."}
@@ -67,7 +67,7 @@ export function ChapterLinkedQuizBanner({
                   {questions.length === 1 ? "question" : "questions"})
                 </span>
                 {countInQuiz > 0 && (
-                  <span className="inline-flex items-center font-bold text-[var(--color-ok-700)] bg-[var(--color-ok-tint)] border border-[var(--color-ok)]/30 rounded-[var(--radius-sm)] text-xs ml-1 px-2 py-0.5 gap-1">
+                  <span className="inline-flex items-center font-bold text-[var(--color-ok-700)] bg-[var(--color-ok-tint)] border border-[var(--color-ok)]/30 rounded-[var(--radius-sm)] text-xs ml-1 px-2 py-0_5 gap-1">
                     <LuCheck className="w-4 h-4 stroke-[2.5]" />
                     <span>{countInQuiz} in quiz</span>
                   </span>

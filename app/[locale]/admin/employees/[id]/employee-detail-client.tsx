@@ -639,7 +639,7 @@ export function EmployeeDetailClient({
                     <dt className="text-xs font-medium text-[var(--color-ink-3)]">
                       {stat.label}
                     </dt>
-                    <dd className="mt-0.5 font-[family-name:var(--font-ui)] text-base font-semibold leading-heading text-[var(--color-ink)]">
+                    <dd className="mt-0_5 font-[family-name:var(--font-ui)] text-base font-semibold leading-heading text-[var(--color-ink)]">
                       {stat.value}
                     </dd>
                   </div>
@@ -939,7 +939,7 @@ export function EmployeeDetailClient({
                         onClick={() => void copyEmailAddress()}
                         aria-label={isEs ? "Copiar correo" : "Copy email"}
                         title={isEs ? "Copiar correo" : "Copy email"}
-                        className="inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-full px-1.5 text-xs font-medium text-[var(--color-ink-3)] transition-colors hover:bg-[var(--color-panel)] hover:text-[var(--color-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-brand-600)]"
+                        className="inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-full px-2 text-xs font-medium text-[var(--color-ink-3)] transition-colors hover:bg-[var(--color-panel)] hover:text-[var(--color-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-brand-600)]"
                       >
                         {emailCopied ? (
                           <>

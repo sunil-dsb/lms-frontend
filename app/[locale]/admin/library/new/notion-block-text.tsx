@@ -91,7 +91,7 @@ export function TextBody({
           className="absolute left-0 top-full z-dropdown mt-1 w-field-md rounded-[var(--radius-md)] border border-[var(--color-line-2)] bg-[var(--color-surface)] shadow-[var(--e-3)]"
           onMouseDown={(e) => e.preventDefault()}
         >
-          <div className="p-1 space-y-0.5">
+          <div className="p-1 space-y-0_5">
             {SLASH_BLOCK_OPTIONS.map((opt) => (
               <button
                 key={opt.kind}

@@ -298,7 +298,7 @@ export function TableBody({
                     {block.headers.map((h, k) => (
                       <span
                         key={k}
-                        className="truncate rounded border border-[var(--color-line-2)] bg-[var(--color-surface)] px-2 py-0.5 text-xs text-[var(--color-ink-2)] max-w-[140px]"
+                        className="truncate rounded border border-[var(--color-line-2)] bg-[var(--color-surface)] px-2 py-0_5 text-xs text-[var(--color-ink-2)] max-w-[140px]"
                       >
                         {h[lang]?.trim() || `Header ${k + 1}`}
                       </span>
@@ -446,7 +446,7 @@ export function ChecklistBody({
                           type="button"
                           disabled={i === 0}
                           onClick={() => moveItem(i, "up")}
-                          className="p-0.5 text-[var(--color-ink-3)] hover:text-[var(--color-ink)] disabled:opacity-30"
+                          className="p-0_5 text-[var(--color-ink-3)] hover:text-[var(--color-ink)] disabled:opacity-30"
                           aria-label="Move up"
                           title="Move up"
                         >
@@ -456,7 +456,7 @@ export function ChecklistBody({
                           type="button"
                           disabled={i === items.length - 1}
                           onClick={() => moveItem(i, "down")}
-                          className="p-0.5 text-[var(--color-ink-3)] hover:text-[var(--color-ink)] disabled:opacity-30"
+                          className="p-0_5 text-[var(--color-ink-3)] hover:text-[var(--color-ink)] disabled:opacity-30"
                           aria-label="Move down"
                           title="Move down"
                         >

@@ -69,7 +69,7 @@ export function CourseChaptersHeader({
         <PendingNavButton
           href={backHref ?? `/${locale}/employee/training`}
           spinnerPosition="none"
-          className="inline-flex min-h-tap items-center gap-1.5 text-sm font-semibold text-[var(--color-ink-2)] hover:text-[var(--color-ink)] transition-colors active:translate-x-[-2px]"
+          className="inline-flex min-h-tap items-center gap-2 text-sm font-semibold text-[var(--color-ink-2)] hover:text-[var(--color-ink)] transition-colors active:translate-x-[-2px]"
         >
           <LuChevronLeft className="text-lg" aria-hidden="true" />
           <span>{backLabel}</span>

@@ -163,13 +163,13 @@ export function ProcedureListItem({
                 </StatusPill>
               )}
               {procedure.isPromo ? (
-                <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-brand-600)] bg-[var(--color-brand-tint)] px-2 py-0.5 text-xs font-semibold text-[var(--color-brand-700)] shadow-2xs">
-                  <LuSparkles className="size-2.5" />
+                <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-brand-600)] bg-[var(--color-brand-tint)] px-2 py-0_5 text-xs font-semibold text-[var(--color-brand-700)] shadow-2xs">
+                  <LuSparkles className="size-3" />
                   {isEs ? "Plato en promoción" : "Promo dish"}
                 </span>
               ) : null}
             </div>
-            <p className="mt-0.5 truncate text-sm text-[var(--color-ink-2)]">
+            <p className="mt-0_5 truncate text-sm text-[var(--color-ink-2)]">
               {isEs ? procedure.titleEn : procedure.titleEs}
             </p>
           </div>
@@ -247,7 +247,7 @@ export function ProcedureListItem({
                                 ? `Eliminar estación ${st.name}`
                                 : `Remove station ${st.name}`
                             }
-                            className="cursor-pointer rounded-full p-0.5 text-[var(--color-ink-3)] transition-colors hover:bg-[var(--color-panel)] hover:text-[var(--color-bad)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+                            className="cursor-pointer rounded-full p-0_5 text-[var(--color-ink-3)] transition-colors hover:bg-[var(--color-panel)] hover:text-[var(--color-bad)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
                           >
                             <LuX className="text-xs" />
                           </button>

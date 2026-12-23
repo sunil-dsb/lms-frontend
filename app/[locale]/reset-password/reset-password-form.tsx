@@ -303,7 +303,7 @@ export function ResetPasswordForm({
                 />
               ))}
             </div>
-            <div className="flex items-center justify-between text-xs text-[var(--color-ink-3)] mt-0.5">
+            <div className="flex items-center justify-between text-xs text-[var(--color-ink-3)] mt-0_5">
               <span>{t("codeHelper")}</span>
               <button
                 type="button"

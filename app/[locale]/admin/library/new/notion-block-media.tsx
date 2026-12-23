@@ -782,7 +782,7 @@ export function AttachmentBody({
                   )}
                   title="Open file in new tab"
                 >
-                  <LuExternalLink className="size-3.5" />
+                  <LuExternalLink className="size-4" />
                   <span>Open</span>
                 </a>
               ) : null}

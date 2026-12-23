@@ -541,7 +541,7 @@ export function MethodStepRow({
                       className="text-[var(--color-ink-3)]"
                     />
                     <span>Step Photos</span>
-                    <span className="rounded-full bg-[var(--color-surface)] border border-[var(--color-line-2)] px-2 py-0.5 text-xs font-bold text-[var(--color-ink-2)]">
+                    <span className="rounded-full bg-[var(--color-surface)] border border-[var(--color-line-2)] px-2 py-0_5 text-xs font-bold text-[var(--color-ink-2)]">
                       {images.length}/{MAX_STEP_IMAGES}
                     </span>
                   </span>
@@ -592,7 +592,7 @@ export function MethodStepRow({
                             {step.compareImages && images.length === 2 && (
                               <span
                                 className={cn(
-                                  "absolute bottom-0 inset-x-0 text-center text-xs font-bold text-white py-0.5",
+                                  "absolute bottom-0 inset-x-0 text-center text-xs font-bold text-white py-0_5",
                                   idx === 0
                                     ? "bg-[var(--color-ok-fill)]"
                                     : "bg-[var(--color-bad-fill)]",

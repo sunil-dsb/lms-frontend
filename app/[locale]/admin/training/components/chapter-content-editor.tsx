@@ -574,7 +574,7 @@ export function ChapterContentEditor({
               role="alert"
               className="rounded-xl border border-[var(--color-bad)]/30 bg-[var(--color-bad-tint)] p-4 mb-6 flex items-start gap-3 text-sm font-medium text-[var(--color-bad)] animate-in fade-in"
             >
-              <LuTriangleAlert className="size-5 shrink-0 text-[var(--color-bad)] mt-0.5" />
+              <LuTriangleAlert className="size-5 shrink-0 text-[var(--color-bad)] mt-0_5" />
               <div className="space-y-1">
                 <p className="font-bold">
                   {isEs

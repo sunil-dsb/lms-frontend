@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import * as React from "react";
 import { useState, useMemo } from "react";
@@ -254,7 +254,7 @@ export function AssignCourseModal({
                     {isEs ? "Cursos disponibles" : "Available Courses"}
                   </span>
                   {selectedCourseIds.length > 0 && (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-[var(--color-brand-600)] text-white">
+                    <span className="inline-flex items-center px-2 py-0_5 rounded-full text-xs font-bold bg-[var(--color-brand-600)] text-white">
                       {selectedCourseIds.length}{" "}
                       {isEs ? "seleccionado(s)" : "selected"}
                     </span>
@@ -344,7 +344,7 @@ export function AssignCourseModal({
                     >
                       <div className="flex items-start gap-3 min-w-0 flex-1">
                         {/* Checkbox */}
-                        <div className="pt-0.5 shrink-0">
+                        <div className="pt-0_5 shrink-0">
                           <input
                             type="checkbox"
                             checked={isSelected}
@@ -373,13 +373,13 @@ export function AssignCourseModal({
                               {title}
                             </span>
                             {isAlreadyAssigned && (
-                              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--color-panel)] text-[var(--color-ink-3)] border border-[var(--color-line-2)] shrink-0">
+                              <span className="text-xs font-semibold px-2 py-0_5 rounded-full bg-[var(--color-panel)] text-[var(--color-ink-3)] border border-[var(--color-line-2)] shrink-0">
                                 {isEs ? "Ya asignado" : "Already assigned"}
                               </span>
                             )}
                           </div>
                           {purpose && (
-                            <p className="text-xs text-[var(--color-ink-3)] line-clamp-1 mt-0.5">
+                            <p className="text-xs text-[var(--color-ink-3)] line-clamp-1 mt-0_5">
                               {purpose}
                             </p>
                           )}
@@ -466,8 +466,8 @@ export function AssignCourseModal({
 
             {error && (
               <div className="shrink-0 rounded-md border border-[var(--color-bad-tint)] bg-[var(--color-bad-tint)]/15 p-3 space-y-2">
-                <div className="flex items-start gap-2.5 text-xs text-[var(--color-bad)]">
-                  <LuTriangleAlert className="size-4 shrink-0 mt-0.5" />
+                <div className="flex items-start gap-3 text-xs text-[var(--color-bad)]">
+                  <LuTriangleAlert className="size-4 shrink-0 mt-0_5" />
                   <div className="flex-1 space-y-1">
                     <p className="font-semibold">{error}</p>
                     {quizErrorAction && (
@@ -479,10 +479,10 @@ export function AssignCourseModal({
                           const targetUrl = `/${locale}/admin/training/${quizErrorAction.courseId}/edit?chapter=${quizErrorAction.chapterNumber}&tab=quiz`;
                           window.location.href = targetUrl;
                         }}
-                        className="inline-flex items-center gap-1.5 font-bold text-[var(--color-brand-600)] hover:underline cursor-pointer pt-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="inline-flex items-center gap-2 font-bold text-[var(--color-brand-600)] hover:underline cursor-pointer pt-1 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {isRedirecting && (
-                          <LuLoader className="size-3.5 animate-spin" />
+                          <LuLoader className="size-4 animate-spin" />
                         )}
                         <span>
                           {isEs

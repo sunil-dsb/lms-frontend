@@ -80,12 +80,12 @@ export function SearchableStaffPicker({
           <label className="text-sm font-semibold text-[var(--color-ink)] flex items-center gap-2">
             <span>{label}</span>
             {selectedIds.length > 0 && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-[var(--color-brand-600)] text-white">
+              <span className="inline-flex items-center px-2 py-0_5 rounded-full text-xs font-bold bg-[var(--color-brand-600)] text-white">
                 {selectedIds.length} selected
               </span>
             )}
           </label>
-          <p className="mt-0.5 text-xs text-[var(--color-ink-2)]">{hint}</p>
+          <p className="mt-0_5 text-xs text-[var(--color-ink-2)]">{hint}</p>
         </div>
 
         {filteredItems.length > 0 && !disabled && (

@@ -459,18 +459,18 @@ export function SubcategoryDetailClient({
               aria-label="Previous page"
               type="button"
               disabled
-              className="px-2 py-0.5 rounded border border-[var(--color-line-2)] opacity-40 cursor-not-allowed text-xs"
+              className="px-2 py-0_5 rounded border border-[var(--color-line-2)] opacity-40 cursor-not-allowed text-xs"
             >
               <LuChevronLeft aria-hidden="true" />
             </button>
-            <span className="px-2 py-0.5 rounded bg-[var(--color-panel)] font-bold text-[var(--color-ink)] text-xs">
+            <span className="px-2 py-0_5 rounded bg-[var(--color-panel)] font-bold text-[var(--color-ink)] text-xs">
               1
             </span>
             <button
               aria-label="Next page"
               type="button"
               disabled
-              className="px-2 py-0.5 rounded border border-[var(--color-line-2)] opacity-40 cursor-not-allowed text-xs"
+              className="px-2 py-0_5 rounded border border-[var(--color-line-2)] opacity-40 cursor-not-allowed text-xs"
             >
               <LuChevronRight aria-hidden="true" />
             </button>

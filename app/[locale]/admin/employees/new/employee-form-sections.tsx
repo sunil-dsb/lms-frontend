@@ -447,7 +447,7 @@ export function EmployeeAccessSection({
                 {form.managerIds.length === 0 ? (
                   <div className="relative flex items-center py-2">
                     <div className="flex-grow border-t border-[var(--color-line-2)]" />
-                    <span className="mx-3 shrink-0 rounded-full bg-[var(--color-field)] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-ink-3)]">
+                    <span className="mx-3 shrink-0 rounded-full bg-[var(--color-field)] px-3 py-0_5 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-ink-3)]">
                       OR
                     </span>
                     <div className="flex-grow border-t border-[var(--color-line-2)]" />

@@ -202,7 +202,7 @@ export function RecipeYieldSection({
           />
           Yield &amp; Batch Metrics
           {yieldItems.length > 0 && (
-            <span className="inline-flex items-center justify-center rounded-full bg-[var(--color-wash)] border border-[var(--color-line-2)] px-2 py-0.5 text-xs font-bold text-[var(--color-ink-2)]">
+            <span className="inline-flex items-center justify-center rounded-full bg-[var(--color-wash)] border border-[var(--color-line-2)] px-2 py-0_5 text-xs font-bold text-[var(--color-ink-2)]">
               {yieldItems.length}
             </span>
           )}
@@ -220,7 +220,7 @@ export function RecipeYieldSection({
       </div>
 
       {/* Quick preset chips / pills with distinct spacing & states */}
-      <div className="flex flex-wrap items-center gap-2 py-0.5">
+      <div className="flex flex-wrap items-center gap-2 py-0_5">
         <span className="text-xs font-semibold text-[var(--color-ink-3)] uppercase tracking-wider">
           Presets:
         </span>
@@ -512,7 +512,7 @@ function RecipeStepList({
                 }}
               />
               {step.critical ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-warn-tint)] px-2 py-0.5 text-xs font-semibold uppercase text-[var(--color-warn-ink)]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-warn-tint)] px-2 py-0_5 text-xs font-semibold uppercase text-[var(--color-warn-ink)]">
                   <Icon icon="ri-focus-3-line" />
                   Critical
                 </span>
@@ -658,7 +658,7 @@ function RecipeAllergens({
         <span className="flex items-center gap-2">
           {labels.title}
           {selected.length > 0 && (
-            <span className="inline-flex items-center rounded-full bg-[var(--color-warn-tint)] px-2 py-0.5 text-xs font-semibold text-[var(--color-warn-ink)]">
+            <span className="inline-flex items-center rounded-full bg-[var(--color-warn-tint)] px-2 py-0_5 text-xs font-semibold text-[var(--color-warn-ink)]">
               {selected.length}
             </span>
           )}

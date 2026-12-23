@@ -213,14 +213,14 @@ function EmptyState({
                       {opt.label}
                     </span>
                     {isLinkedProcedure && (
-                      <span className="rounded-full bg-[var(--color-brand-600)] px-2 py-0.5 text-xs font-semibold text-white shrink-0">
+                      <span className="rounded-full bg-[var(--color-brand-600)] px-2 py-0_5 text-xs font-semibold text-white shrink-0">
                         Library
                       </span>
                     )}
                   </span>
                   <span
                     className={cn(
-                      "block text-xs mt-0.5 line-clamp-1 leading-tight",
+                      "block text-xs mt-0_5 line-clamp-1 leading-tight",
                       isLinkedProcedure
                         ? "text-[var(--color-brand-700)]"
                         : "text-[var(--color-ink-2)]",

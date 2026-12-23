@@ -618,10 +618,7 @@ export function ChapterQuizView({
                   aria-live="polite"
                   className="inline-flex items-center gap-1 text-xs font-medium text-[var(--color-ok)] animate-in fade-in-80 duration-200"
                 >
-                  <LuCheck
-                    className="w-3.5 h-3.5 stroke-[3]"
-                    aria-hidden="true"
-                  />
+                  <LuCheck className="w-4 h-4 stroke-[3]" aria-hidden="true" />
                   <span>{isEs ? "Guardado" : "Saved"}</span>
                 </span>
               )}

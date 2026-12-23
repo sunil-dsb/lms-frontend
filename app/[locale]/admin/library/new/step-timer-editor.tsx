@@ -96,7 +96,7 @@ export function StepTimerEditor({
               onChange={(event) => setValue(event.target.value)}
               className="h-8 sm:h-9 w-[56px] sm:w-[64px] min-w-[56px] rounded-[var(--radius-sm)] border border-[var(--color-line-2)] bg-[var(--color-surface)] px-2 text-center text-xs font-mono font-bold text-[var(--color-ink)] focus:border-[var(--color-ink)] focus:outline-none"
             />
-            <div className="inline-flex h-8 sm:h-9 items-stretch rounded-[var(--radius-sm)] border border-[var(--color-line-2)] bg-[var(--color-surface)] p-0.5 shadow-2xs">
+            <div className="inline-flex h-8 sm:h-9 items-stretch rounded-[var(--radius-sm)] border border-[var(--color-line-2)] bg-[var(--color-surface)] p-0_5 shadow-2xs">
               {(["sec", "min", "hrs"] as const).map((nextUnit) => {
                 const selected = unit === nextUnit;
                 return (

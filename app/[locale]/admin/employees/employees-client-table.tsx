@@ -618,19 +618,19 @@ export function EmployeesClientTable({
 
             {overdueOnly && (
               <span className="inline-flex items-center gap-2 rounded-full bg-[var(--color-bad)]/10 px-3 py-1 text-xs font-medium text-[var(--color-bad)] border border-[var(--color-bad)]/30">
-                <LuFlag className="size-3.5" aria-hidden="true" />
+                <LuFlag className="size-4" aria-hidden="true" />
                 {isEs ? "Cursos vencidos" : "Overdue training"}
                 <button
                   type="button"
                   onClick={() => handleOverdueFilterChange(false)}
-                  className="ml-1 p-0.5 rounded-full hover:bg-[var(--color-bad)]/10 cursor-pointer"
+                  className="ml-1 p-0_5 rounded-full hover:bg-[var(--color-bad)]/10 cursor-pointer"
                   aria-label={
                     isEs
                       ? "Quitar filtro de alertas"
                       : "Remove red flags filter"
                   }
                 >
-                  <LuX className="h-3.5 w-3.5" />
+                  <LuX className="h-4 w-4" />
                 </button>
               </span>
             )}
@@ -646,12 +646,12 @@ export function EmployeesClientTable({
                 <button
                   type="button"
                   onClick={() => handleStatusChange("all")}
-                  className="ml-1 p-0.5 rounded-full text-[var(--color-ink-3)] hover:text-[var(--color-brand-700)] hover:bg-[var(--color-wash)] cursor-pointer transition-colors"
+                  className="ml-1 p-0_5 rounded-full text-[var(--color-ink-3)] hover:text-[var(--color-brand-700)] hover:bg-[var(--color-wash)] cursor-pointer transition-colors"
                   aria-label={
                     isEs ? "Quitar filtro de estado" : "Remove status filter"
                   }
                 >
-                  <LuX className="h-3.5 w-3.5" />
+                  <LuX className="h-4 w-4" />
                 </button>
               </span>
             )}
@@ -667,12 +667,12 @@ export function EmployeesClientTable({
                 <button
                   type="button"
                   onClick={() => handleRoleChange("all")}
-                  className="ml-1 p-0.5 rounded-full text-[var(--color-ink-3)] hover:text-[var(--color-brand-700)] hover:bg-[var(--color-wash)] cursor-pointer transition-colors"
+                  className="ml-1 p-0_5 rounded-full text-[var(--color-ink-3)] hover:text-[var(--color-brand-700)] hover:bg-[var(--color-wash)] cursor-pointer transition-colors"
                   aria-label={
                     isEs ? "Quitar filtro de rol" : "Remove role filter"
                   }
                 >
-                  <LuX className="h-3.5 w-3.5" />
+                  <LuX className="h-4 w-4" />
                 </button>
               </span>
             )}
@@ -686,12 +686,12 @@ export function EmployeesClientTable({
                 <button
                   type="button"
                   onClick={() => handleStationChange("all")}
-                  className="ml-1 p-0.5 rounded-full text-[var(--color-ink-3)] hover:text-[var(--color-brand-700)] hover:bg-[var(--color-wash)] cursor-pointer transition-colors"
+                  className="ml-1 p-0_5 rounded-full text-[var(--color-ink-3)] hover:text-[var(--color-brand-700)] hover:bg-[var(--color-wash)] cursor-pointer transition-colors"
                   aria-label={
                     isEs ? "Quitar filtro de estación" : "Remove station filter"
                   }
                 >
-                  <LuX className="h-3.5 w-3.5" />
+                  <LuX className="h-4 w-4" />
                 </button>
               </span>
             )}
@@ -705,12 +705,12 @@ export function EmployeesClientTable({
                 <button
                   type="button"
                   onClick={() => handleJobChange("all")}
-                  className="ml-1 p-0.5 rounded-full text-[var(--color-ink-3)] hover:text-[var(--color-brand-700)] hover:bg-[var(--color-wash)] cursor-pointer transition-colors"
+                  className="ml-1 p-0_5 rounded-full text-[var(--color-ink-3)] hover:text-[var(--color-brand-700)] hover:bg-[var(--color-wash)] cursor-pointer transition-colors"
                   aria-label={
                     isEs ? "Quitar filtro de puesto" : "Remove job filter"
                   }
                 >
-                  <LuX className="h-3.5 w-3.5" />
+                  <LuX className="h-4 w-4" />
                 </button>
               </span>
             )}
@@ -726,10 +726,10 @@ export function EmployeesClientTable({
                 <button
                   type="button"
                   onClick={clearSearch}
-                  className="ml-1 p-0.5 rounded-full text-[var(--color-ink-3)] hover:text-[var(--color-brand-700)] hover:bg-[var(--color-wash)] cursor-pointer transition-colors"
+                  className="ml-1 p-0_5 rounded-full text-[var(--color-ink-3)] hover:text-[var(--color-brand-700)] hover:bg-[var(--color-wash)] cursor-pointer transition-colors"
                   aria-label={isEs ? "Borrar búsqueda" : "Clear search"}
                 >
-                  <LuX className="h-3.5 w-3.5" />
+                  <LuX className="h-4 w-4" />
                 </button>
               </span>
             )}
@@ -737,7 +737,7 @@ export function EmployeesClientTable({
             <button
               type="button"
               onClick={resetAllFilters}
-              className="ml-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-brand-700)] hover:underline cursor-pointer"
+              className="ml-2 inline-flex items-center gap-2 text-xs font-semibold text-[var(--color-brand-700)] hover:underline cursor-pointer"
             >
               <LuRefreshCw className="h-3 w-3" />
               <span>{isEs ? "Restablecer filtros" : "Clear all"}</span>
@@ -1082,7 +1082,7 @@ function EmployeeOverdueFlag({
       title={courseNames || label}
       aria-label={courseNames ? `${label}: ${courseNames}` : label}
     >
-      <LuFlag className="size-3.5" aria-hidden="true" />
+      <LuFlag className="size-4" aria-hidden="true" />
       {label}
     </span>
   );

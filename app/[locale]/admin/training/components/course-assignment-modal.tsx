@@ -1005,11 +1005,11 @@ export function CourseAssignmentModal({
                   </span>
                 </div>
 
-                <ul className="mt-2 space-y-1.5">
+                <ul className="mt-2 space-y-2">
                   {group.procedures.map((proc) => (
                     <li
                       key={proc.procedureId}
-                      className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs"
+                      className="flex flex-wrap items-baseline gap-x-2 gap-y-0_5 text-xs"
                     >
                       <span className="font-medium text-[var(--color-ink)]">
                         {proc.procedureTitle}

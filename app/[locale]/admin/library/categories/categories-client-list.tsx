@@ -219,7 +219,7 @@ function CategoryCard({
             icon={getCategoryIcon(category)}
             className="group-hover:text-[var(--color-ink)]"
           />
-          <div className="min-w-0 flex-1 pt-0.5">
+          <div className="min-w-0 flex-1 pt-0_5">
             <h3 className="truncate text-sm font-semibold text-[var(--color-ink)]">
               {primaryName}
             </h3>

@@ -166,9 +166,9 @@ export function ResendInviteModal({
 
             {/* Information alert */}
             <div className="rounded-[var(--radius-lg)] border border-[var(--color-line-2)] bg-[var(--color-wash)] p-4 text-xs text-[var(--color-ink-2)] leading-relaxed flex items-start gap-3">
-              <LuMail className="size-4 shrink-0 mt-0.5 text-[var(--color-brand)]" />
+              <LuMail className="size-4 shrink-0 mt-0_5 text-[var(--color-brand)]" />
               <div>
-                <p className="font-medium text-[var(--color-ink)] mb-0.5">
+                <p className="font-medium text-[var(--color-ink)] mb-0_5">
                   {t("resendModalNotice", {
                     email: employee.email ?? employee.name,
                   })}

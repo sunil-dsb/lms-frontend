@@ -179,7 +179,7 @@ export function ManageSubordinatesModal({
                     : "Available Supervisors"}
               </span>
               {selectedIds.length > 0 && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-[var(--color-brand-600)] text-white">
+                <span className="inline-flex items-center px-2 py-0_5 rounded-full text-xs font-bold bg-[var(--color-brand-600)] text-white">
                   {selectedIds.length} {isEs ? "seleccionado(s)" : "selected"}
                 </span>
               )}
@@ -346,7 +346,7 @@ export function ManageSubordinatesModal({
           >
             {isSaving ? (
               <>
-                <LuLoader className="size-4 animate-spin mr-1.5" />
+                <LuLoader className="size-4 animate-spin mr-2" />
                 {isEs ? "Guardando..." : "Saving..."}
               </>
             ) : isEs ? (

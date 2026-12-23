@@ -274,7 +274,7 @@ function BlockDeleteButton({
                   <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-bad-tint)] text-[var(--color-bad)]">
                     <LuTriangleAlert aria-hidden="true" className="size-5" />
                   </div>
-                  <div className="min-w-0 flex-1 pt-0.5">
+                  <div className="min-w-0 flex-1 pt-0_5">
                     <h3 className="text-base font-semibold text-[var(--color-ink)] tracking-tight">
                       {deleteInfo.title}
                     </h3>
@@ -451,7 +451,7 @@ export function BlockRow({
         </button>
 
         {/* Block kind indicator badge */}
-        <span className="inline-flex items-center rounded bg-[var(--color-wash)] px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-[var(--color-ink-3)] group-focus-within:bg-[var(--color-surface)] group-focus-within:text-[var(--color-ink)] group-focus-within:shadow-e1 transition-all">
+        <span className="inline-flex items-center rounded bg-[var(--color-wash)] px-2 py-0_5 text-xs font-semibold uppercase tracking-wider text-[var(--color-ink-3)] group-focus-within:bg-[var(--color-surface)] group-focus-within:text-[var(--color-ink)] group-focus-within:shadow-e1 transition-all">
           {block.kind === "text"
             ? "Text"
             : block.kind === "heading"
@@ -576,7 +576,7 @@ export function InsertAfterButton({
         align="start"
         width={220}
       >
-        <div className="p-1 space-y-0.5 max-h-[360px] overflow-y-auto">
+        <div className="p-1 space-y-0_5 max-h-[360px] overflow-y-auto">
           {allowLinkProcedure && (
             <button
               type="button"

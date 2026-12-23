@@ -140,7 +140,7 @@ export function TrainingCard({
           <CircularProgress
             percent={item.progressPercent}
             size={48}
-            className="mt-0.5 shrink-0"
+            className="mt-0_5 shrink-0"
           />
         </div>
       </Link>

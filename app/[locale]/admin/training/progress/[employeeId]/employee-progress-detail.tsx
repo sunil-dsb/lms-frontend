@@ -230,14 +230,14 @@ export function EmployeeProgressDetail({
             <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[var(--color-warn)] text-white shadow-xs">
               <LuShieldCheck className="size-5" />
             </div>
-            <div className="pt-0.5">
+            <div className="pt-0_5">
               <p className="font-semibold text-sm text-[var(--color-warn-ink)]">
                 {tOverride("activeBadge", {
                   until: formatDate(activeOverride.overrideUntil, locale),
                 })}
               </p>
               {activeOverride.overrideReason ? (
-                <p className="text-xs text-[var(--color-warn-ink)]/85 mt-0.5">
+                <p className="text-xs text-[var(--color-warn-ink)]/85 mt-0_5">
                   {activeOverride.overrideReason}
                 </p>
               ) : null}
@@ -537,7 +537,7 @@ export function EmployeeProgressDetail({
                               currentDueDate: row.dueDate,
                             })
                           }
-                          className="group inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] py-0.5 px-1.5 -mx-1.5 text-left transition-colors hover:bg-[var(--color-surface-2)] hover:text-[var(--color-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-600)]"
+                          className="group inline-flex cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] py-0_5 px-2 -mx-1.5 text-left transition-colors hover:bg-[var(--color-surface-2)] hover:text-[var(--color-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-600)]"
                           title={t("changeDueDate")}
                         >
                           <span>{formatDate(row.dueDate, locale)}</span>

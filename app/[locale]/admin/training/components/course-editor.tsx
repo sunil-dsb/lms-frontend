@@ -919,7 +919,7 @@ export function CourseEditor({
 
           {versionLimitReached && (
             <div className="flex items-start gap-3 rounded-xl border border-[var(--color-warn)] bg-[var(--color-warn-tint)] p-4 text-xs text-[var(--color-warn-ink)]">
-              <LuTriangleAlert className="mt-0.5 size-5 shrink-0 text-[var(--color-warn)]" />
+              <LuTriangleAlert className="mt-0_5 size-5 shrink-0 text-[var(--color-warn)]" />
               <div className="min-w-0 flex-1 space-y-1">
                 <span className="block text-sm font-semibold text-[var(--color-ink)]">
                   {isEs

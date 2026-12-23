@@ -1157,7 +1157,7 @@ function ChangeList({
 
   return (
     <div className="rounded-lg border border-[var(--color-line-2)] bg-[var(--color-wash)] p-3 text-left">
-      <dl className="grid gap-2.5">
+      <dl className="grid gap-3">
         {entries.map(([key, change]) => {
           const isNewlySet =
             change.from === null ||
@@ -1171,9 +1171,9 @@ function ChangeList({
           return (
             <div
               key={key}
-              className="flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-3 text-xs"
+              className="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-3 text-xs"
             >
-              <dt className="min-w-[130px] shrink-0 font-semibold text-[var(--color-ink-2)] pt-0.5">
+              <dt className="min-w-[130px] shrink-0 font-semibold text-[var(--color-ink-2)] pt-0_5">
                 {fieldLabel(key)}:
               </dt>
               <dd className="flex-1 min-w-0 flex flex-wrap items-center gap-2 text-[var(--color-ink)]">
@@ -1202,7 +1202,7 @@ function ChangeList({
                               </span>
                               <div className="flex flex-wrap items-center gap-2">
                                 {d.kind !== "added" ? (
-                                  <span className="rounded bg-[var(--color-panel-2)]/70 px-2 py-0.5 text-[var(--color-ink-3)] line-through">
+                                  <span className="rounded bg-[var(--color-panel-2)]/70 px-2 py-0_5 text-[var(--color-ink-3)] line-through">
                                     {d.kind === "changed" ? d.fromText : d.text}
                                   </span>
                                 ) : null}
@@ -1215,7 +1215,7 @@ function ChangeList({
                                   </span>
                                 ) : null}
                                 {d.kind !== "removed" ? (
-                                  <span className="rounded bg-[var(--color-panel)] border border-[var(--color-line-2)] px-2 py-0.5 font-medium text-[var(--color-ink)] shadow-xs">
+                                  <span className="rounded bg-[var(--color-panel)] border border-[var(--color-line-2)] px-2 py-0_5 font-medium text-[var(--color-ink)] shadow-xs">
                                     {d.kind === "changed" ? d.toText : d.text}
                                   </span>
                                 ) : null}
@@ -1243,7 +1243,7 @@ function ChangeList({
                               {d.label}
                             </span>
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="rounded bg-[var(--color-panel-2)]/70 px-2 py-0.5 text-[var(--color-ink-3)] line-through">
+                              <span className="rounded bg-[var(--color-panel-2)]/70 px-2 py-0_5 text-[var(--color-ink-3)] line-through">
                                 {d.fromText}
                               </span>
                               <span
@@ -1252,7 +1252,7 @@ function ChangeList({
                               >
                                 →
                               </span>
-                              <span className="rounded bg-[var(--color-panel)] border border-[var(--color-line-2)] px-2 py-0.5 font-medium text-[var(--color-ink)] shadow-xs">
+                              <span className="rounded bg-[var(--color-panel)] border border-[var(--color-line-2)] px-2 py-0_5 font-medium text-[var(--color-ink)] shadow-xs">
                                 {d.toText}
                               </span>
                             </div>
@@ -1265,7 +1265,7 @@ function ChangeList({
                     <>
                       {!isNewlySet ? (
                         <>
-                          <span className="rounded bg-[var(--color-panel-2)]/70 px-2 py-0.5 text-[var(--color-ink-3)] line-through">
+                          <span className="rounded bg-[var(--color-panel-2)]/70 px-2 py-0_5 text-[var(--color-ink-3)] line-through">
                             {formatValue(change.from, field)}
                           </span>
                           <span
@@ -1276,7 +1276,7 @@ function ChangeList({
                           </span>
                         </>
                       ) : null}
-                      <span className="rounded bg-[var(--color-panel)] border border-[var(--color-line-2)] px-2 py-0.5 font-medium text-[var(--color-ink)] shadow-xs">
+                      <span className="rounded bg-[var(--color-panel)] border border-[var(--color-line-2)] px-2 py-0_5 font-medium text-[var(--color-ink)] shadow-xs">
                         {isNewlySet
                           ? `${formatValue(change.to, field)}`
                           : formatValue(change.to, field)}
