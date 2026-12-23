@@ -27,7 +27,6 @@ import { http } from "../http";
 import { ApiException } from "../errors";
 import { AUTH_ENDPOINTS } from "@/services/auth/endpoints";
 import { lookupInvite as authLookupInvite } from "@/services/auth/api";
-import { setStored } from "../api-storage";
 
 export interface LoginInput {
   email?: string;
@@ -37,13 +36,40 @@ export interface LoginInput {
   deviceMode?: "personal" | "shared";
 }
 
+const TRANSIENT_LOGIN_RETRY_DELAY_MS = 3000;
+
+function isTransientLoginError(err: unknown): boolean {
+  if (!(err instanceof ApiException)) return true; // network-level failure
+  if (err.status === 0 || err.status >= 500) return true;
+  return err.code === "DATABASE_ERROR" || err.code === "INTERNAL_ERROR";
+}
+
 export async function login(
+  input: LoginInput,
+): Promise<{ employee: Employee }> {
+  let attempt = 0;
+  for (;;) {
+    try {
+      return await loginAttempt(input);
+    } catch (err) {
+      attempt += 1;
+      if (attempt > 1 || !isTransientLoginError(err)) throw err;
+      // Neon scales to zero when idle; the first login can fail while the
+      // database wakes up. Retry once after a short pause for 0/5xx errors.
+      await new Promise((resolve) =>
+        setTimeout(resolve, TRANSIENT_LOGIN_RETRY_DELAY_MS),
+      );
+    }
+  }
+}
+
+async function loginAttempt(
   input: LoginInput,
 ): Promise<{ employee: Employee }> {
   const { data } = await http.post<{
     success: boolean;
     data: {
-      token: string;
+      token?: string;
       user: { id: string; name: string; email: string };
       employee?: Employee;
       role?: string;
@@ -53,12 +79,7 @@ export async function login(
     password: input.password,
   });
 
-  const token = data.data?.token;
-
-  if (typeof window !== "undefined" && token) {
-    localStorage.setItem("token", token);
-    document.cookie = `lms_token=${token}; path=/; max-age=864000; SameSite=Lax`;
-  }
+  clearMeCache();
 
   let emp: Employee;
   if (data.data?.employee) {
@@ -79,12 +100,6 @@ export async function login(
     emp = meRes.employee;
   }
 
-  if (typeof window !== "undefined") {
-    setStored("current_user", emp);
-    document.cookie = `lms_role=${emp.role}; path=/; max-age=864000; SameSite=Lax`;
-    document.cookie = `lms_emp_id=${emp.id}; path=/; max-age=864000; SameSite=Lax`;
-  }
-
   return { employee: emp };
 }
 
@@ -97,6 +112,8 @@ export async function logout(): Promise<{ ok: true }> {
 
   if (typeof window !== "undefined") {
     try {
+      // One-time cleanup of the old client-stored token fields. The real
+      // session cookie is HttpOnly and is cleared by the backend sign-out.
       localStorage.removeItem("token");
       localStorage.removeItem("lms_demo_current_user");
       localStorage.removeItem("current_user");
@@ -106,8 +123,6 @@ export async function logout(): Promise<{ ok: true }> {
         "lms_role=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
       document.cookie =
         "lms_emp_id=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
-      document.cookie =
-        "better-auth.session_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
     } catch {
       // Ignore
     }
@@ -187,11 +202,6 @@ export async function fetchMe(
 
       if (cookieHeader) {
         headers["Cookie"] = cookieHeader;
-        const tokenMatch = cookieHeader.match(/(?:^|;\s*)lms_token=([^;]+)/);
-        if (tokenMatch) {
-          headers["Authorization"] =
-            `Bearer ${decodeURIComponent(tokenMatch[1])}`;
-        }
       }
 
       const { data } = await http.get<{

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useState, useTransition, useEffect } from "react";
+import { useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -50,13 +50,6 @@ export function SetPasswordForm({
   const [showConfirm, setShowConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-
-  useEffect(() => {
-    // Clear lingering admin token from localStorage to prevent cross-session pollution
-    if (typeof window !== "undefined") {
-      localStorage.removeItem("token");
-    }
-  }, []);
 
   const isMinLength = password.length >= 8;
   const hasUppercase = /[A-Z]/.test(password);

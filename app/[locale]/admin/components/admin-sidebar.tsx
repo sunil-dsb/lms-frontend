@@ -20,6 +20,7 @@ import {
   LuX,
 } from "react-icons/lu";
 import { Icon } from "@/components/ui/icon";
+import { logout } from "@/lib/api";
 import type { IconType } from "react-icons";
 
 export type NavItem = {
@@ -174,7 +175,6 @@ export interface SidebarProps {
   signOutLabel: string;
   titleLabel: string;
   soonLabel: string;
-  signOutAction: () => Promise<void>;
   className?: string;
   /** In the phone drawer: the close button sits on the photo band, and the
    *  rail fills the drawer instead of keeping the desktop width. */
@@ -194,12 +194,23 @@ export function Sidebar({
   signOutLabel,
   titleLabel,
   soonLabel,
-  signOutAction,
   className,
   onClose,
   closeLabel,
 }: SidebarProps): React.ReactElement {
   const isEs = locale === "es";
+  const [signingOut, setSigningOut] = React.useState(false);
+
+  async function handleSignOut(): Promise<void> {
+    if (signingOut) return;
+    setSigningOut(true);
+    onNavigate();
+    try {
+      await logout();
+    } finally {
+      window.location.assign(`/${locale}/login`);
+    }
+  }
   const systemRole = normalizeRole(employee.role);
   const supervisorLocked =
     systemRole === "supervisor" && employee.supervisorPortalUnlocked !== true;
@@ -337,25 +348,24 @@ export function Sidebar({
             </div>
           </div>
         </Link>
-        {/* Sign out — a form so the server action runs directly on submit
-            (same pattern as the employee top bar). Sits in the footer so it
-            is present on desktop and in the mobile drawer. */}
-        <form action={signOutAction}>
-          <button
-            type="submit"
-            onClick={onNavigate}
-            aria-label={signOutLabel}
-            title={signOutLabel}
-            className={cn(
-              "flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md",
-              "text-sidebar-muted",
-              "transition-colors duration-[var(--dur)] ease-[var(--ease)] hover:bg-white/10 hover:text-white",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70",
-            )}
-          >
-            <LuLogOut aria-hidden="true" className="text-md" />
-          </button>
-        </form>
+        {/* Sign out runs in the browser so the backend receives the cookie
+            and can clear the HttpOnly session cookie directly. */}
+        <button
+          type="button"
+          onClick={handleSignOut}
+          disabled={signingOut}
+          aria-label={signOutLabel}
+          title={signOutLabel}
+          className={cn(
+            "flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md",
+            "text-sidebar-muted",
+            "transition-colors duration-[var(--dur)] ease-[var(--ease)] hover:bg-white/10 hover:text-white",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70",
+            "disabled:cursor-not-allowed disabled:opacity-50",
+          )}
+        >
+          <LuLogOut aria-hidden="true" className="text-md" />
+        </button>
       </div>
     </aside>
   );

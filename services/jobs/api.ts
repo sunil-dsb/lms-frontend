@@ -20,11 +20,7 @@ function requestHeaders(
   cookieHeader?: string,
 ): Record<string, string> | undefined {
   if (!cookieHeader) return undefined;
-  const headers: Record<string, string> = { Cookie: cookieHeader };
-  const tokenMatch = cookieHeader.match(/(?:^|;\s*)lms_token=([^;]+)/);
-  if (tokenMatch)
-    headers.Authorization = `Bearer ${decodeURIComponent(tokenMatch[1])}`;
-  return headers;
+  return { Cookie: cookieHeader };
 }
 
 // Drops in-flight reads only — there is no result cache left to clear.

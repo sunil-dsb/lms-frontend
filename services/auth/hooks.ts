@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { fetchMe } from "./api";
+import { fetchMe } from "@/lib/api";
 import type { Employee } from "@/lib/types";
 
 export const ME_QUERY_KEY = ["auth", "me"] as const;

@@ -2,12 +2,11 @@ import axios, {
   type AxiosError,
   type AxiosInstance,
   type AxiosResponse,
-  type InternalAxiosRequestConfig,
 } from "axios";
 import { ApiException } from "./errors";
 
-function resolveBaseURL(url?: string, fallback = ""): string {
-  const raw = (url || fallback).trim().replace(/\/+$/, "");
+function resolveBaseURL(url?: string): string {
+  const raw = (url || "").trim().replace(/\/+$/, "");
   if (!raw) return "";
   if (/^https?:\/\//i.test(raw)) return raw;
   const isLocal =
@@ -15,22 +14,19 @@ function resolveBaseURL(url?: string, fallback = ""): string {
   return `${isLocal ? "http" : "https"}://${raw}`;
 }
 
-const API_BASE_URL = resolveBaseURL(
-  process.env.NEXT_PUBLIC_API_BASE ||
-    process.env.NEXT_PUBLIC_API_URL ||
-    process.env.BACKEND_API_URL,
-  "http://localhost:8000",
-);
-
-export function backendApiUrl(path: string): string {
-  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  return `${API_BASE_URL}${normalizedPath}`;
+function resolveApiBase(): string {
+  const configured = resolveBaseURL(process.env.NEXT_PUBLIC_API_BASE);
+  if (configured) return configured;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("NEXT_PUBLIC_API_BASE is required in production");
+  }
+  return "http://localhost:8000";
 }
 
-const baseURL = API_BASE_URL;
+export const API_BASE = resolveApiBase();
 
 export const http: AxiosInstance = axios.create({
-  baseURL,
+  baseURL: API_BASE,
   withCredentials: true,
   timeout: 45_000,
   headers: {
@@ -41,20 +37,8 @@ export const http: AxiosInstance = axios.create({
 /* ------------------------- Request interceptor ------------------------- */
 
 http.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
+  (config) => {
     config.headers.set("x-request-id", crypto.randomUUID());
-
-    if (typeof window !== "undefined") {
-      const isPublicActivation =
-        config.url?.includes("/auth/set-password") ||
-        config.url?.includes("/auth/invites");
-      const token =
-        localStorage.getItem("token") ||
-        document.cookie.match(/(?:^|;\s*)lms_token=([^;]+)/)?.[1];
-      if (token && !isPublicActivation) {
-        config.headers.set("Authorization", `Bearer ${token}`);
-      }
-    }
     return config;
   },
   (error) => Promise.reject(error),

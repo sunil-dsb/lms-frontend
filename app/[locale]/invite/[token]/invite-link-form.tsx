@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { LuLoader } from "react-icons/lu";
-import { backendApiUrl } from "@/lib/http";
+import { API_BASE } from "@/lib/http";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -65,7 +65,7 @@ export function InviteLinkForm({
       // effect execution (for example React Strict Mode in development).
       redirectStarted.current = true;
       const inviteEndpoint = `/api/v1/auth/invites/${locale}/${encodeURIComponent(actualToken)}`;
-      const destination = backendApiUrl(inviteEndpoint);
+      const destination = `${API_BASE}${inviteEndpoint}`;
       window.location.replace(destination);
     } else {
       redirectStarted.current = true;

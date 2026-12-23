@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { fetchMe, ApiException } from "@/lib/api";
+import { connection } from "next/server";
+import { fetchMe } from "@/lib/api";
+import { canAccessAdminPortal } from "@/lib/rbac";
 
 // Root locale page: if signed in, send to /employee/home or /admin/library; otherwise to /login.
 export default async function LocaleRootPage({
@@ -8,6 +10,9 @@ export default async function LocaleRootPage({
 }: {
   params: Promise<{ locale: string }>;
 }): Promise<never> {
+  // Stop static prerendering: auth must run against the real request cookies.
+  // Keep this outside any catch so the bailout error is never swallowed.
+  await connection();
   const { locale } = await params;
 
   const cookieStore = await cookies();
@@ -16,23 +21,20 @@ export default async function LocaleRootPage({
     .map((c: { name: string; value: string }) => `${c.name}=${c.value}`)
     .join("; ");
 
-  try {
-    const me = await fetchMe(cookieHeader);
-    if (me.employee.role === "admin" || me.employee.role === "super_admin") {
-      redirect(`/${locale}/admin`);
-    } else {
-      if (me.employee.status === "pending") {
-        redirect(`/${me.employee.languagePref || locale}/set-password`);
-      }
-      // An employee's interface is in their own language (PROJECT_OVERVIEW §02:
-      // "the interface, training, quizzes and AI answers all follow it").
-      redirect(`/${me.employee.languagePref || locale}/employee/home`);
-    }
-  } catch (err) {
-    if (err instanceof ApiException) {
-      redirect(`/${locale}/login`);
-    }
-    // Network or unexpected error: fall back to login (safe default).
+  const me = await fetchMe(cookieHeader).catch(() => null);
+  if (!me) {
     redirect(`/${locale}/login`);
   }
+
+  if (canAccessAdminPortal(me.employee.role)) {
+    redirect(`/${locale}/admin`);
+  }
+
+  if (me.employee.status === "pending") {
+    redirect(`/${me.employee.languagePref || locale}/set-password`);
+  }
+
+  // An employee's interface is in their own language (PROJECT_OVERVIEW §02:
+  // "the interface, training, quizzes and AI answers all follow it").
+  redirect(`/${me.employee.languagePref || locale}/employee/home`);
 }

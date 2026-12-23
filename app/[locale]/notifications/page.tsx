@@ -12,7 +12,6 @@ import {
   type NotificationItem,
 } from "@/lib/api/notifications";
 import { EmployeeTopBarClient } from "@/components/employee/employee-top-bar-client";
-import { logout } from "@/lib/api";
 
 function formatRelativeTime(iso: string): string {
   const diffMs = Date.now() - new Date(iso).getTime();
@@ -166,14 +165,7 @@ export default function NotificationsPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--color-bg)] text-[var(--color-ink)]">
-      <EmployeeTopBarClient
-        locale={locale}
-        signOutAction={async () => {
-          await logout();
-          router.push(`/${locale}/login`);
-        }}
-        loginHref={`/${locale}/login`}
-      />
+      <EmployeeTopBarClient locale={locale} loginHref={`/${locale}/login`} />
       <div className="flex-1 px-4 py-6">
         <div className="mx-auto w-full max-w-[720px]">
           <div className="overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)]">

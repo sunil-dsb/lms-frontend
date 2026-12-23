@@ -2,15 +2,12 @@
 
 import { useState, useEffect, useRef, useTransition } from "react";
 import { useParams, useRouter } from "next/navigation";
-import axios from "axios";
 import { toast } from "sonner";
 import { LuCircleAlert } from "react-icons/lu";
 import { LoadingButton } from "@/components/ui/loading-button";
 import { ErrorState } from "@/components/ui/error-state";
-
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ||
-  "http://localhost:8000";
+import { http } from "@/lib/http";
+import { ApiException } from "@/lib/errors";
 
 interface MeEmployee {
   id: string;
@@ -86,10 +83,8 @@ export default function CompleteProfilePage() {
   const fieldRefs = useRef<Record<string, HTMLElement | null>>({});
 
   useEffect(() => {
-    axios
-      .get<{ data?: { employee?: MeEmployee } }>(`${API_BASE}/api/v1/auth/me`, {
-        withCredentials: true,
-      })
+    http
+      .get<{ data?: { employee?: MeEmployee } }>("/api/v1/auth/me")
       .then((res) => {
         if (res.data?.data?.employee) {
           setMe(res.data.data.employee);
@@ -188,31 +183,26 @@ export default function CompleteProfilePage() {
     setSubmitting(true);
 
     try {
-      await axios.post(
-        `${API_BASE}/api/v1/auth/complete-profile`,
-        {
-          dateOfBirth: form.dateOfBirth,
-          phoneNumber: form.phoneNumber,
-          gender: form.gender,
-          fathersName: form.fathersName.trim() || undefined,
-          address: form.address,
-        },
-        { withCredentials: true },
-      );
+      await http.post("/api/v1/auth/complete-profile", {
+        dateOfBirth: form.dateOfBirth,
+        phoneNumber: form.phoneNumber,
+        gender: form.gender,
+        fathersName: form.fathersName.trim() || undefined,
+        address: form.address,
+      });
       setStep(4);
     } catch (err: unknown) {
-      if (axios.isAxiosError(err)) {
-        const apiErrors = err.response?.data?.errors as
-          Array<{ field?: string; message?: string }> | undefined;
-        if (Array.isArray(apiErrors) && apiErrors.length > 0) {
+      if (err instanceof ApiException) {
+        const apiErrors = err.details;
+        if (apiErrors.length > 0) {
           const fieldMap: Record<string, string> = {};
           for (const item of apiErrors) {
-            if (item.field && item.message) {
-              fieldMap[item.field] = item.message;
+            if (item.path && item.message) {
+              fieldMap[item.path] = item.message;
             }
           }
           setErrors(fieldMap);
-          const firstField = apiErrors[0]?.field ?? "";
+          const firstField = apiErrors[0]?.path ?? "";
           if (
             ["dateOfBirth", "phoneNumber", "gender", "fathersName"].includes(
               firstField,
@@ -227,8 +217,7 @@ export default function CompleteProfilePage() {
           setServerError("");
         } else {
           const msg =
-            err.response?.data?.message ||
-            "Failed to save profile. Please check your details.";
+            err.message || "Failed to save profile. Please check your details.";
           setServerError(msg);
           toast.error(msg);
         }

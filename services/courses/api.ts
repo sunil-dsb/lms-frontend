@@ -16,12 +16,7 @@ function authHeaders(
   cookieHeader?: string,
 ): Record<string, string> | undefined {
   if (!cookieHeader) return undefined;
-  const headers: Record<string, string> = { Cookie: cookieHeader };
-  const tokenMatch = cookieHeader.match(/(?:^|;\s*)lms_token=([^;]+)/);
-  if (tokenMatch) {
-    headers.Authorization = `Bearer ${decodeURIComponent(tokenMatch[1])}`;
-  }
-  return headers;
+  return { Cookie: cookieHeader };
 }
 
 /** Fetch only the current employee's assigned courses. */
@@ -403,10 +398,6 @@ export async function fetchTrainingProgressApi(
   // way every other server-capable call does (makeHeaders / authHeaders).
   if (cookieHeader) {
     headers["Cookie"] = cookieHeader;
-    const tokenMatch = cookieHeader.match(/(?:^|;\s*)lms_token=([^;]+)/);
-    if (tokenMatch) {
-      headers["Authorization"] = `Bearer ${decodeURIComponent(tokenMatch[1])}`;
-    }
   }
 
   const { data } = await http.get<{

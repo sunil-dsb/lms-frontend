@@ -4,8 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cookies } from "next/headers";
 import { setRequestLocale } from "next-intl/server";
-import { fetchMe, listLocations, logout } from "@/lib/api";
-import type { Employee } from "@/lib/types";
+import { fetchMe, listLocations } from "@/lib/api";
 import { canAccessAdminPortal } from "@/lib/rbac";
 import { AdminShell } from "./admin-shell";
 
@@ -50,39 +49,30 @@ export default async function AdminLayout({
     .map((c) => `${c.name}=${c.value}`)
     .join("; ");
 
-  let employee: Employee;
   let workspace = "";
-  try {
-    // Auth + workspace resolve together: the locations list does not depend
-    // on the /auth/me result (the location match happens locally below),
-    // so awaiting them one after the other wastes a full backend round-trip
-    // (~2s) on every /admin navigation.
-    const [meRes, locRes] = await Promise.allSettled([
-      fetchMe(cookieHeader),
-      listLocations(cookieHeader),
-    ]);
-    if (meRes.status === "rejected") throw meRes.reason;
-    employee = meRes.value.employee;
-    if (!canAccessAdminPortal(employee.role)) {
-      redirect(`/${locale}/employee/home`);
-    }
-    if (locRes.status === "fulfilled") {
-      const { locations } = locRes.value;
-      workspace =
-        (locations.find((l) => l.id === employee.locationId) ?? locations[0])
-          ?.name ?? "";
-    }
-  } catch {
+  // Auth + workspace resolve together: the locations list does not depend
+  // on the /auth/me result (the location match happens locally below),
+  // so awaiting them one after the other wastes a full backend round-trip
+  // (~2s) on every /admin navigation.
+  const [meRes, locRes] = await Promise.allSettled([
+    fetchMe(cookieHeader),
+    listLocations(cookieHeader),
+  ]);
+  if (meRes.status === "rejected") {
     // Any failure — expired session, network blip, 5xx — lands on the
     // login screen with a reason flag so it explains itself instead of
     // showing a dead-end error card.
     redirect(`/${locale}/login?reason=session`);
   }
-
-  async function signOut(): Promise<void> {
-    "use server";
-    await logout();
-    redirect(`/${locale}/login`);
+  const employee = meRes.value.employee;
+  if (!canAccessAdminPortal(employee.role)) {
+    redirect(`/${locale}/employee/home`);
+  }
+  if (locRes.status === "fulfilled") {
+    const { locations } = locRes.value;
+    workspace =
+      (locations.find((l) => l.id === employee.locationId) ?? locations[0])
+        ?.name ?? "";
   }
 
   return (
@@ -95,7 +85,6 @@ export default async function AdminLayout({
         supervisorPortalUnlocked: employee.supervisorPortalUnlocked,
       }}
       workspace={workspace}
-      signOutAction={signOut}
     >
       {children}
     </AdminShell>
