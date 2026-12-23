@@ -28,6 +28,7 @@ import { isPromoExpired } from "@/lib/promos";
 import { PROCEDURES_QUERY_KEY } from "@/services/library/hooks";
 import type { Employee, Procedure, ProcedureBlock } from "@/lib/types";
 import { withAs, type ViewAs } from "@/lib/view-as";
+import { ProcedureDocSkeleton } from "@/components/doc/procedure-doc-skeleton";
 import { ProcedureArticleBody } from "@/components/doc/procedure-article-body";
 import { TabBar } from "@/components/employee/tab-bar";
 import { CookBarAction } from "@/components/doc/cook-bar-action";
@@ -345,52 +346,7 @@ export function ProcedureViewClient({
   if (isLoading) {
     return (
       <div className={wrapperClass} aria-hidden="true">
-        {/* Doc skeleton — mirrors the real page frame (bar, head, cover,
-            purpose, body blocks) so the swap to content is a fade, not a
-            jump. Only on a cold open; cached opens skip this entirely. */}
-        <div className="mx-auto w-full max-w-doc px-4 pt-4 sm:px-6">
-          {/* Back bar */}
-          <div className="flex items-center justify-between pb-4">
-            <div className="animate-pulse h-5 w-24 rounded-[var(--radius-md)] bg-[var(--color-panel-2)]" />
-            <div className="animate-pulse size-8 rounded-full bg-[var(--color-panel-2)]" />
-          </div>
-
-          <article className="space-y-6">
-            {/* Head: title + meta + purpose */}
-            <div className="space-y-3 pt-2">
-              <div className="animate-pulse h-9 w-3/5 rounded-[var(--radius-md)] bg-[var(--color-panel-2)]" />
-              <div className="flex items-center gap-2">
-                <div className="animate-pulse h-4 w-28 rounded-[var(--radius-sm)] bg-[var(--color-panel-2)]" />
-                <div className="animate-pulse h-4 w-16 rounded-[var(--radius-sm)] bg-[var(--color-panel-2)]" />
-                <div className="animate-pulse h-4 w-36 rounded-[var(--radius-sm)] bg-[var(--color-panel-2)]" />
-              </div>
-              <div className="animate-pulse h-4 w-4/5 rounded-[var(--radius-sm)] bg-[var(--color-panel)]" />
-              <div className="animate-pulse h-4 w-2/3 rounded-[var(--radius-sm)] bg-[var(--color-panel)]" />
-            </div>
-
-            {/* Cover */}
-            <div className="animate-pulse aspect-[16/9] w-full rounded-[var(--radius-lg)] bg-[var(--color-panel-2)]" />
-
-            {/* Body blocks */}
-            <div className="space-y-4">
-              <div className="animate-pulse h-6 w-40 rounded-[var(--radius-md)] bg-[var(--color-panel-2)]" />
-              <div className="animate-pulse h-4 w-full rounded-[var(--radius-sm)] bg-[var(--color-panel)]" />
-              <div className="animate-pulse h-4 w-11/12 rounded-[var(--radius-sm)] bg-[var(--color-panel)]" />
-              <div className="animate-pulse h-4 w-4/5 rounded-[var(--radius-sm)] bg-[var(--color-panel)]" />
-            </div>
-            <div className="space-y-3">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="flex items-start gap-3">
-                  <div className="animate-pulse size-6 shrink-0 rounded-full bg-[var(--color-panel-2)]" />
-                  <div className="flex-1 space-y-2 pt-1">
-                    <div className="animate-pulse h-4 w-full rounded-[var(--radius-sm)] bg-[var(--color-panel)]" />
-                    <div className="animate-pulse h-4 w-2/3 rounded-[var(--radius-sm)] bg-[var(--color-panel)]" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </article>
-        </div>
+        <ProcedureDocSkeleton />
       </div>
     );
   }

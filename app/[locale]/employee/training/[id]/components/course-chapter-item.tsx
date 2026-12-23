@@ -135,22 +135,13 @@ export function CourseChapterItem({
       {/* Chapter Details: CHAPTER N, Title & Subtitle with Icon */}
       <div className="min-w-0 flex-1">
         {/* Uppercase CHAPTER N line + Up next badge */}
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium tracking-wider uppercase text-[var(--color-ink-3)]">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="whitespace-nowrap shrink-0 text-xs font-medium tracking-wider uppercase text-[var(--color-ink-3)]">
             {isEs ? `CAPÍTULO ${chapter.number}` : `CHAPTER ${chapter.number}`}
           </span>
 
           {isActive && (
-            <span
-              className="inline-flex items-center rounded-full font-medium select-none"
-              style={{
-                backgroundColor: "var(--brand-tint, #FCE8D4)",
-                color: "var(--brand-700, #A8371F)",
-                padding: "2px 8px",
-                fontSize: "var(--t-xs)",
-                lineHeight: "1.2",
-              }}
-            >
+            <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md bg-[var(--color-brand-tint)] px-2 py-0_5 text-xs font-medium text-[var(--color-brand-700)] select-none">
               {isEs ? "Siguiente" : "Up next"}
             </span>
           )}

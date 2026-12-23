@@ -461,7 +461,7 @@ export function TrainingCourseExplorer({
                   key={row.course.id}
                   onClick={() => router.push(courseDetailHref)}
                   className={cn(
-                    "group flex flex-col justify-between gap-4 px-4 py-5 transition-colors duration-[var(--dur)] ease-[var(--ease)]",
+                    "group flex flex-col gap-3 px-4 py-4 transition-colors duration-[var(--dur)] ease-[var(--ease)] sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:py-5",
                     isArchived &&
                       "bg-[var(--color-wash)]/40 opacity-80 hover:opacity-100",
                   )}
@@ -533,81 +533,80 @@ export function TrainingCourseExplorer({
                         </span>
                       </p>
                     </div>
-                    <div
-                      onClick={(e) => e.stopPropagation()}
-                      className="flex shrink-0 items-center justify-between px-4 py-5"
-                    >
-                      {/* Assign Button — only for active courses */}
-                      {!isArchived ? (
-                        <Button
-                          type="button"
-                          variant="neutral"
-                          size="sm"
-                          icon={LuUserPlus}
-                          onClick={() => setAssigningCourse(row.course)}
-                        >
-                          {t("assignAction")}
-                        </Button>
-                      ) : null}
+                  </div>
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="flex shrink-0 items-center justify-end gap-2 pl-[68px] sm:pl-0"
+                  >
+                    {/* Assign Button — only for active courses */}
+                    {!isArchived ? (
+                      <Button
+                        type="button"
+                        variant="neutral"
+                        size="sm"
+                        icon={LuUserPlus}
+                        onClick={() => setAssigningCourse(row.course)}
+                      >
+                        {t("assignAction")}
+                      </Button>
+                    ) : null}
 
-                      {canManage ? (
-                        <RowActions
-                          triggerLabel={t("rowActionsLabel", { title })}
-                          items={
-                            isArchived
-                              ? [
-                                  {
-                                    label: isEs
-                                      ? "Restaurar curso"
-                                      : "Restore course",
-                                    icon: LuRotateCcw,
-                                    onSelect: () =>
-                                      handleUnarchive(row.course.id),
-                                  },
-                                  {
-                                    label: isEs
-                                      ? "Eliminar permanentemente"
-                                      : "Delete permanently",
-                                    icon: LuTrash2,
-                                    destructive: true,
-                                    confirmTitle: isEs
-                                      ? "Eliminar curso"
-                                      : "Delete course",
-                                    confirmDescription: isEs
-                                      ? `\"${title}\" y su contenido se eliminarán permanentemente. Est`
-                                      : `"${title}" and its contents will be permanently removed. Thi`,
-                                    confirmLabel: isEs ? "Eliminar" : "Delete",
-                                    onSelect: () => handleDelete(row.course.id),
-                                  },
-                                ]
-                              : [
-                                  {
-                                    label: t("rowEdit"),
-                                    icon: LuFilePen,
-                                    onSelect: () =>
-                                      router.push(
-                                        `/${locale}/admin/training/${row.course.id}/edit`,
-                                      ),
-                                  },
-                                  {
-                                    label: t("rowArchive"),
-                                    icon: LuArchive,
-                                    destructive: true,
-                                    confirmTitle: isEs
-                                      ? "Archivar curso"
-                                      : "Archive course",
-                                    confirmDescription: isEs
-                                      ? `\"${title}\" se archivará. Las personas asignadas ya no lo ver`
-                                      : `"${title}" will be archived. Anyone assigned will see it as`,
-                                    confirmLabel: isEs ? "Archivar" : "Archive",
-                                    onSelect: () =>
-                                      handleArchive(row.course.id),
-                                  },
-                                ]
-                          }
-                        />
-                      ) : null}
-                    </div>
+                    {canManage ? (
+                      <RowActions
+                        triggerLabel={t("rowActionsLabel", { title })}
+                        items={
+                          isArchived
+                            ? [
+                                {
+                                  label: isEs
+                                    ? "Restaurar curso"
+                                    : "Restore course",
+                                  icon: LuRotateCcw,
+                                  onSelect: () =>
+                                    handleUnarchive(row.course.id),
+                                },
+                                {
+                                  label: isEs
+                                    ? "Eliminar permanentemente"
+                                    : "Delete permanently",
+                                  icon: LuTrash2,
+                                  destructive: true,
+                                  confirmTitle: isEs
+                                    ? "Eliminar curso"
+                                    : "Delete course",
+                                  confirmDescription: isEs
+                                    ? `\"${title}\" y su contenido se eliminarán permanentemente. Est`
+                                    : `"${title}" and its contents will be permanently removed. Thi`,
+                                  confirmLabel: isEs ? "Eliminar" : "Delete",
+                                  onSelect: () => handleDelete(row.course.id),
+                                },
+                              ]
+                            : [
+                                {
+                                  label: t("rowEdit"),
+                                  icon: LuFilePen,
+                                  onSelect: () =>
+                                    router.push(
+                                      `/${locale}/admin/training/${row.course.id}/edit`,
+                                    ),
+                                },
+                                {
+                                  label: t("rowArchive"),
+                                  icon: LuArchive,
+                                  destructive: true,
+                                  confirmTitle: isEs
+                                    ? "Archivar curso"
+                                    : "Archive course",
+                                  confirmDescription: isEs
+                                    ? `\"${title}\" se archivará. Las personas asignadas ya no lo ver`
+                                    : `"${title}" will be archived. Anyone assigned will see it as`,
+                                  confirmLabel: isEs ? "Archivar" : "Archive",
+                                  onSelect: () => handleArchive(row.course.id),
+                                },
+                              ]
+                        }
+                      />
+                    ) : null}
                   </div>
                 </li>
               );

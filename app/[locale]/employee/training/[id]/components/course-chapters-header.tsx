@@ -65,7 +65,7 @@ export function CourseChaptersHeader({
   return (
     <header className="space-y-4">
       {/* Top navigation link & optional actions */}
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         <PendingNavButton
           href={backHref ?? `/${locale}/employee/training`}
           spinnerPosition="none"
