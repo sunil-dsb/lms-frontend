@@ -56,7 +56,6 @@ interface AdminShellProps {
   /** The restaurant this admin area belongs to. The sidebar is the chrome, so
    *  the workspace name lives there rather than being repeated on every page. */
   workspace: string;
-  signOutAction: () => Promise<void>;
 }
 
 export function AdminShell({
@@ -64,7 +63,6 @@ export function AdminShell({
   locale,
   employee,
   workspace,
-  signOutAction,
 }: AdminShellProps): React.ReactElement {
   const t = useTranslations("admin");
   const tApp = useTranslations("app");
@@ -170,7 +168,6 @@ export function AdminShell({
     signOutLabel: t("signOut"),
     titleLabel: tShell("title"),
     soonLabel: tShell("soon"),
-    signOutAction,
   };
 
   const isProcedureDetailPage = React.useMemo(() => {

@@ -17,11 +17,9 @@ import { canAccessAdminPortal } from "@/lib/rbac";
  */
 export function EmployeeTopBarClient({
   locale,
-  signOutAction,
   loginHref,
 }: {
   locale: string;
-  signOutAction: () => Promise<void>;
   loginHref: string;
 }): React.ReactElement | null {
   const router = useRouter();
@@ -81,7 +79,6 @@ export function EmployeeTopBarClient({
       name={employee.name}
       role={employee.role}
       canEnterAdmin={canAccessAdminPortal(employee.role)}
-      signOutAction={signOutAction}
       labels={{
         signedInAs: t("signedInAs", { name: employee.name }),
         signOut: t("signOut"),

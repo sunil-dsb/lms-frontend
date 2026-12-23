@@ -70,7 +70,7 @@ pnpm install
 Copy-Item .env.local.example .env.local
 ```
 
-Set `NEXT_PUBLIC_API_BASE` in `.env.local` to the URL of the running backend. The checked-in example uses `http://localhost:4000`; the backend currently defaults to port `8000`, so change the value if you run it with its default configuration.
+Set `NEXT_PUBLIC_API_BASE` in `.env.local` to the URL of the running backend. The checked-in example uses `http://localhost:8000`, which matches the backend's default port.
 
 Start the frontend:
 
@@ -86,16 +86,14 @@ The backend must be configured and running for live authentication, employee, ca
 
 Create `.env.local` from `.env.local.example`. Do not commit `.env.local` or put secrets in variables prefixed with `NEXT_PUBLIC_`; Next.js embeds public variables in browser code.
 
-| Variable                     | Required                     | Purpose                                                                                                                           |
-| ---------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_API_BASE`       | Recommended                  | Base URL for backend API requests. Example: `http://localhost:8000` when using the backend's default port.                        |
-| `NEXT_PUBLIC_API_URL`        | No                           | Legacy alternate API base URL used by the shared HTTP client when `NEXT_PUBLIC_API_BASE` is unset. Prefer `NEXT_PUBLIC_API_BASE`. |
-| `BACKEND_API_URL`            | No                           | Server-side fallback for the shared HTTP client. Keep it server-only.                                                             |
-| `OPENROUTER_API_KEY`         | For translation              | Server-side key used by `/api/backend/translate`. Configure it in the hosting environment for deployment.                         |
-| `NEXT_PUBLIC_GEMINI_API_KEY` | Legacy; avoid for production | A public Gemini key is exposed in the browser bundle. The server translation route uses `OPENROUTER_API_KEY` instead.             |
-| `NEXT_PUBLIC_GEMINI_MODEL`   | Legacy/optional              | Model override for the legacy client-side Gemini helper.                                                                          |
+| Variable                     | Required                     | Purpose                                                                                                                                       |
+| ---------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_API_BASE`       | Yes in production            | Base URL for backend API requests. Local example: `http://localhost:8000`. Production example: `https://api.baysics.app`. No trailing slash. |
+| `OPENROUTER_API_KEY`         | For translation              | Server-side key used by `/api/backend/translate`. Configure it in the hosting environment for deployment.                                     |
+| `NEXT_PUBLIC_GEMINI_API_KEY` | Legacy; avoid for production | A public Gemini key is exposed in the browser bundle. The server translation route uses `OPENROUTER_API_KEY` instead.                         |
+| `NEXT_PUBLIC_GEMINI_MODEL`   | Legacy/optional              | Model override for the legacy client-side Gemini helper.                                                                                      |
 
-The shared HTTP client falls back to `http://localhost:8000` when no API base is configured. Keep the configured URL aligned with the backend port and deployment origin.
+The shared HTTP client uses `NEXT_PUBLIC_API_BASE` for both browser and server requests. In development only, it falls back to `http://localhost:8000` when the variable is missing. Production builds fail clearly if `NEXT_PUBLIC_API_BASE` is missing.
 
 ## Scripts
 

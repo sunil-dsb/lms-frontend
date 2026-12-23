@@ -8,13 +8,13 @@ import { LocaleSwitch } from "@/components/ui/locale-switch";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { EmployeeTopBarBackButton } from "./employee-top-bar-back-button";
 import { THEME_COOKIE, THEME_MAX_AGE } from "@/lib/theme";
+import { logout } from "@/lib/api";
 
 interface EmployeeTopBarProps {
   locale: string;
   name: string;
   role?: string;
   canEnterAdmin: boolean;
-  signOutAction: () => Promise<void>;
   labels: {
     signedInAs: string;
     signOut: string;
@@ -41,13 +41,24 @@ export function EmployeeTopBar({
   locale,
   name,
   canEnterAdmin,
-  signOutAction,
   labels,
 }: EmployeeTopBarProps): React.ReactElement {
   const [isOpen, setIsOpen] = React.useState<boolean>(false);
   const [isDark, setIsDark] = React.useState<boolean>(false);
+  const [signingOut, setSigningOut] = React.useState<boolean>(false);
   const menuRef = React.useRef<HTMLDivElement>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
+
+  async function handleSignOut(): Promise<void> {
+    if (signingOut) return;
+    setSigningOut(true);
+    setIsOpen(false);
+    try {
+      await logout();
+    } finally {
+      window.location.assign(`/${locale}/login`);
+    }
+  }
 
   // Sync theme with document & cookie
   React.useEffect(() => {
@@ -279,10 +290,12 @@ export function EmployeeTopBar({
 
               {/* Sign out button */}
               <div className="my-2 border-t border-[var(--color-line-2)]" />
-              <form action={signOutAction} className="pt-1">
+              <div className="pt-1">
                 <button
-                  type="submit"
-                  className="flex items-center text-xs sm:text-sm font-semibold text-[var(--color-brand-600)] hover:text-[var(--color-brand-700)] transition-colors cursor-pointer w-full text-left"
+                  type="button"
+                  onClick={handleSignOut}
+                  disabled={signingOut}
+                  className="flex items-center text-xs sm:text-sm font-semibold text-[var(--color-brand-600)] hover:text-[var(--color-brand-700)] transition-colors cursor-pointer w-full text-left disabled:cursor-not-allowed disabled:opacity-50"
                   style={{ gap: "10px" }}
                 >
                   <LuLogOut
@@ -291,7 +304,7 @@ export function EmployeeTopBar({
                   />
                   <span>{labels.signOut}</span>
                 </button>
-              </form>
+              </div>
             </div>
           )}
         </div>

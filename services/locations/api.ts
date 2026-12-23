@@ -13,10 +13,6 @@ export async function fetchLocations(
 
   if (cookieHeader) {
     headers["Cookie"] = cookieHeader;
-    const tokenMatch = cookieHeader.match(/(?:^|;\s*)lms_token=([^;]+)/);
-    if (tokenMatch) {
-      headers["Authorization"] = `Bearer ${decodeURIComponent(tokenMatch[1])}`;
-    }
   }
 
   const { data } = await http.get<{

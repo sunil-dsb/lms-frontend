@@ -26,6 +26,7 @@ export interface Employee {
   role: EmployeeRole;
   languagePref: LanguagePref;
   status?: EmployeeStatus;
+  profileCompleted?: boolean;
   roleClearance?: ClearanceLevel | null;
   createdAt?: string;
   dateOfBirth?: string | null;
