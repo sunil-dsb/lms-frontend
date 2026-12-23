@@ -43,12 +43,11 @@ import { ManageSubordinatesModal } from "./manage-subordinates-modal";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import {
   DetailItem,
-  TrainingCount,
   formatDate,
   initials,
   statusKey,
-  trainingStatusKey,
 } from "./employee-detail-helpers";
+import { EmployeeDetailTrainingTab } from "./employee-detail-training-tab";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -1337,221 +1336,18 @@ export function EmployeeDetailClient({
         )}
 
       {activeTab === "training" && employee && employee.role !== "manager" && (
-        <div className="space-y-6">
-          <FormSection
-            icon={LuCheck}
-            title={t("detailTrainingHeading")}
-            subtitle={
-              trainingSummary.total > 0
-                ? t("detailTrainingCount", {
-                    done: trainingSummary.complete,
-                    total: trainingSummary.total,
-                  })
-                : t("detailTrainingHint")
-            }
-          >
-            {trainingSummary.total === 0 ? (
-              trainingQuery.isLoading ? (
-                <p className="text-sm text-[var(--color-ink-3)]">…</p>
-              ) : (
-                <p className="text-sm text-[var(--color-ink-2)]">
-                  {t("detailTrainingEmpty")}
-                </p>
-              )
-            ) : (
-              <>
-                <div className="flex flex-wrap items-center gap-6">
-                  <Meter
-                    value={trainingSummary.complete}
-                    total={trainingSummary.total}
-                    size={70}
-                    stroke={7}
-                    tone={trainingSummary.overdue > 0 ? "warn" : "ok"}
-                    label={`${trainingSummary.share}%`}
-                  />
-                  <dl className="grid flex-1 grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
-                    <TrainingCount
-                      label={t("detailTrainingCompleted")}
-                      value={trainingSummary.complete}
-                      tone="ok"
-                    />
-                    <TrainingCount
-                      label={t("detailTrainingInProgress")}
-                      value={trainingSummary.inProgress}
-                      tone="neutral"
-                    />
-                    <TrainingCount
-                      label={t("detailTrainingNotStarted")}
-                      value={trainingSummary.notStarted}
-                      tone="neutral"
-                    />
-                    <TrainingCount
-                      label={t("detailTrainingOverdue")}
-                      value={trainingSummary.overdue}
-                      tone="bad"
-                    />
-                  </dl>
-                </div>
-              </>
-            )}
-          </FormSection>
-
-          <FormSection
-            icon={LuClock}
-            title={t("detailAssignedHeading")}
-            subtitle={t("detailAssignedHint")}
-            headerAction={
-              canAssignToThisEmployee ? (
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  icon={LuPlus}
-                  onClick={() => setAssignCourseOpen(true)}
-                  className="gap-2"
-                >
-                  <span>{isEs ? "Asignar curso" : "Assign course"}</span>
-                </Button>
-              ) : null
-            }
-          >
-            {trainingRows.length === 0 ? (
-              trainingQuery.isLoading ? (
-                <p className="text-sm text-[var(--color-ink-3)]">…</p>
-              ) : (
-                <div className="py-6 text-center">
-                  <p className="text-sm text-[var(--color-ink-2)]">
-                    {t("detailAssignedEmpty")}
-                  </p>
-                  {canAssignToThisEmployee && (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      icon={LuPlus}
-                      onClick={() => setAssignCourseOpen(true)}
-                      className="mt-3 gap-2"
-                    >
-                      <span>
-                        {isEs ? "Asignar primer curso" : "Assign First Course"}
-                      </span>
-                    </Button>
-                  )}
-                </div>
-              )
-            ) : (
-              <ul className="divide-y divide-[var(--color-line)]">
-                {trainingRows.map((row) => {
-                  const chapterCount =
-                    (row.course as { chapterCount?: number }).chapterCount ?? 0;
-                  const completedCount =
-                    (row.course as { completedChapterCount?: number })
-                      .completedChapterCount ?? 0;
-                  const subtitle =
-                    row.effectiveStatus === "complete"
-                      ? t("detailAssignedCompleted", {
-                          when: formatDate(
-                            row.assignment.acknowledgedAt ??
-                              row.assignment.dueAt,
-                            locale,
-                          ),
-                        })
-                      : [
-                          chapterCount > 0
-                            ? t("detailAssignedProgress", {
-                                done: completedCount,
-                                total: chapterCount,
-                              })
-                            : null,
-                          t("detailAssignedDueAt", {
-                            when: formatDate(row.assignment.dueAt, locale),
-                          }),
-                        ]
-                          .filter(Boolean)
-                          .join(" · ");
-                  const courseTitle =
-                    isEs && (row.course as any).titleEs
-                      ? (row.course as any).titleEs
-                      : row.course.titleEn;
-
-                  return (
-                    <li
-                      key={row.assignment.id}
-                      className="flex flex-wrap items-center justify-between gap-3 py-3"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="font-[family-name:var(--font-ui)] text-base font-semibold text-[var(--color-ink)]">
-                          {courseTitle}
-                        </p>
-                        <p className="mt-1 text-sm text-[var(--color-ink-3)]">
-                          {subtitle}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <StatusPill
-                          tone={trainingStatusTone(row.effectiveStatus)}
-                        >
-                          {t(trainingStatusKey(row.effectiveStatus))}
-                        </StatusPill>
-                        {canAssignToThisEmployee && (
-                          <>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={() =>
-                                setChangeDueDate({
-                                  courseId: row.assignment.courseId,
-                                  courseTitle: courseTitle,
-                                  dueDate: row.assignment.dueAt,
-                                })
-                              }
-                              title={
-                                isEs
-                                  ? "Cambiar fecha de vencimiento"
-                                  : "Change due date"
-                              }
-                              className="text-[var(--color-ink-3)] hover:bg-[var(--color-brand-tint)] hover:text-[var(--color-brand-600)]"
-                              aria-label={
-                                isEs
-                                  ? `Cambiar fecha de ${courseTitle}`
-                                  : `Change due date for ${courseTitle}`
-                              }
-                            >
-                              <LuCalendar className="size-4" />
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={() =>
-                                setUnassigningCourse({
-                                  id: row.assignment.courseId,
-                                  title: courseTitle,
-                                })
-                              }
-                              title={
-                                isEs ? "Desasignar curso" : "Unassign course"
-                              }
-                              className="text-[var(--color-ink-3)] hover:bg-[var(--color-bad-tint)] hover:text-[var(--color-bad)]"
-                              aria-label={
-                                isEs
-                                  ? `Desasignar ${courseTitle}`
-                                  : `Unassign ${courseTitle}`
-                              }
-                            >
-                              <LuTrash2 className="size-4" />
-                            </Button>
-                          </>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </FormSection>
-        </div>
+        <EmployeeDetailTrainingTab
+          locale={locale}
+          isEs={isEs}
+          t={t}
+          trainingSummary={trainingSummary}
+          trainingRows={trainingRows}
+          isLoading={trainingQuery.isLoading}
+          canAssignToThisEmployee={canAssignToThisEmployee}
+          onOpenAssignCourse={() => setAssignCourseOpen(true)}
+          onChangeDueDate={setChangeDueDate}
+          onUnassignCourse={setUnassigningCourse}
+        />
       )}
 
       {/* Temporary override is not enabled in this flow yet. Keep this
