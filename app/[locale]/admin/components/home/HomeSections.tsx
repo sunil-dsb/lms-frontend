@@ -232,7 +232,7 @@ export function StatStrip({ stats }: { stats: Stat[] }): React.ReactElement {
  * the design's layout. Each card opens the page its numbers are about. */
 
 const OVERVIEW_CARD =
-  "flex h-full min-w-0 flex-col gap-4 rounded-xl border border-line bg-surface px-5 py-5 transition-colors duration-[var(--dur)] ease-[var(--ease)] hover:border-line-hover sm:px-6";
+  "flex h-full min-w-0 flex-col gap-4 rounded-xl border border-line-2 bg-surface px-5 py-5 transition-colors duration-[var(--dur)] ease-[var(--ease)] hover:border-line-hover sm:px-6";
 
 function CardLabel({
   icon,
@@ -425,7 +425,13 @@ export function TeamCard({
         <span className="font-[family-name:var(--font-display)] text-xl font-bold leading-display tracking-tight text-ink">
           {total}
         </span>
-        <span className="text-sm text-ink-2">{copy.summary}</span>
+        {total > 0 ? (
+          <span className="text-sm text-ink-2">{copy.summary}</span>
+        ) : (
+          <span className="text-sm text-ink-2">
+            {copy.summary.split("·")[0]?.trim()}
+          </span>
+        )}
       </span>
       {people.length ? (
         <span aria-hidden="true" className="flex items-center">
@@ -448,13 +454,15 @@ export function TeamCard({
           ) : null}
         </span>
       ) : null}
-      <span
-        role="img"
-        aria-label={copy.barAria}
-        className="flex h-2 overflow-hidden rounded-full bg-panel-2"
-      >
-        <span className="bg-ok" style={{ width: `${pct}%` }} />
-      </span>
+      {total > 0 ? (
+        <span
+          role="img"
+          aria-label={copy.barAria}
+          className="flex h-2 overflow-hidden rounded-full bg-panel-2"
+        >
+          <span className="bg-ok" style={{ width: `${pct}%` }} />
+        </span>
+      ) : null}
       <span
         className={`text-sm ${invited ? "font-semibold text-warn-ink" : "text-ink-2"}`}
       >
