@@ -28,9 +28,7 @@ export function CircularProgress({
     circumference - (clampedPercent / 100) * circumference;
 
   const isComplete = clampedPercent === 100;
-  const strokeColor = isComplete
-    ? "var(--color-ok, #166534)"
-    : "var(--color-brand-600, #C94327)";
+  const strokeColor = isComplete ? "var(--color-ok)" : "var(--color-brand-600)";
 
   return (
     <div
@@ -55,7 +53,7 @@ export function CircularProgress({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="var(--color-panel-2, #E6E3DB)"
+          stroke="var(--color-panel-2)"
           strokeWidth={strokeWidth}
         />
         {/* Progress fill */}

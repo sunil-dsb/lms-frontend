@@ -107,7 +107,13 @@ export function LinkProcedureModal({
       aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200"
     >
-      <div className="fixed inset-0" onClick={onClose} />
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="Close backdrop"
+        className="fixed inset-0"
+        onClick={onClose}
+      />
       <div className="relative flex h-[min(760px,88dvh)] w-full max-w-[580px] flex-col overflow-hidden rounded-[20px] border border-[var(--color-line-2)] bg-[var(--color-surface)] shadow-2xl sm:rounded-[24px]">
         {/* Header */}
         <div className="p-4 sm:p-6 sm:pb-4 border-b border-[var(--color-line-2)] flex items-start justify-between gap-3 shrink-0">
