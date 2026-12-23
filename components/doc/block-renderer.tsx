@@ -47,6 +47,12 @@ import {
   IngredientsSection,
 } from "./blocks/method-step-helper";
 import { ChecklistBlock } from "./blocks/checklist-block";
+import { renderMethodBlock } from "./blocks/render-method-block";
+import { summarizeOldBlock } from "./blocks/block-renderer-utils";
+import {
+  renderIngredientsBlock,
+  renderRecipeBlock,
+} from "./blocks/render-ingredient-recipe-block";
 import { LinkedProceduresDocBlock } from "./blocks/linked-procedures-block";
 
 // react-pdf reads `document` while its module evaluates, so it can never be
@@ -62,34 +68,6 @@ const PdfViewerModal = dynamic(
 );
 
 export { findAllergen };
-
-function summarizeOldBlock(block: unknown, locale: "en" | "es"): string {
-  const values: string[] = [];
-  const walk = (value: unknown, key = ""): void => {
-    if (!value || typeof value !== "object") return;
-    if (Array.isArray(value)) {
-      value.forEach((item) => walk(item, key));
-      return;
-    }
-    const record = value as Record<string, unknown>;
-    if (typeof record[locale] === "string") {
-      const text = (record[locale] as string).trim();
-      if (text && !["id", "src", "href"].includes(key)) values.push(text);
-      return;
-    }
-    for (const [childKey, child] of Object.entries(record)) {
-      if (["id", "src", "href", "type"].includes(childKey)) continue;
-      if (typeof child === "string") {
-        if (child.trim() && !["id", "src", "href", "kind"].includes(childKey))
-          values.push(child.trim());
-      } else {
-        walk(child, childKey);
-      }
-    }
-  };
-  walk(block);
-  return Array.from(new Set(values)).join("\n").slice(0, 900);
-}
 
 /**
  * The block stream, laid out as the templates in /sop-template.html and
@@ -615,273 +593,61 @@ export function BlockRenderer({
         return;
       }
       case "method": {
-        const sectionTitle =
-          block.title?.[locale]?.trim() || open?.title || t.method;
-        const sectionKey = open?.key ?? key;
-        const extraNodes = open?.nodes ?? [];
-        open = null;
-        currentMethodIndex++;
-        const startIndex = runningStepOffset + 1;
-        runningStepOffset += block.steps.length;
-        const partLabel =
-          methodBlockCount > 1
-            ? locale === "es"
-              ? `Parte ${currentMethodIndex} de ${methodBlockCount}`
-              : `Part ${currentMethodIndex} of ${methodBlockCount}`
-            : undefined;
-
-        const steps = block.steps.map((s, idx) => {
-          const stepNum = startIndex + idx;
-          const ms = toMethodStep(s, locale, t.notes);
-          return {
-            ...ms,
-            thumbLabel:
-              ms.thumbLabel ??
-              (locale === "es"
-                ? `Paso ${stepNum}: abrir en modo cocina`
-                : `Step ${stepNum}: open in cook mode`),
-            onThumbOpen: () => {
-              if (typeof window !== "undefined") {
-                window.dispatchEvent(
-                  new CustomEvent("cook-mode:open", {
-                    detail: { at: stepNum },
-                  }),
-                );
-              }
-            },
-          };
+        const rendered = renderMethodBlock({
+          block,
+          key,
+          locale,
+          section: open,
+          methodBlockCount,
+          currentMethodIndex,
+          runningStepOffset,
+          doneMap,
+          setDoneMap,
+          previousForCurrent,
+          previousBlocks,
+          wrapChanged,
         });
-
-        const doneForBlock = block.steps.map((_, si) =>
-          Boolean(doneMap[startIndex + si]),
-        );
-        const doneInPart = doneForBlock.filter(Boolean).length;
-        const allDoneInPart =
-          doneInPart === block.steps.length && block.steps.length > 0;
-        const partCount = allDoneInPart
-          ? locale === "es"
-            ? "todos listos"
-            : "all done"
-          : doneInPart > 0
-            ? locale === "es"
-              ? `${doneInPart} de ${block.steps.length} listos`
-              : `${doneInPart} of ${block.steps.length} done`
-            : t.steps(steps.length);
-
-        const previousMethod = previousForCurrent.get(key);
-        const previousStepsById =
-          previousMethod?.kind === "method"
-            ? new Map(previousMethod.steps.map((step) => [step.id, step]))
-            : null;
-        const beforeByIndex: Record<number, string> = {};
-        const addedIndices = new Set<number>();
-        if (previousStepsById) {
-          block.steps.forEach((step, index) => {
-            const previousStep =
-              previousStepsById.get(step.id) ??
-              (previousMethod?.kind === "method" &&
-              previousMethod.steps.length === block.steps.length
-                ? previousMethod.steps[index]
-                : undefined);
-            if (!previousStep) {
-              addedIndices.add(index);
-            } else if (JSON.stringify(step) !== JSON.stringify(previousStep)) {
-              beforeByIndex[index] = summarizeOldBlock(previousStep, locale);
-            }
-          });
-        } else if (previousBlocks !== undefined) {
-          block.steps.forEach((_, index) => addedIndices.add(index));
-        }
-        const hasStepLevelHistory = previousBlocks !== undefined;
-
-        out.push(
-          hasStepLevelHistory ? (
-            <Section
-              key={sectionKey}
-              title={sectionTitle}
-              part={partLabel}
-              count={partCount}
-            >
-              {extraNodes}
-              <MethodSteps
-                steps={steps}
-                startIndex={startIndex}
-                done={doneForBlock}
-                beforeByIndex={beforeByIndex}
-                addedIndices={addedIndices}
-                changeLabels={{
-                  before: locale === "es" ? "Antes" : "Before",
-                  now: locale === "es" ? "Ahora" : "Now",
-                  new: locale === "es" ? "Nuevo" : "New",
-                }}
-                onToggleStep={(si) => {
-                  const stepNo = startIndex + si;
-                  setDoneMap((prev) => ({ ...prev, [stepNo]: !prev[stepNo] }));
-                }}
-              />
-            </Section>
-          ) : (
-            wrapChanged(
-              key,
-              <Section
-                key={sectionKey}
-                title={sectionTitle}
-                part={partLabel}
-                count={partCount}
-              >
-                {extraNodes}
-                <MethodSteps
-                  steps={steps}
-                  startIndex={startIndex}
-                  done={doneForBlock}
-                  beforeByIndex={beforeByIndex}
-                  addedIndices={addedIndices}
-                  changeLabels={{
-                    before: locale === "es" ? "Antes" : "Before",
-                    now: locale === "es" ? "Ahora" : "Now",
-                    new: locale === "es" ? "Nuevo" : "New",
-                  }}
-                  onToggleStep={(si) => {
-                    const stepNo = startIndex + si;
-                    setDoneMap((prev) => ({
-                      ...prev,
-                      [stepNo]: !prev[stepNo],
-                    }));
-                  }}
-                />
-              </Section>,
-            )
-          ),
-        );
+        currentMethodIndex = rendered.currentMethodIndex;
+        runningStepOffset = rendered.runningStepOffset;
+        open = null;
+        out.push(rendered.node);
         return;
       }
       case "ingredients": {
         flush();
-        const renderIngredients = (
-          source: Extract<ProcedureBlock, { kind: "ingredients" }>,
-        ): React.ReactElement => {
-          const factors =
-            source.factors && source.factors.length > 0 ? source.factors : [1];
-          return (
-            <>
-              {source.allergen && source.id !== hoistedAllergenId ? (
-                <Allergen
-                  summary={source.allergen.summary}
-                  detail={source.allergen.detail}
-                  selectedAllergens={source.allergen.selectedAllergens}
-                  locale={locale}
-                />
-              ) : null}
-              <IngredientsSection
-                factors={factors}
-                yieldItems={source.yieldItems ?? []}
-                ingredients={(source.ingredients ?? []).map((ing) => ({
-                  name: ing.name,
-                  form: ing.form,
-                  allergen: ing.allergen,
-                  amounts: ing.amounts,
-                }))}
-                batchLabel={t.batch}
-                yieldTitle={t.yieldTitle}
-              />
-            </>
-          );
-        };
         const previous = previousForCurrent.get(key);
-        const changed =
-          previousBlocks !== undefined &&
-          (!previous || !hasSameBlockContent(block, previous));
-        if (changed && previous?.kind === "ingredients") {
-          out.push(
-            <div
-              key={key}
-              data-procedure-change="true"
-              className="my-3 space-y-3"
-            >
-              <div>
-                <div className="mb-1 text-[11px] font-bold uppercase tracking-wide text-[var(--color-brand-700)]">
-                  {locale === "es" ? "Antes" : "Before"}
-                </div>
-                <div className="rounded-md bg-[var(--color-brand-50)] p-2">
-                  {renderIngredients(previous)}
-                </div>
-              </div>
-              <div>
-                <div className="mb-1 text-[11px] font-bold uppercase tracking-wide text-[var(--color-ok)]">
-                  {locale === "es" ? "Ahora" : "Now"}
-                </div>
-                <div className="rounded-md bg-[var(--color-ok-tint)] p-2">
-                  {renderIngredients(block)}
-                </div>
-              </div>
-            </div>,
-          );
-        } else {
-          out.push(wrapChanged(key, renderIngredients(block)));
-        }
+        out.push(
+          renderIngredientsBlock({
+            block,
+            key,
+            locale,
+            hoistedAllergenId,
+            t,
+            previous,
+            hasHistory: previousBlocks !== undefined,
+            hasSameBlockContent,
+            wrapChanged,
+          }),
+        );
         return;
       }
       case "recipe": {
         flush();
-        // A `<CookModeLauncher>` mounted by the page owns this block's cook-mode
-        // flow (Yield-section CTA, side thumbs, modal). When the launcher has
-        // already claimed it, the launcher renders `<RecipeBody>` itself with
-        // `cookMode` wired up — we just skip it here so the body doesn't render
-        // twice. The launcher's render order is "before BlockRenderer" in
-        // `procedure-article-body.tsx`, so the launcher's CTA appears above the
-        // body and the body's steps appear once, owned by the launcher.
         if (consumedRecipeIds?.has(block.id ?? key)) return;
-        const renderRecipe = (
-          source: Extract<ProcedureBlock, { kind: "recipe" }>,
-        ) => {
-          const steps = source.steps.map((s) =>
-            toMethodStep(s, locale, t.notes),
-          );
-          return (
-            <React.Fragment>
-              {source.allergen && source.id !== hoistedAllergenId ? (
-                <Allergen
-                  summary={source.allergen.summary}
-                  detail={source.allergen.detail}
-                  selectedAllergens={source.allergen.selectedAllergens}
-                  locale={locale}
-                />
-              ) : null}
-              <RecipeBody
-                factors={source.factors ?? []}
-                yieldItems={source.yieldItems ?? []}
-                ingredients={(source.ingredients ?? []).map((ing) => ({
-                  name: ing.name,
-                  form: ing.form,
-                  allergen: ing.allergen,
-                  amounts: ing.amounts,
-                }))}
-                steps={steps}
-                batchLabel={t.batch}
-                yieldTitle={t.yieldTitle}
-                methodTitle={t.method}
-                stepsCount={t.steps(steps.length)}
-              />
-            </React.Fragment>
-          );
-        };
-        const previous = previousForCurrent.get(key);
-        if (
-          previous?.kind === "recipe" &&
-          previousBlocks !== undefined &&
-          !hasSameBlockContent(block, previous)
-        ) {
-          out.push(
-            <React.Fragment key={key}>
-              {compareLayouts(renderRecipe(previous), renderRecipe(block))}
-            </React.Fragment>,
-          );
-        } else
-          out.push(
-            <React.Fragment key={key}>
-              {wrapChanged(key, renderRecipe(block))}
-            </React.Fragment>,
-          );
+        out.push(
+          renderRecipeBlock({
+            block,
+            key,
+            locale,
+            hoistedAllergenId,
+            t,
+            previous: previousForCurrent.get(key),
+            hasHistory: previousBlocks !== undefined,
+            hasSameBlockContent,
+            wrapChanged,
+            compareLayouts,
+          }),
+        );
         return;
       }
       case "checklist": {

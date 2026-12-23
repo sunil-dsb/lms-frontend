@@ -140,7 +140,7 @@ export function ProcedureExplorerFilters({
           </div>
         ) : null}
 
-        <div className="find w-full sm:min-w-0 sm:flex-1" role="search">
+        <div className="find w-full sm:min-w-[240px] sm:flex-1" role="search">
           <LuSearch aria-hidden="true" className="i" />
           <label className="sr-only" htmlFor="library-search">
             {isEs ? "Buscar en la biblioteca" : "Search the library"}

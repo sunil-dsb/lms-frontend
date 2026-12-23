@@ -4,19 +4,13 @@ import * as React from "react";
 import { useState, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import {
-  LuBriefcase,
   LuCalendar,
   LuCheck,
-  LuClock,
   LuCopy,
   LuPencil,
   LuPlus,
   LuShieldAlert,
-  LuTrash2,
-  LuUser,
-  LuUsers,
 } from "react-icons/lu";
 import { BackLink } from "@/components/admin/back-link";
 
@@ -31,24 +25,13 @@ import {
 } from "@/components/ui/status-pill";
 import { Meter } from "@/components/ui/meter";
 import { IconTile } from "@/components/ui/icon-tile";
-import { ChipStack } from "@/components/admin/chip-stack";
-import { FormSection } from "@/components/admin/form-section";
-import {
-  summariseTraining,
-  trainingStatusTone,
-} from "@/components/admin/training-summary";
+import { summariseTraining } from "@/components/admin/training-summary";
 import { EmployeeRowActions } from "../employee-row-actions";
-import { AssignCourseModal } from "./assign-course-modal";
-import { ManageSubordinatesModal } from "./manage-subordinates-modal";
-import { ConfirmModal } from "@/components/ui/confirm-modal";
-import {
-  DetailItem,
-  formatDate,
-  initials,
-  statusKey,
-} from "./employee-detail-helpers";
+import { initials, statusKey } from "./employee-detail-helpers";
 import { EmployeeDetailTrainingTab } from "./employee-detail-training-tab";
 import { EmployeeDetailTeamTab } from "./employee-detail-team-tab";
+import { EmployeeDetailOverviewTab } from "./employee-detail-overview-tab";
+import { EmployeeDetailModals } from "./employee-detail-modals";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -58,7 +41,6 @@ import {
   updateEmployeeSubordinates,
 } from "@/services/employees/api";
 import { unassignCourseApi } from "@/services/courses/api";
-import { ChangeDueDateModal } from "@/components/admin/change-due-date-modal";
 
 import { useMe } from "@/services/auth/hooks";
 import {
@@ -73,7 +55,6 @@ import type {
   AdminEmployee,
   Procedure,
   TrainingAssignmentRow,
-  TrainingAssignmentStatus,
 } from "@/lib/types";
 
 interface EmployeeDetailClientProps {
@@ -431,35 +412,6 @@ export function EmployeeDetailClient({
         : (employee.managers ?? [])
       : [];
 
-  const nextTrainingDue = (() => {
-    const nextDue = trainingRows
-      .filter((row) => row.effectiveStatus !== "complete")
-      .map((row) => row.assignment.dueAt)
-      .filter((due): due is string => Boolean(due))
-      .sort((a, b) => new Date(a).getTime() - new Date(b).getTime())[0];
-    if (!nextDue) {
-      return {
-        label: isEs ? "Sin fecha límite" : "None",
-        tone: "default" as const,
-      };
-    }
-    const diffDays =
-      (new Date(nextDue).getTime() - Date.now()) / (1000 * 60 * 60 * 24);
-    return {
-      label: new Date(nextDue).toLocaleDateString(locale, {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      }),
-      tone:
-        diffDays < 0
-          ? ("bad" as const)
-          : diffDays <= 3
-            ? ("warn" as const)
-            : ("default" as const),
-    };
-  })();
-
   const headerStats: Array<{
     label: string;
     value: string;
@@ -733,324 +685,20 @@ export function EmployeeDetailClient({
       ) : null}
 
       {activeTab === "overview" && (
-        <div className="space-y-4">
-          {employee?.role === "employee" ? (
-            <>
-              <section className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4 sm:p-6">
-                <div className="flex items-center gap-3">
-                  <IconTile
-                    icon={LuBriefcase}
-                    tone="quiet"
-                    size="sm"
-                    className="bg-[var(--color-brand-tint)] text-[var(--color-brand-700)]"
-                  />
-                  <h2 className="font-[family-name:var(--font-ui)] text-lg font-semibold text-[var(--color-ink)]">
-                    {isEs ? "Trabajo" : "Work"}
-                  </h2>
-                </div>
-                <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
-                  <div>
-                    <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-                      {t("detailFactJobRole")}
-                    </dt>
-                    <dd className="mt-1 min-w-0">
-                      {roleLabels.length === 1 ? (
-                        <span className="text-sm font-semibold text-[var(--color-ink)]">
-                          {roleLabels[0]}
-                        </span>
-                      ) : (
-                        <ChipStack
-                          items={roleLabels}
-                          emptyText={employee ? t("jobRolesEmpty") : "—"}
-                        />
-                      )}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-                      {t("detailFactStation")}
-                    </dt>
-                    <dd className="mt-1 min-w-0">
-                      {stationLabels.length === 1 ? (
-                        <span className="text-sm font-semibold text-[var(--color-ink)]">
-                          {stationLabels[0]}
-                        </span>
-                      ) : (
-                        <ChipStack
-                          items={stationLabels}
-                          tone="station"
-                          emptyText={employee ? t("stationsEmpty") : "—"}
-                        />
-                      )}
-                    </dd>
-                  </div>
-                  <DetailItem label={t("detailFactLocation")}>
-                    {resolvedLocationName ||
-                      (isEs ? "No establecido" : "Not set")}
-                  </DetailItem>
-                  <div>
-                    <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-                      {isEs ? "Reporta a" : "Reports to"}
-                    </dt>
-                    <dd className="mt-1 min-w-0">
-                      {reportTargets.length > 0 ? (
-                        <div className="flex flex-wrap gap-3">
-                          {reportTargets.map((person) => (
-                            <Link
-                              key={person.id}
-                              href={`/${locale}/admin/employees/${person.id}`}
-                              className="text-sm font-semibold text-[var(--color-ink)] underline decoration-[var(--color-line-hover)] underline-offset-2 hover:decoration-[var(--color-ink)]"
-                            >
-                              {person.name}
-                            </Link>
-                          ))}
-                        </div>
-                      ) : (
-                        <span className="text-sm text-[var(--color-ink-3)]">
-                          {isEs ? "Ninguno asignado" : "None assigned"}
-                        </span>
-                      )}
-                    </dd>
-                  </div>
-                </dl>
-              </section>
-
-              <section className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4 sm:p-6">
-                <div className="flex items-center gap-3">
-                  <IconTile
-                    icon={LuUser}
-                    tone="quiet"
-                    size="sm"
-                    className="bg-[var(--color-brand-tint)] text-[var(--color-brand-700)]"
-                  />
-                  <h2 className="font-[family-name:var(--font-ui)] text-lg font-semibold text-[var(--color-ink)]">
-                    {isEs ? "Cuenta" : "Account"}
-                  </h2>
-                </div>
-                <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
-                  <div className="sm:col-span-2">
-                    <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-                      {t("detailFactEmail")}
-                    </dt>
-                    <dd className="mt-1 flex flex-wrap items-center gap-2">
-                      {employee?.email ? (
-                        <>
-                          <a
-                            href={`mailto:${employee.email}`}
-                            className="break-all text-sm font-semibold text-[var(--color-brand-600)] underline-offset-2 hover:underline"
-                          >
-                            {employee.email}
-                          </a>
-                          <button
-                            type="button"
-                            onClick={() => void copyEmailAddress()}
-                            aria-label={isEs ? "Copiar correo" : "Copy email"}
-                            title={isEs ? "Copiar correo" : "Copy email"}
-                            className="inline-flex min-h-8 items-center gap-1 rounded-full px-2 text-xs font-medium text-[var(--color-ink-3)] transition-colors hover:bg-[var(--color-panel)] hover:text-[var(--color-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ring)] cursor-pointer"
-                          >
-                            {emailCopied ? (
-                              <>
-                                <LuCheck
-                                  aria-hidden="true"
-                                  className="size-4 text-[var(--color-ok)]"
-                                />
-                                <span className="text-[var(--color-ok)]">
-                                  {isEs ? "Copiado" : "Copied"}
-                                </span>
-                              </>
-                            ) : (
-                              <LuCopy aria-hidden="true" className="size-4" />
-                            )}
-                          </button>
-                        </>
-                      ) : (
-                        <span className="text-sm text-[var(--color-ink-3)]">
-                          {isEs ? "No establecido" : "Not set"}
-                        </span>
-                      )}
-                    </dd>
-                  </div>
-                  <DetailItem
-                    label={isEs ? "Rol en el sistema" : "System role"}
-                  >
-                    {formatSystemRole(employee?.role, isEs)}
-                  </DetailItem>
-                  <DetailItem label={isEs ? "Idioma" : "Language"}>
-                    {employee?.languagePref === "es"
-                      ? "Español (ES)"
-                      : "English (EN)"}
-                  </DetailItem>
-                  <DetailItem
-                    label={isEs ? "Código de empleado" : "Employee code"}
-                  >
-                    {employee?.employeeCode ? (
-                      <span className="font-mono">{employee.employeeCode}</span>
-                    ) : (
-                      <span className="font-normal text-[var(--color-ink-3)]">
-                        {isEs ? "No establecido" : "Not set"}
-                      </span>
-                    )}
-                  </DetailItem>
-                  <DetailItem label={isEs ? "Se unió" : "Joined"}>
-                    {joinedLabel}
-                  </DetailItem>
-                  <DetailItem label={isEs ? "Teléfono móvil" : "Phone"}>
-                    {employee?.phoneNumber ? (
-                      <a
-                        href={`tel:${employee.phoneNumber}`}
-                        className="hover:underline"
-                      >
-                        {employee.phoneNumber}
-                      </a>
-                    ) : (
-                      "—"
-                    )}
-                  </DetailItem>
-                </dl>
-              </section>
-            </>
-          ) : (
-            <section className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4 sm:p-6">
-              <h2 className="font-[family-name:var(--font-ui)] text-lg font-semibold text-[var(--color-ink)]">
-                {isEs ? "Detalles" : "Details"}
-              </h2>
-              <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
-                <DetailItem label={isEs ? "Rol en el sistema" : "System role"}>
-                  {formatSystemRole(employee?.role, isEs)}
-                </DetailItem>
-                <DetailItem label={t("detailFactLocation")}>
-                  {resolvedLocationName || "—"}
-                </DetailItem>
-                <DetailItem
-                  label={isEs ? "Código de empleado" : "Employee code"}
-                >
-                  <span className="font-mono">
-                    {employee?.employeeCode || "—"}
-                  </span>
-                </DetailItem>
-                <DetailItem label={isEs ? "Idioma" : "Language"}>
-                  {employee?.languagePref === "es"
-                    ? "Español (ES)"
-                    : "English (EN)"}
-                </DetailItem>
-                <DetailItem label={t("detailFactEmail")}>
-                  {employee?.email ? (
-                    <span className="flex flex-wrap items-center gap-3">
-                      <a
-                        href={`mailto:${employee.email}`}
-                        className="break-all text-[var(--color-brand-600)] underline-offset-2 hover:underline"
-                      >
-                        {employee.email}
-                      </a>
-                      <button
-                        type="button"
-                        onClick={() => void copyEmailAddress()}
-                        aria-label={isEs ? "Copiar correo" : "Copy email"}
-                        title={isEs ? "Copiar correo" : "Copy email"}
-                        className="inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-full px-2 text-xs font-medium text-[var(--color-ink-3)] transition-colors hover:bg-[var(--color-panel)] hover:text-[var(--color-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-brand-600)]"
-                      >
-                        {emailCopied ? (
-                          <>
-                            <LuCheck
-                              aria-hidden="true"
-                              className="size-4 text-[var(--color-ok)]"
-                            />
-                            <span className="text-[var(--color-ok)]">
-                              {isEs ? "Copiado" : "Copied"}
-                            </span>
-                          </>
-                        ) : (
-                          <LuCopy aria-hidden="true" className="size-4" />
-                        )}
-                      </button>
-                    </span>
-                  ) : (
-                    "—"
-                  )}
-                </DetailItem>
-                <DetailItem label={isEs ? "Teléfono móvil" : "Phone"}>
-                  {employee?.phoneNumber ? (
-                    <a
-                      href={`tel:${employee.phoneNumber}`}
-                      className="hover:underline"
-                    >
-                      {employee.phoneNumber}
-                    </a>
-                  ) : (
-                    "—"
-                  )}
-                </DetailItem>
-                {employee?.role === "supervisor" ? (
-                  <div className="sm:col-span-2">
-                    <dt className="text-sm font-medium text-[var(--color-ink-3)]">
-                      {isEs ? "Gerente responsable" : "Responsible manager"}
-                    </dt>
-                    <dd className="mt-1 min-w-0">
-                      {(employee.managers ?? []).length > 0 ? (
-                        <div className="flex flex-wrap gap-3">
-                          {(employee.managers ?? []).map((manager) => (
-                            <Link
-                              key={manager.id}
-                              href={`/${locale}/admin/employees/${manager.id}`}
-                              className="text-sm font-semibold text-[var(--color-ink)] underline decoration-[var(--color-line-hover)] underline-offset-2 hover:decoration-[var(--color-ink)]"
-                            >
-                              {manager.name}
-                            </Link>
-                          ))}
-                        </div>
-                      ) : (
-                        <span className="text-sm text-[var(--color-ink-3)]">
-                          {isEs ? "Ninguno asignado" : "None assigned"}
-                        </span>
-                      )}
-                    </dd>
-                  </div>
-                ) : null}
-              </dl>
-            </section>
-          )}
-
-          {canViewConfidential && (
-            <section className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4 sm:p-6">
-              <div className="flex items-center gap-3">
-                <IconTile
-                  icon={LuShieldAlert}
-                  tone="quiet"
-                  size="sm"
-                  className="bg-[var(--color-brand-tint)] text-[var(--color-brand-700)]"
-                />
-                <h2 className="font-[family-name:var(--font-ui)] text-lg font-semibold text-[var(--color-ink)]">
-                  {isEs ? "Datos personales" : "Personal details"}
-                </h2>
-              </div>
-              <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
-                <DetailItem
-                  label={isEs ? "Fecha de nacimiento" : "Date of birth"}
-                >
-                  {employee?.dateOfBirth
-                    ? new Date(employee.dateOfBirth).toLocaleDateString(
-                        locale,
-                        {
-                          day: "numeric",
-                          month: "long",
-                          year: "numeric",
-                        },
-                      )
-                    : "—"}
-                </DetailItem>
-                <DetailItem label={isEs ? "Dirección" : "Address"}>
-                  {employee?.address || "—"}
-                </DetailItem>
-                <DetailItem label={isEs ? "Género" : "Gender"}>
-                  <span className="capitalize">{employee?.gender || "—"}</span>
-                </DetailItem>
-                <DetailItem label={isEs ? "Nombre del padre" : "Father's name"}>
-                  {employee?.fathersName || "—"}
-                </DetailItem>
-              </dl>
-            </section>
-          )}
-        </div>
+        <EmployeeDetailOverviewTab
+          employee={employee}
+          locale={locale}
+          isEs={isEs}
+          t={t}
+          roleLabels={roleLabels}
+          stationLabels={stationLabels}
+          resolvedLocationName={resolvedLocationName}
+          reportTargets={reportTargets}
+          joinedLabel={joinedLabel}
+          emailCopied={emailCopied}
+          onCopyEmail={() => void copyEmailAddress()}
+          canViewConfidential={canViewConfidential}
+        />
       )}
 
       {activeTab === "team" &&
@@ -1086,99 +734,26 @@ export function EmployeeDetailClient({
         />
       )}
 
-      {/* Temporary override is not enabled in this flow yet. Keep this
-          commented until the feature is available.
       {employee && (
-        <GrantOverrideModal
-          open={overrideModalOpen}
-          onClose={() => setOverrideModalOpen(false)}
+        <EmployeeDetailModals
+          employee={employee}
           employeeId={id}
-          employeeName={employee.name}
-          onSuccess={async () => {
-            setOverrideModalOpen(false);
-            await queryClient.invalidateQueries({
-              queryKey: ["employee", "training", id],
-            });
-          }}
-        />
-      )} */}
-
-      {/* Assign Course Modal */}
-      {employee && (
-        <AssignCourseModal
-          open={assignCourseOpen}
-          onClose={() => setAssignCourseOpen(false)}
-          employeeId={id}
-          employeeName={employee.name}
+          targetRole={targetRole}
+          locale={locale}
+          isEs={isEs}
           alreadyAssignedCourseIds={trainingRows.map(
             (r) => r.assignment.courseId,
           )}
-          locale={locale}
-          onAssigned={() => {
-            void queryClient.invalidateQueries({
-              queryKey: ["employee", "training", id],
-            });
-            void queryClient.invalidateQueries({
-              queryKey: ["admin-training-progress"],
-            });
-            router.refresh();
-          }}
-        />
-      )}
-
-      {/* Manage Subordinates Modal */}
-      {employee &&
-        (targetRole === "supervisor" || targetRole === "manager") && (
-          <ManageSubordinatesModal
-            isOpen={manageSubordinatesOpen}
-            onClose={() => setManageSubordinatesOpen(false)}
-            targetEmployee={employee}
-            locale={locale}
-            onSuccess={() => {
-              void queryClient.invalidateQueries({
-                queryKey: ["employee", id],
-              });
-            }}
-          />
-        )}
-
-      {/* Unassign Course Confirm Modal */}
-      {employee && (
-        <ConfirmModal
-          open={Boolean(unassigningCourse)}
-          onClose={() => setUnassigningCourse(null)}
-          onConfirm={() => void handleUnassign()}
-          isLoading={isUnassigning}
-          title={isEs ? "Desasignar curso" : "Unassign Course"}
-          description={
-            isEs
-              ? `¿Estás seguro de que deseas desasignar "${unassigningCourse?.title ?? ""}" de ${employee.name}? El progreso del curso ya no estará activo para este empleado.`
-              : `Are you sure you want to unassign "${unassigningCourse?.title ?? ""}" from ${employee.name}? Their progress will no longer be tracked.`
-          }
-          confirmLabel={isEs ? "Desasignar" : "Unassign"}
-          variant="destructive"
-        />
-      )}
-
-      {/* Change Due Date Modal */}
-      {employee && changeDueDate && (
-        <ChangeDueDateModal
-          open={true}
-          onClose={() => setChangeDueDate(null)}
-          courseId={changeDueDate.courseId}
-          courseTitle={changeDueDate.courseTitle}
-          employeeIds={[id]}
-          employeeName={employee.name}
-          currentDueDate={changeDueDate.dueDate}
-          onSuccess={() => {
-            void queryClient.invalidateQueries({
-              queryKey: ["employee", "training", id],
-            });
-            void queryClient.invalidateQueries({
-              queryKey: ["admin-training-progress"],
-            });
-            setChangeDueDate(null);
-          }}
+          assignCourseOpen={assignCourseOpen}
+          onCloseAssignCourse={() => setAssignCourseOpen(false)}
+          manageSubordinatesOpen={manageSubordinatesOpen}
+          onCloseManageSubordinates={() => setManageSubordinatesOpen(false)}
+          unassigningCourse={unassigningCourse}
+          onCloseUnassign={() => setUnassigningCourse(null)}
+          onConfirmUnassign={() => void handleUnassign()}
+          isUnassigning={isUnassigning}
+          changeDueDate={changeDueDate}
+          onCloseChangeDueDate={() => setChangeDueDate(null)}
         />
       )}
     </div>
