@@ -11,6 +11,7 @@ import { backendSlug, categorySlugsMatch } from "@/services/categories/api";
 import { useAssignedProcedures } from "@/services/library/hooks";
 import { getCategoryIcon } from "@/lib/category-icons";
 import { Icon } from "@/components/ui/icon";
+import { Button } from "@/components/ui/button";
 import type { Category, Procedure } from "@/lib/types";
 import { withAs, type ViewAs } from "@/lib/view-as";
 import {
@@ -596,33 +597,21 @@ function EmptyProceduresCard({
 
       {hasFilter ? (
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <button
-            type="button"
-            onClick={onReset}
-            className="inline-flex min-h-[38px] items-center gap-2 rounded-full bg-[var(--color-ink)] px-5 py-2 text-xs font-semibold text-[var(--color-surface)] shadow-xs transition hover:opacity-90 cursor-pointer"
-          >
+          <Button type="button" variant="primary" onClick={onReset}>
             <LuRotateCcw className="size-4" />
             {isEs ? "Restablecer todos los filtros" : "Clear all filters"}
-          </button>
+          </Button>
           {hasScope ? (
-            <button
-              type="button"
-              onClick={onClearScope}
-              className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-[var(--color-line-2)] bg-[var(--color-panel)] px-4 py-2 text-xs font-semibold text-[var(--color-ink)] transition hover:bg-[var(--color-panel-2)] cursor-pointer"
-            >
+            <Button type="button" variant="surface" onClick={onClearScope}>
               {isEs
                 ? "Ver procedimientos de estación"
                 : "Browse station procedures"}
-            </button>
+            </Button>
           ) : null}
           {hasCategory ? (
-            <button
-              type="button"
-              onClick={onClearCategory}
-              className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-[var(--color-line-2)] bg-[var(--color-panel)] px-4 py-2 text-xs font-semibold text-[var(--color-ink)] transition hover:bg-[var(--color-panel-2)] cursor-pointer"
-            >
+            <Button type="button" variant="surface" onClick={onClearCategory}>
               {isEs ? "Ver todas las categorías" : "View all categories"}
-            </button>
+            </Button>
           ) : null}
         </div>
       ) : null}

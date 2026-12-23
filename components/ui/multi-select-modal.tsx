@@ -4,6 +4,8 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import { LuCheck, LuSearch, LuX } from "react-icons/lu";
 import { cn } from "@/lib/utils";
+import { Button } from "./button";
+import { StatusPill } from "./status-pill";
 import type { MultiSelectOption } from "./multi-select-chips";
 
 interface MultiSelectModalProps {
@@ -114,18 +116,17 @@ export function MultiSelectModal({
             <h3 className="text-base font-semibold text-[var(--color-ink)]">
               {title}
             </h3>
-            <span className="rounded-full bg-[var(--color-panel)] px-2 py-1 text-xs font-medium text-[var(--color-ink-2)]">
-              {draft.length} selected
-            </span>
+            <StatusPill tone="neutral">{draft.length} selected</StatusPill>
           </div>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon"
             onClick={onClose}
             aria-label="Close"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--color-ink-2)] hover:bg-[var(--color-panel)] hover:text-[var(--color-ink)]"
           >
             <LuX className="size-4" />
-          </button>
+          </Button>
         </div>
 
         <div className="border-b border-[var(--color-line)] px-5 py-3">
@@ -184,7 +185,7 @@ export function MultiSelectModal({
                     className={cn(
                       "flex h-5 w-5 shrink-0 items-center justify-center rounded border transition",
                       checked
-                        ? "border-[#d4472a] bg-[#d4472a] text-white"
+                        ? "border-[var(--color-brand-600)] bg-[var(--color-brand-600)] text-white"
                         : "border-[var(--color-line)] bg-[var(--color-bg)]",
                     )}
                   >
@@ -207,20 +208,12 @@ export function MultiSelectModal({
         </div>
 
         <div className="flex items-center justify-end gap-2 border-t border-[var(--color-line)] px-5 py-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-tap-admin rounded-full bg-[var(--color-panel)] px-4 text-sm font-medium text-[var(--color-ink)] hover:bg-[var(--color-panel-2)]"
-          >
+          <Button type="button" variant="neutral" onClick={onClose}>
             Cancel
-          </button>
-          <button
-            type="button"
-            onClick={handleDone}
-            className="min-h-tap-admin rounded-full bg-[var(--color-brand-600)] px-5 text-sm font-medium text-white hover:bg-[var(--color-brand-hover)]"
-          >
+          </Button>
+          <Button type="button" variant="primary" onClick={handleDone}>
             Done
-          </button>
+          </Button>
         </div>
       </div>
     </div>,
