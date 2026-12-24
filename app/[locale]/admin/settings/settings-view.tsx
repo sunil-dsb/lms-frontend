@@ -534,7 +534,7 @@ export function SettingsView({
       return (
         <div
           key={`${fromRoleId ?? "unlinked"}-${station.id}`}
-          className="flex items-center justify-between gap-3 border-t border-[var(--color-line)] px-4 py-2.5 sm:pl-9 sm:pr-6"
+          className="flex items-center justify-between gap-3 border-t border-[var(--color-line)] px-4 py-2 sm:pl-8 sm:pr-6"
         >
           <div className="flex min-w-0 items-center gap-3">
             <span
@@ -596,7 +596,7 @@ export function SettingsView({
           aria-selected={activeTab === "roles"}
           onClick={() => switchTab("roles")}
           className={cn(
-            "relative inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap border-b-2 px-1 pb-2.5 text-sm font-semibold transition-colors",
+            "relative inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap border-b-2 px-1 pb-2 text-sm font-semibold transition-colors",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-inset",
             activeTab === "roles"
               ? "border-[var(--color-brand)] text-[var(--color-ink)]"
@@ -604,7 +604,7 @@ export function SettingsView({
           )}
         >
           <span>{ui("tabRolesStations")}</span>
-          <span className="inline-flex items-center rounded-full bg-[var(--color-panel)] px-2 py-0.5 text-xs font-medium tabular-nums text-[var(--color-ink-2)]">
+          <span className="inline-flex items-center rounded-full bg-[var(--color-panel)] px-2 py-0_5 text-xs font-medium tabular-nums text-[var(--color-ink-2)]">
             {sortedRoles.length} · {sortedStations.length}
           </span>
         </button>
@@ -615,7 +615,7 @@ export function SettingsView({
           aria-selected={activeTab === "locations"}
           onClick={() => switchTab("locations")}
           className={cn(
-            "relative inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap border-b-2 px-1 pb-2.5 text-sm font-semibold transition-colors",
+            "relative inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap border-b-2 px-1 pb-2 text-sm font-semibold transition-colors",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-inset",
             activeTab === "locations"
               ? "border-[var(--color-brand)] text-[var(--color-ink)]"
@@ -623,7 +623,7 @@ export function SettingsView({
           )}
         >
           <span>{ui("tabLocations")}</span>
-          <span className="inline-flex items-center rounded-full bg-[var(--color-panel)] px-2 py-0.5 text-xs font-medium tabular-nums text-[var(--color-ink-2)]">
+          <span className="inline-flex items-center rounded-full bg-[var(--color-panel)] px-2 py-0_5 text-xs font-medium tabular-nums text-[var(--color-ink-2)]">
             {sortedLocations.length}
           </span>
         </button>
@@ -655,7 +655,7 @@ export function SettingsView({
                   >
                     {ui("needsRoleTitle")}
                   </h2>
-                  <p className="mt-0.5 text-sm text-[var(--color-ink-2)]">
+                  <p className="mt-0_5 text-sm text-[var(--color-ink-2)]">
                     {ui("needsRoleBody")}
                   </p>
                 </div>
@@ -893,7 +893,7 @@ export function SettingsView({
                               e.currentTarget,
                             )
                           }
-                          className="inline-flex min-h-11 w-full cursor-pointer items-center gap-2 px-4 py-2.5 text-left text-sm font-semibold text-[var(--color-brand-700)] transition-colors hover:bg-[var(--color-brand-tint)]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-ring)] sm:pl-9 sm:pr-6"
+                          className="inline-flex min-h-10 w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-sm font-semibold text-[var(--color-brand-700)] transition-colors hover:bg-[var(--color-brand-tint)]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-ring)] sm:pl-8 sm:pr-6"
                         >
                           <LuPlus
                             className="size-4 shrink-0"
@@ -1183,7 +1183,7 @@ export function SettingsView({
                       e.currentTarget,
                     )
                   }
-                  className="inline-flex min-h-11 w-full cursor-pointer items-center gap-2 px-4 py-2.5 text-left text-sm font-semibold text-[var(--color-brand-700)] transition-colors hover:bg-[var(--color-brand-tint)]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-ring)] sm:px-6"
+                  className="inline-flex min-h-10 w-full cursor-pointer items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-[var(--color-brand-700)] transition-colors hover:bg-[var(--color-brand-tint)]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-ring)] sm:px-6"
                 >
                   <LuPlus className="size-4 shrink-0" aria-hidden="true" />
                   <span>{ui("addLocation")}</span>

@@ -274,10 +274,9 @@ export function createProcedureSaveHandler(deps: ProcedureSaveDependencies): (
           subcategoryId: liveSubcategoryId,
           stationIds: isGeneral ? [] : audience.stationIds,
           stationId: isGeneral ? null : audience.stationIds[0] || null,
-          // Assignment is independent from promo settings: general rows
-          // surface it under "Assigned to me", while station-specific rows keep
-          // it informational only. Promo visibility stays kitchen-wide.
-          assignUsers: audience.employeeIds,
+          // General procedures are already visible to everyone, so clear
+          // direct assignments on save when General is selected.
+          assignUsers: isGeneral ? [] : audience.employeeIds,
           stationScope: isGeneral
             ? { mode: "all", stationIds: [] }
             : { mode: "specific", stationIds: audience.stationIds },
