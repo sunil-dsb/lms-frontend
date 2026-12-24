@@ -38,3 +38,26 @@ export function courseTitle(course: ProgressCourseRef, locale: string): string {
     ? course.titleEs || course.titleEn
     : course.titleEn || course.titleEs;
 }
+
+/** Formats an ISO due date as a short, timezone-safe calendar date. */
+export function formatProgressDueDate(
+  iso: string | null | undefined,
+  locale: string,
+): string | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat(locale === "es" ? "es" : "en", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+/** Date inks follow the same urgency language as the status badge. */
+export function progressDueToneClass(status: ProgressStatus): string {
+  if (status === "overdue") return "text-[var(--color-bad)]";
+  if (status === "due_soon") return "text-[var(--color-warn-ink)]";
+  return "text-[var(--color-ink)]";
+}

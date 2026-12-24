@@ -254,13 +254,6 @@ export function CourseProgressDetail({
                 <span>{t("manageAssignments")}</span>
               </Button>
             ) : null}
-
-            {meta && peopleTotal > 0 ? (
-              <ProgressStatusPill
-                status={overallStatus}
-                label={t(PROGRESS_STATUS_LABEL_KEY[overallStatus])}
-              />
-            ) : null}
           </div>
         </CardContent>
       </Card>

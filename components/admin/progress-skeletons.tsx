@@ -123,7 +123,7 @@ export function ProgressPageSkeleton(): React.ReactElement {
             <Skeleton className="h-10 w-[128px] rounded-full" />
           </div>
         </div>
-        <ProgressTableSkeleton columns={4} rows={10} />
+        <ProgressTableSkeleton columns={3} rows={10} />
         <PaginationSkeleton />
       </div>
     </div>

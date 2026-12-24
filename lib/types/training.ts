@@ -81,6 +81,22 @@ export interface ProgressCourseRef {
   titleEs: string;
 }
 
+/** Exact per-status counts inside a course row or an employee row. */
+export interface ProgressBreakdown {
+  /** Completion buckets used by "Needs attention". They are exclusive and
+   *  ordered by urgency: an overdue assignment is counted only as overdue. */
+  complete: number;
+  overdue: number;
+  dueSoon: number;
+  inProgress: number;
+  notStarted: number;
+  /** True progress states, independent of due-date urgency. Used by filters
+   *  so "In progress" includes someone who started an assignment that is now
+   *  due soon or overdue, and "Not started" includes an unstarted overdue one. */
+  startedOpen: number;
+  unstartedOpen: number;
+}
+
 /** The stat cards and bucket counts for assignments. */
 export interface TrainingProgressSummary {
   completed: number;
@@ -126,7 +142,10 @@ export interface EmployeeProgressRow {
   currentCourse: ProgressCourseRef | null;
   /** 1-based chapter inside `currentCourse`; null whenever the course is. */
   currentChapter: number | null;
+  /** Earliest due date still open, ISO string. Null when everything is complete. */
+  nextDueDate?: string | null;
   status: ProgressStatus;
+  breakdown?: ProgressBreakdown;
   /** Present only when the admin home requests due-date details. */
   assignments?: EmployeeProgressAssignment[];
 }
@@ -142,7 +161,10 @@ export interface CourseProgressRow {
    *  chapter) � the group's position, not any one person's. Null when the
    *  course is finished for everyone. */
   currentChapter: number | null;
+  /** Earliest due date still open across the group, ISO string. Null when everyone is complete. */
+  nextDueDate?: string | null;
   status: ProgressStatus;
+  breakdown?: ProgressBreakdown;
 }
 
 export interface TrainingProgressData {

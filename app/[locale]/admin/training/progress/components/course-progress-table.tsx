@@ -7,10 +7,10 @@ import { LuChevronRight } from "react-icons/lu";
 import type { CourseProgressRow } from "@/lib/types";
 import { Card, CardContent } from "@/components/ui/card";
 import {
-  PROGRESS_STATUS_LABEL_KEY,
-  ProgressStatusPill,
-  courseTitle,
-} from "./progress-row";
+  ProgressAttentionCell,
+  ProgressCombinedCell,
+} from "./progress-breakdown";
+import { courseTitle } from "./progress-row";
 import { ProgressTableShell } from "./progress-table-shell";
 
 interface CourseProgressTableProps {
@@ -18,13 +18,6 @@ interface CourseProgressTableProps {
   rows: CourseProgressRow[];
 }
 
-/** "By course": one row per course — how many people have finished it and
- *  which chapter the rest are sitting on. Every row opens the course's
- *  who-is-assigned-and-how-far detail page.
- *
- *  Responsive: on mobile screens (< md), renders as a high-density card list
- *  with full touch targets and zero badge truncation. On desktop (>= md),
- *  renders the standard 5-column table. */
 export function CourseProgressTable({
   locale,
   rows,
@@ -41,7 +34,7 @@ export function CourseProgressTable({
     <>
       {/* Mobile Card List (< md) */}
       <Card className="block md:hidden">
-        <CardContent className="p-0 divide-y divide-[var(--color-line-2)]">
+        <CardContent className="divide-y divide-[var(--color-line-2)] p-0">
           {rows.map((row) => {
             const title = courseTitle(row.course, locale);
             return (
@@ -60,52 +53,36 @@ export function CourseProgressTable({
                     openRow(row.course.id);
                   }
                 }}
-                className="p-4 transition-colors hover:bg-[var(--color-panel)] focus-visible:bg-[var(--color-panel)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-brand-600)] cursor-pointer"
+                className="cursor-pointer space-y-3 p-4 transition-colors hover:bg-[var(--color-panel)] focus-visible:bg-[var(--color-panel)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-brand-600)]"
               >
-                {/* Top: Course Title + Assigned count on left, Status Pill on right */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <div className="font-semibold text-base text-[var(--color-ink)] truncate leading-snug">
+                    <div className="truncate text-base font-semibold leading-snug text-[var(--color-ink)]">
                       {title}
                     </div>
-                    <div className="text-xs text-[var(--color-ink-3)] mt-1 truncate">
+                    <div className="mt-1 text-xs text-[var(--color-ink-3)]">
                       {tTraining("totalAssigned", { count: row.peopleTotal })}
                     </div>
                   </div>
-                  <div className="shrink-0">
-                    <ProgressStatusPill
-                      status={row.status}
-                      label={t(PROGRESS_STATUS_LABEL_KEY[row.status])}
-                    />
-                  </div>
-                </div>
-
-                {/* Bottom: People done & Current chapter + Chevron */}
-                <div className="mt-4 flex items-center justify-between text-xs text-[var(--color-ink-2)] border-t border-[var(--color-line-2)]/80 pt-4">
-                  <div className="flex items-center gap-2 min-w-0 flex-1">
-                    <span className="font-semibold text-[var(--color-ink)] shrink-0 tabular-nums">
-                      {t("doneOfTotal", {
-                        done: row.peopleDone,
-                        total: row.peopleTotal,
-                      })}
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className="text-[var(--color-line-2)] shrink-0"
-                    >
-                      ·
-                    </span>
-                    <span className="truncate text-[var(--color-ink-2)]">
-                      {row.currentChapter !== null
-                        ? t("whereChapter", { chapter: row.currentChapter })
-                        : t("allFinished")}
-                    </span>
-                  </div>
                   <LuChevronRight
-                    className="size-4 text-[var(--color-ink-3)] shrink-0 ml-2"
+                    className="mt-1 size-4 shrink-0 text-[var(--color-ink-3)]"
                     aria-hidden="true"
                   />
                 </div>
+
+                <ProgressCombinedCell
+                  done={row.peopleDone}
+                  total={row.peopleTotal}
+                />
+
+                <ProgressAttentionCell
+                  done={row.peopleDone}
+                  total={row.peopleTotal}
+                  breakdown={row.breakdown}
+                  nextDueDate={row.nextDueDate}
+                  locale={locale}
+                  countUnit="employee"
+                />
               </div>
             );
           })}
@@ -119,8 +96,7 @@ export function CourseProgressTable({
           columns={[
             t("thCourse"),
             t("thPeopleDone"),
-            t("thWhere"),
-            t("thStatus"),
+            t("thNeedsAttention"),
             "",
           ]}
         >
@@ -142,36 +118,35 @@ export function CourseProgressTable({
                     openRow(row.course.id);
                   }
                 }}
-                className="cursor-pointer transition-colors hover:bg-[var(--color-panel)] focus-visible:bg-[var(--color-panel)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-brand-600)]"
+                className="cursor-pointer align-middle transition-colors hover:bg-[var(--color-panel)] focus-visible:bg-[var(--color-panel)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-brand-600)]"
               >
-                <td>
+                <td className="w-[26%]">
                   <div className="font-medium text-[var(--color-ink)]">
                     {title}
                   </div>
-                  <div className="text-sm text-[var(--color-ink-3)]">
+                  <div className="text-xs text-[var(--color-ink-3)]">
                     {tTraining("totalAssigned", { count: row.peopleTotal })}
                   </div>
                 </td>
-                <td className="tabular-nums text-[var(--color-ink-2)]">
-                  {t("doneOfTotal", {
-                    done: row.peopleDone,
-                    total: row.peopleTotal,
-                  })}
-                </td>
-                <td className="text-[var(--color-ink-2)]">
-                  {row.currentChapter !== null
-                    ? t("whereChapter", { chapter: row.currentChapter })
-                    : t("allFinished")}
-                </td>
-                <td>
-                  <ProgressStatusPill
-                    status={row.status}
-                    label={t(PROGRESS_STATUS_LABEL_KEY[row.status])}
+                <td className="w-[46%]">
+                  <ProgressCombinedCell
+                    done={row.peopleDone}
+                    total={row.peopleTotal}
                   />
                 </td>
-                <td>
+                <td className="w-[24%]">
+                  <ProgressAttentionCell
+                    done={row.peopleDone}
+                    total={row.peopleTotal}
+                    breakdown={row.breakdown}
+                    nextDueDate={row.nextDueDate}
+                    locale={locale}
+                    countUnit="employee"
+                  />
+                </td>
+                <td className="w-12 text-right">
                   <span aria-hidden="true">
-                    <LuChevronRight className="size-4 text-[var(--color-ink-3)]" />
+                    <LuChevronRight className="inline-block size-4 text-[var(--color-ink-3)]" />
                   </span>
                   <span className="sr-only">{t("openDetail")}</span>
                 </td>

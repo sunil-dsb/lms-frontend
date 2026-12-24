@@ -8,6 +8,7 @@ import {
   LuCircleCheck,
   LuDownload,
   LuFileText,
+  LuFilter,
   LuGraduationCap,
   LuLoader,
   LuSearch,
@@ -18,6 +19,7 @@ import { PageHeader } from "@/components/admin/page-header";
 import { LockedSupervisorBanner } from "@/components/admin/locked-supervisor-banner";
 import { Button } from "@/components/ui/button";
 import { CapsuleTabs } from "@/components/ui/capsule-tabs";
+import { CustomSelect } from "@/components/ui/custom-select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
@@ -25,6 +27,8 @@ import { ProgressTableSkeleton } from "@/components/admin/progress-skeletons";
 import type { TrainingProgressData } from "@/lib/types";
 import { CourseProgressTable } from "./course-progress-table";
 import { EmployeeProgressTable } from "./employee-progress-table";
+// import { ProgressLegendNote } from "./progress-breakdown";
+import { ProgressStatStrip } from "./progress-stat-strip";
 import {
   fetchTrainingProgressApi,
   downloadTrainingProgressCsvApi,
@@ -236,6 +240,21 @@ export function ProgressOverview({
     setPage(1);
     updateUrl(groupBy, nextStatus);
   };
+  const clearFilters = (): void => {
+    setStatus("all");
+    setEmployeeSearch("");
+    setCourseSearch("");
+    setDebouncedSearch("");
+  };
+  const hasActiveFilters = statusFilter !== "all" || search.trim().length > 0;
+  const statusOptions = [
+    { value: "all", label: t("filterAll") },
+    { value: "overdue", label: t("filterHasOverdue") },
+    { value: "due_soon", label: t("filterDueSoon") },
+    { value: "in_progress", label: t("filterInProgress") },
+    { value: "not_started", label: t("filterNotStarted") },
+    { value: "complete", label: t("filterCompleted") },
+  ];
 
   return (
     <div className="space-y-6">
@@ -243,6 +262,34 @@ export function ProgressOverview({
         eyebrow={tTraining("pageEyebrow")}
         title={t("title")}
         subtitle={t("subtitle")}
+        actions={
+          !isLocked ? (
+            <div className="flex flex-wrap items-center gap-2 print:hidden">
+              <Button
+                type="button"
+                variant="surface"
+                size="sm"
+                icon={isExporting ? LuLoader : LuDownload}
+                disabled={isExporting}
+                onClick={handleExportCsv}
+                title={t("exportHint")}
+              >
+                {t("exportCsv")}
+              </Button>
+              <Button
+                type="button"
+                variant="surface"
+                size="sm"
+                icon={isExportingPdf ? LuLoader : LuFileText}
+                disabled={isExportingPdf}
+                onClick={() => void handleExportPdf()}
+                title={t("exportHint")}
+              >
+                {t("exportPdf")}
+              </Button>
+            </div>
+          ) : undefined
+        }
       />
 
       {isLocked && <LockedSupervisorBanner locale={locale} />}
@@ -254,7 +301,8 @@ export function ProgressOverview({
             : undefined
         }
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        {/* Single clean toolbar: View switch (left) + Search & Status filter (right) */}
+        <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
           <CapsuleTabs
             ariaLabel={t("groupBy")}
             value={groupBy}
@@ -273,105 +321,94 @@ export function ProgressOverview({
             ]}
           />
 
-          <CapsuleTabs
-            ariaLabel={t("statusFilter")}
-            value={statusFilter}
-            onChange={setStatus}
-            className="w-full max-w-full overflow-x-auto sm:w-auto"
-            compact
-            tabs={[
-              { value: "all", label: t("filterAll") },
-              { value: "not_started", label: t("statusNotStarted") },
-              { value: "in_progress", label: t("statusInProgress") },
-              { value: "due_soon", label: t("statusDueSoon") },
-              { value: "complete", label: t("statusDone") },
-              { value: "overdue", label: t("statusOverdue") },
-            ]}
-          />
-        </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden">
-          <div className="relative w-full max-w-[320px]">
-            <LuSearch
-              aria-hidden="true"
-              size={16}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-ink-3)]"
-            />
-
-            <Input
-              type="text"
-              value={search}
-              onChange={(event) => {
-                if (groupBy === "employee") {
-                  setEmployeeSearch(event.target.value);
-                } else {
-                  setCourseSearch(event.target.value);
-                }
-              }}
-              aria-label={
-                groupBy === "employee"
-                  ? t("searchEmployeesLabel")
-                  : t("searchCoursesLabel")
-              }
-              placeholder={
-                groupBy === "employee"
-                  ? t("searchEmployeesPlaceholder")
-                  : t("searchCoursesPlaceholder")
-              }
-              className="h-9 w-full !pl-10 !pr-10"
-            />
-
-            {search && (
-              <button
-                type="button"
-                aria-label={t("clearSearch")}
-                onClick={() => {
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center print:hidden">
+            <div className="relative w-full sm:w-[260px]">
+              <LuSearch
+                aria-hidden="true"
+                size={16}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-ink-3)]"
+              />
+              <Input
+                type="text"
+                value={search}
+                onChange={(event) => {
                   if (groupBy === "employee") {
-                    setEmployeeSearch("");
+                    setEmployeeSearch(event.target.value);
                   } else {
-                    setCourseSearch("");
+                    setCourseSearch(event.target.value);
                   }
                 }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-[var(--color-ink-3)] hover:bg-[var(--color-panel)] hover:text-[var(--color-ink)]"
-              >
-                <LuX aria-hidden="true" size={16} />
-              </button>
-            )}
-          </div>
+                aria-label={
+                  groupBy === "employee"
+                    ? t("searchEmployeesLabel")
+                    : t("searchCoursesLabel")
+                }
+                placeholder={
+                  groupBy === "employee"
+                    ? t("searchEmployeesPlaceholder")
+                    : t("searchCoursesPlaceholder")
+                }
+                className="h-10 w-full !pl-10 !pr-10"
+              />
+              {search && (
+                <button
+                  type="button"
+                  aria-label={t("clearSearch")}
+                  onClick={() => {
+                    if (groupBy === "employee") {
+                      setEmployeeSearch("");
+                    } else {
+                      setCourseSearch("");
+                    }
+                  }}
+                  className="absolute right-0 top-0 flex size-10 items-center justify-center rounded-full text-[var(--color-ink-3)] transition-colors hover:bg-[var(--color-panel)] hover:text-[var(--color-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+                >
+                  <LuX aria-hidden="true" size={16} />
+                </button>
+              )}
+            </div>
 
-          {/* Export CSV & PDF download buttons */}
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="surface"
-              size="sm"
-              icon={isExporting ? LuLoader : LuDownload}
-              disabled={isExporting}
-              onClick={handleExportCsv}
-              title={t("exportCsv")}
-            >
-              {t("exportCsv")}
-            </Button>
-            <Button
-              type="button"
-              variant="neutral"
-              size="sm"
-              icon={isExportingPdf ? LuLoader : LuFileText}
-              disabled={isExportingPdf}
-              onClick={() => void handleExportPdf()}
-              title={t("exportPdf")}
-            >
-              {t("exportPdf")}
-            </Button>
+            <div className="w-full shrink-0 sm:w-[200px]">
+              <span id="progress-status-filter-label" className="sr-only">
+                {t("statusFilter")}
+              </span>
+              <CustomSelect
+                ariaLabelledBy="progress-status-filter-label"
+                value={statusFilter}
+                onChange={setStatus}
+                options={statusOptions}
+                leadingIcon={LuFilter}
+              />
+            </div>
+
+            {hasActiveFilters ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                icon={LuX}
+                onClick={clearFilters}
+              >
+                {t("clearFilters")}
+              </Button>
+            ) : null}
           </div>
         </div>
+
+        <ProgressStatStrip
+          summary={progressData.summary}
+          locale={locale}
+          activeFilter={statusFilter}
+          onSelectFilter={setStatus}
+        />
+        {/* <ProgressLegendNote /> */}
 
         <p role="status" className="sr-only">
           {progressQuery.isFetching ? t("loadingProgress") : ""}
         </p>
 
         {progressQuery.isPending && !progressQuery.data ? (
-          <ProgressTableSkeleton columns={4} rows={PAGE_SIZE} />
+          <ProgressTableSkeleton columns={3} rows={PAGE_SIZE} />
         ) : progressQuery.isError && !progressQuery.data ? (
           <EmptyState
             icon={LuGraduationCap}
