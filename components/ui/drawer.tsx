@@ -3,7 +3,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
-import { LuX } from "react-icons/lu";
+import { LuMaximize2, LuMinimize2, LuX } from "react-icons/lu";
 
 /**
  * Drawer — DESIGN.md §3.6 overlay.
@@ -32,6 +32,14 @@ interface DrawerProps {
   footer?: React.ReactNode;
   /** sm = 24rem, md = 32rem (default), lg = 40rem. */
   size?: "sm" | "md" | "lg";
+  /** Show an Expand / Collapse button to toggle full-screen reading view. */
+  expandable?: boolean;
+  /** Initial expanded state when `expandable` is true. */
+  defaultExpanded?: boolean;
+  /** Accessible label for the expand button. */
+  expandLabel?: string;
+  /** Accessible label for the collapse button. */
+  collapseLabel?: string;
 }
 
 const sizeClasses: Record<NonNullable<DrawerProps["size"]>, string> = {
@@ -48,20 +56,26 @@ export function Drawer({
   children,
   footer,
   size = "md",
+  expandable = false,
+  defaultExpanded = false,
+  expandLabel = "Expand preview",
+  collapseLabel = "Collapse preview",
 }: DrawerProps): React.ReactElement | null {
   const rootRef = React.useRef<HTMLDivElement>(null);
   const panelRef = React.useRef<HTMLDivElement>(null);
   const triggerRef = React.useRef<HTMLElement | null>(null);
   const onCloseRef = React.useRef(onClose);
   onCloseRef.current = onClose;
+  const [expanded, setExpanded] = React.useState(defaultExpanded);
 
   // Remember which element opened the drawer so we can return focus
-  // to it when the drawer closes.
+  // to it when the drawer closes, and reset expanded state on open.
   React.useEffect(() => {
     if (open) {
       triggerRef.current = document.activeElement as HTMLElement | null;
+      setExpanded(defaultExpanded);
     }
-  }, [open]);
+  }, [open, defaultExpanded]);
 
   // Escape closes; lock body scroll while open; return focus on close.
   React.useEffect(() => {
@@ -103,7 +117,10 @@ export function Drawer({
   return createPortal(
     <div
       ref={rootRef}
-      className="fixed inset-0 z-modal"
+      className={cn(
+        "fixed inset-y-0 right-0 z-modal left-0",
+        expanded && "lg:left-[var(--sidebar-w)]",
+      )}
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -111,39 +128,83 @@ export function Drawer({
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="absolute inset-0 bg-[var(--color-scrim)]"
+        className={cn(
+          "absolute inset-0 bg-[var(--color-scrim)]",
+          expanded && "backdrop-blur-[2px]",
+        )}
       />
       <div
         ref={panelRef}
         tabIndex={-1}
         className={cn(
-          "absolute inset-y-0 right-0 flex flex-col outline-none",
-          "border-l border-[var(--color-line)] bg-[var(--color-surface)]",
-          "shadow-[var(--e-3)]",
-          sizeClasses[size],
+          "absolute flex flex-col outline-none bg-[var(--color-surface)] shadow-[var(--e-3)]",
+          "transition-all duration-[var(--dur)] ease-[var(--ease)]",
+          expanded
+            ? "inset-4 sm:inset-6 rounded-[var(--radius-lg)] border border-[var(--color-line-2)] overflow-hidden"
+            : cn(
+                "inset-y-0 right-0 border-l border-[var(--color-line)]",
+                sizeClasses[size],
+              ),
           "animate-[drawer-in_var(--dur)_var(--ease)]",
         )}
       >
-        <div className="flex items-center justify-between border-b border-[var(--color-line)] px-5 py-4">
+        <div className="flex items-center justify-between gap-2 border-b border-[var(--color-line)] px-5 py-4">
           <h2 className="font-[family-name:var(--font-ui)] text-md font-semibold tracking-tight text-[var(--color-ink)]">
             {title}
           </h2>
-          <button
-            type="button"
-            aria-label={closeLabel}
-            onClick={onClose}
-            className={cn(
-              "inline-flex h-tap-admin w-tap-admin items-center justify-center rounded-[var(--radius-md)]",
-              "text-[var(--color-ink)] transition-colors duration-[var(--dur)] ease-[var(--ease)]",
-              "hover:bg-[var(--color-panel)] active:translate-y-px",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2",
-            )}
-          >
-            <LuX aria-hidden="true" className="text-lg" />
-          </button>
+          <div className="flex shrink-0 items-center gap-1">
+            {expandable ? (
+              <button
+                type="button"
+                aria-label={expanded ? collapseLabel : expandLabel}
+                title={expanded ? collapseLabel : expandLabel}
+                onClick={() => setExpanded((prev) => !prev)}
+                className={cn(
+                  "inline-flex h-tap-admin cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--color-line-2)] bg-[var(--color-wash)] px-3 text-xs font-semibold",
+                  "text-[var(--color-ink-2)] transition-colors duration-[var(--dur)] ease-[var(--ease)]",
+                  "hover:bg-[var(--color-panel)] hover:text-[var(--color-ink)] active:translate-y-px",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2",
+                )}
+              >
+                {expanded ? (
+                  <>
+                    <LuMinimize2 aria-hidden="true" className="text-sm" />
+                    <span className="hidden sm:inline">{collapseLabel}</span>
+                  </>
+                ) : (
+                  <>
+                    <LuMaximize2 aria-hidden="true" className="text-sm" />
+                    <span className="hidden sm:inline">{expandLabel}</span>
+                  </>
+                )}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              aria-label={closeLabel}
+              onClick={onClose}
+              className={cn(
+                "inline-flex h-tap-admin w-tap-admin cursor-pointer items-center justify-center rounded-[var(--radius-md)]",
+                "text-[var(--color-ink)] transition-colors duration-[var(--dur)] ease-[var(--ease)]",
+                "hover:bg-[var(--color-panel)] active:translate-y-px",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2",
+              )}
+            >
+              <LuX aria-hidden="true" className="text-lg" />
+            </button>
+          </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+        <div
+          className={cn(
+            "flex-1 overflow-y-auto px-5 py-4",
+            expanded && "bg-[var(--color-ground)] py-6",
+          )}
+        >
+          <div className={cn(expanded && "mx-auto w-full max-w-page")}>
+            {children}
+          </div>
+        </div>
 
         {footer ? (
           <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--color-line)] bg-[var(--color-wash)] px-5 py-3">

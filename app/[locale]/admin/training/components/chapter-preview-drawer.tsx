@@ -53,6 +53,10 @@ export function ChapterPreviewDrawer({
       title={isEs ? "Vista previa del capítulo" : "Chapter preview"}
       closeLabel={isEs ? "Cerrar" : "Close"}
       size="lg"
+      expandable
+      defaultExpanded
+      expandLabel={isEs ? "Expandir" : "Expand"}
+      collapseLabel={isEs ? "Vista lateral" : "Side view"}
     >
       <div className="space-y-4">
         <div className="flex items-center justify-between pb-3 border-b border-[var(--color-line-2)]">

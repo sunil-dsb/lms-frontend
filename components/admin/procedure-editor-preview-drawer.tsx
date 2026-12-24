@@ -42,6 +42,10 @@ export function ProcedureEditorPreviewDrawer({
       title={t("preview")}
       closeLabel={t("cancel")}
       size="lg"
+      expandable
+      defaultExpanded
+      expandLabel={lang === "es" ? "Expandir" : "Expand"}
+      collapseLabel={lang === "es" ? "Vista lateral" : "Side view"}
     >
       <div className="space-y-4">
         <SegmentedControl
