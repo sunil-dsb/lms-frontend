@@ -555,19 +555,19 @@ export function ChapterContentEditor({
         <FormSection
           id="chapter-quiz"
           icon={LuSparkles}
-          title={isEs ? "Evaluación de conocimientos" : "Knowledge check"}
+          title={isEs ? "Agregar cuestionario" : "Add quiz"}
           subtitle={
             isEs
-              ? "Agrega preguntas de opción múltiple para validar la comprensión de este capítulo."
-              : "Add multiple choice questions to validate comprehension for this chapter."
+              ? "Agrega preguntas de opción múltiple o de secuencia para este capítulo."
+              : "Add multiple choice or sequence questions for this chapter."
           }
         >
-          {/* Linked procedures with existing quiz banner */}
-          <ChapterLinkedQuizBanner
+          {/* Redundant linked-procedure banner removed — linked procedures are already shown in Content above. */}
+          {/* <ChapterLinkedQuizBanner
             availableLinkedQuestions={availableLinkedQuestions}
             quiz={quiz}
             isEs={isEs}
-          />
+          /> */}
 
           {quizError && (
             <div

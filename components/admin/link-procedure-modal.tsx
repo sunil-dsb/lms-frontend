@@ -3,9 +3,14 @@
 import * as React from "react";
 import { LuBookOpen, LuCheck, LuLoader, LuSearch, LuX } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
+import { CustomSelect } from "@/components/ui/custom-select";
 import type { Procedure } from "@/lib/types";
 import { listAvailableSops } from "@/lib/mock-training";
 import { useProcedures } from "@/services/library/hooks";
+import {
+  useBackendCategories,
+  useAllSubcategories,
+} from "@/services/categories/hooks";
 
 export interface LinkProcedureModalProps {
   open: boolean;
@@ -28,58 +33,139 @@ export function LinkProcedureModal({
 }: LinkProcedureModalProps): React.ReactElement | null {
   const isEs = locale === "es";
 
-  // Fetch real procedures from the backend library only when modal is open
-  const { data: apiData, isLoading } = useProcedures({}, true, open);
-
-  // Resolve available procedures (live API first, with fallback to props)
-  const allProcedures = React.useMemo(() => {
-    const raw =
-      availableProcedures && availableProcedures.length > 0
-        ? availableProcedures
-        : apiData?.procedures && apiData.procedures.length > 0
-          ? apiData.procedures
-          : [];
-    return raw.filter((p) => p.status === "published");
-  }, [availableProcedures, apiData]);
-
   const [selectedIds, setSelectedIds] =
     React.useState<string[]>(initialSelectedIds);
   const [search, setSearch] = React.useState("");
+  const [debouncedSearch, setDebouncedSearch] = React.useState("");
+  const [selectedCategoryId, setSelectedCategoryId] = React.useState("all");
+  const [selectedSubcategoryId, setSelectedSubcategoryId] =
+    React.useState("all");
   const prevOpenRef = React.useRef(false);
+  // Keep titles/metadata for already-selected procedures even when filters change.
+  const knownProceduresRef = React.useRef<Map<string, Procedure>>(new Map());
+
+  React.useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   // Sync initialSelectedIds only when modal transitions from closed to open
   React.useEffect(() => {
     if (open && !prevOpenRef.current) {
       setSelectedIds(initialSelectedIds);
       setSearch("");
+      setDebouncedSearch("");
+      setSelectedCategoryId("all");
+      setSelectedSubcategoryId("all");
     }
     prevOpenRef.current = open;
   }, [open, initialSelectedIds]);
 
+  const filterOptions = React.useMemo(
+    () => ({
+      status: "published",
+      search: debouncedSearch || undefined,
+      categoryIds:
+        selectedCategoryId !== "all" ? [selectedCategoryId] : undefined,
+      subcategoryIds:
+        selectedSubcategoryId !== "all" ? [selectedSubcategoryId] : undefined,
+    }),
+    [debouncedSearch, selectedCategoryId, selectedSubcategoryId],
+  );
+
+  // Server-side filtered procedures via GET /api/v1/procedures/filter
+  const {
+    data: apiData,
+    isLoading,
+    isFetching,
+  } = useProcedures(filterOptions, true, open);
+  const { data: categories = [] } = useBackendCategories();
+  const { data: allSubcategories = [] } = useAllSubcategories(
+    selectedCategoryId !== "all"
+      ? { categoryId: selectedCategoryId }
+      : undefined,
+  );
+
+  const hasActiveFilter =
+    Boolean(debouncedSearch) ||
+    selectedCategoryId !== "all" ||
+    selectedSubcategoryId !== "all";
+
+  // Use live API results directly; only fall back to props when no filter is active
   const filteredProcedures = React.useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return allProcedures;
-    return allProcedures.filter((p) => {
-      const title = (
-        isEs ? p.titleEs || p.titleEn : p.titleEn || p.titleEs
-      ).toLowerCase();
-      const purpose = (
-        isEs ? p.purposeEs || p.purposeEn : p.purposeEn || p.purposeEs
-      ).toLowerCase();
-      return title.includes(q) || purpose.includes(q);
-    });
-  }, [allProcedures, search, isEs]);
+    if (apiData?.procedures) {
+      return apiData.procedures;
+    }
+    if (
+      !hasActiveFilter &&
+      availableProcedures &&
+      availableProcedures.length > 0
+    ) {
+      return availableProcedures.filter((p) => p.status === "published");
+    }
+    return [];
+  }, [apiData, hasActiveFilter, availableProcedures]);
+
+  // Record every procedure we've seen so selected chips always keep their labels.
+  React.useEffect(() => {
+    const cache = knownProceduresRef.current;
+    for (const p of availableProcedures ?? []) {
+      cache.set(p.id, p);
+      if (p.slug) cache.set(p.slug, p);
+    }
+    for (const p of apiData?.procedures ?? []) {
+      cache.set(p.id, p);
+      if (p.slug) cache.set(p.slug, p);
+    }
+  }, [availableProcedures, apiData]);
+
+  const activeCategories = React.useMemo(
+    () =>
+      categories
+        .filter((c) => !c.isArchived)
+        .sort((a, b) =>
+          (isEs ? a.nameEs || a.nameEn : a.nameEn || a.nameEs).localeCompare(
+            isEs ? b.nameEs || b.nameEn : b.nameEn || b.nameEs,
+          ),
+        ),
+    [categories, isEs],
+  );
+
+  const categoryOptions = React.useMemo(
+    () => [
+      { value: "all", label: isEs ? "Todas las categorías" : "All categories" },
+      ...activeCategories.map((c) => ({
+        value: c.id,
+        label: isEs ? c.nameEs || c.nameEn : c.nameEn || c.nameEs,
+      })),
+    ],
+    [activeCategories, isEs],
+  );
+
+  const subcategoryOptions = React.useMemo(() => {
+    const sorted = [...allSubcategories].sort((a, b) =>
+      (isEs ? a.nameEs || a.nameEn : a.nameEn || a.nameEs).localeCompare(
+        isEs ? b.nameEs || b.nameEn : b.nameEn || b.nameEs,
+      ),
+    );
+    return [
+      {
+        value: "all",
+        label: isEs ? "Todas las subcategorías" : "All subcategories",
+      },
+      ...sorted.map((sub) => ({
+        value: sub.id,
+        label: isEs ? sub.nameEs || sub.nameEn : sub.nameEn || sub.nameEs,
+      })),
+    ];
+  }, [allSubcategories, isEs]);
 
   const selectedProcedures = React.useMemo(() => {
-    const byId = new Map<string, Procedure>();
-    for (const p of allProcedures) {
-      byId.set(p.id, p);
-      if (p.slug) byId.set(p.slug, p);
-    }
+    const cache = knownProceduresRef.current;
     return selectedIds
-      .map((id) => byId.get(id))
+      .map((id) => cache.get(id))
       .filter((p): p is Procedure => Boolean(p));
-  }, [allProcedures, selectedIds]);
+  }, [selectedIds, filteredProcedures, availableProcedures]);
 
   if (!open) return null;
 
@@ -149,8 +235,8 @@ export function LinkProcedureModal({
           </div>
         </div>
 
-        {/* Search Bar */}
-        <div className="shrink-0 border-b border-[var(--color-line-2)] bg-[var(--color-wash)]/30 px-4 py-3 sm:px-6">
+        {/* Search Bar & Category Filters */}
+        <div className="shrink-0 space-y-3 border-b border-[var(--color-line-2)] bg-[var(--color-wash)]/30 px-4 py-3 sm:px-6">
           <div className="relative flex items-center w-full">
             <LuSearch
               className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-ink-3)]"
@@ -163,23 +249,43 @@ export function LinkProcedureModal({
               placeholder={
                 isEs ? "Buscar procedimientos..." : "Search procedures..."
               }
-              className="h-12 w-full rounded-xl border border-[var(--color-line-2)] bg-[var(--color-surface)] pl-12 pr-10 text-sm text-[var(--color-ink)] shadow-2xs outline-none transition-all placeholder:text-[var(--color-ink-3)] focus:border-[var(--color-brand-600)] focus:ring-1 focus:ring-[var(--color-brand-600)]"
+              className="h-10 w-full rounded-[var(--radius-md)] border border-[var(--color-line-2)] bg-[var(--color-surface)] pl-10 pr-10 text-sm text-[var(--color-ink)] outline-none transition-all placeholder:text-[var(--color-ink-3)] focus:border-[var(--color-brand)] focus:ring-1 focus:ring-[var(--color-brand)]"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-[var(--color-ink-3)] hover:bg-[var(--color-wash)] hover:text-[var(--color-ink)] cursor-pointer"
+                aria-label={isEs ? "Borrar búsqueda" : "Clear search"}
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-[var(--radius-md)] p-1 text-[var(--color-ink-3)] hover:bg-[var(--color-wash)] hover:text-[var(--color-ink)] cursor-pointer"
               >
                 <LuX className="w-4 h-4" />
               </button>
             )}
           </div>
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <CustomSelect
+              value={selectedCategoryId}
+              onChange={(val) => {
+                setSelectedCategoryId(val);
+                setSelectedSubcategoryId("all");
+              }}
+              options={categoryOptions}
+              size="sm"
+            />
+            <CustomSelect
+              value={selectedSubcategoryId}
+              onChange={setSelectedSubcategoryId}
+              options={subcategoryOptions}
+              size="sm"
+              disabled={subcategoryOptions.length <= 1}
+            />
+          </div>
         </div>
 
         {/* Procedures List */}
         <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-3 sm:px-6">
-          {isLoading ? (
+          {isLoading || (isFetching && filteredProcedures.length === 0) ? (
             <div className="py-16 flex flex-col items-center justify-center gap-3 text-center text-xs text-[var(--color-ink-3)]">
               <LuLoader className="w-6 h-6 animate-spin text-[var(--color-brand-600)]" />
               <span>

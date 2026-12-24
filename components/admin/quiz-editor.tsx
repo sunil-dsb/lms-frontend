@@ -390,32 +390,117 @@ export function QuizEditor({
         </header>
       )}
 
-      {/* AI Quiz Generation Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-[var(--radius-lg)] border border-[var(--color-brand-tint-2)] bg-[var(--color-brand-tint)] shadow-xs">
-        <div className="flex items-start sm:items-center gap-3 min-w-0">
-          <div className="size-8 rounded-lg bg-[var(--color-surface)] text-[var(--color-brand-600)] flex items-center justify-center shrink-0 shadow-xs border border-[var(--color-line)]">
-            <LuSparkles className="size-4" />
-          </div>
-          <div className="space-y-1 min-w-0">
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold text-[var(--color-ink)]">
-                {isEs ? "Generar Evaluación con IA" : "AI Quiz Generation"}
-              </h3>
-              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-[var(--radius-sm)] bg-[var(--color-brand-600)] text-white">
-                Bilingual
+      {/* Compact Quiz Toolbar: passing score (left) + Generate with AI (right) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-[var(--radius-md)] bg-[var(--color-wash)] px-4 py-3">
+        {showPassingScore && working.questions.length > 0 ? (
+          <div
+            className="flex flex-wrap items-center gap-3 min-w-0"
+            title={
+              isEs
+                ? "Respuestas correctas mínimas para aprobar este capítulo"
+                : "Minimum correct answers required to pass this chapter"
+            }
+          >
+            <div className="flex items-center gap-2 shrink-0">
+              <LuTarget
+                className="size-4 text-[var(--color-brand-600)] shrink-0"
+                aria-hidden="true"
+              />
+              <span className="text-sm font-semibold text-[var(--color-ink)]">
+                {isEs ? "Puntaje mínimo" : "Passing score"}
+              </span>
+              <span className="rounded-[var(--radius-sm)] bg-[var(--color-ok-tint)] px-2 py-0_5 text-xs font-semibold tabular-nums text-[var(--color-ok)] shrink-0">
+                {Math.round(
+                  ((working.minCorrectAnswers ??
+                    Math.max(1, Math.ceil(working.questions.length * 0.7))) /
+                    working.questions.length) *
+                    100,
+                )}
+                %
               </span>
             </div>
-            <p className="text-xs text-[var(--color-ink-2)] line-clamp-1">
+
+            <div className="flex items-center rounded-full border border-[var(--color-line-2)] bg-[var(--color-surface)] p-1 shrink-0">
+              <button
+                type="button"
+                disabled={
+                  isSaving ||
+                  (working.minCorrectAnswers ??
+                    Math.max(1, Math.ceil(working.questions.length * 0.7))) <= 1
+                }
+                onClick={() =>
+                  setMinCorrect(
+                    Math.max(
+                      1,
+                      (working.minCorrectAnswers ??
+                        Math.max(
+                          1,
+                          Math.ceil(working.questions.length * 0.7),
+                        )) - 1,
+                    ),
+                  )
+                }
+                aria-label={
+                  isEs ? "Disminuir puntaje mínimo" : "Decrease passing score"
+                }
+                className="flex size-8 cursor-pointer items-center justify-center rounded-full text-[var(--color-ink)] transition-colors hover:bg-[var(--color-surface)] disabled:opacity-30"
+              >
+                <LuMinus className="size-4" aria-hidden="true" />
+              </button>
+              <span className="px-3 text-center text-sm font-semibold tabular-nums text-[var(--color-ink)]">
+                {working.minCorrectAnswers ??
+                  Math.max(1, Math.ceil(working.questions.length * 0.7))}
+                <span className="font-normal text-[var(--color-ink-2)]">
+                  {" "}
+                  / {working.questions.length}
+                </span>
+              </span>
+              <button
+                type="button"
+                disabled={
+                  isSaving ||
+                  (working.minCorrectAnswers ??
+                    Math.max(1, Math.ceil(working.questions.length * 0.7))) >=
+                    working.questions.length
+                }
+                onClick={() =>
+                  setMinCorrect(
+                    Math.min(
+                      working.questions.length,
+                      (working.minCorrectAnswers ??
+                        Math.max(
+                          1,
+                          Math.ceil(working.questions.length * 0.7),
+                        )) + 1,
+                    ),
+                  )
+                }
+                aria-label={
+                  isEs ? "Aumentar puntaje mínimo" : "Increase passing score"
+                }
+                className="flex size-8 cursor-pointer items-center justify-center rounded-full text-[var(--color-ink)] transition-colors hover:bg-[var(--color-surface)] disabled:opacity-30"
+              >
+                <LuPlus className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 text-sm text-[var(--color-ink-2)]">
+            <LuSparkles
+              className="size-4 text-[var(--color-brand-600)] shrink-0"
+              aria-hidden="true"
+            />
+            <span>
               {sourceType === "chapter"
                 ? isEs
-                  ? "Crea preguntas bilingües (MCQ y Secuencia) basadas en este capítulo."
-                  : "Generate bilingual Multiple Choice and Sequence questions based on this chapter."
+                  ? "Genera preguntas bilingües (opción múltiple o secuencia) con IA."
+                  : "Generate bilingual multiple choice or sequence questions with AI."
                 : isEs
-                  ? "Crea preguntas bilingües (MCQ y Secuencia) basadas en este procedimiento."
-                  : "Generate bilingual Multiple Choice and Sequence questions based on this procedure."}
-            </p>
+                  ? "Genera preguntas bilingües (opción múltiple o secuencia) con IA."
+                  : "Generate bilingual multiple choice or sequence questions with AI."}
+            </span>
           </div>
-        </div>
+        )}
 
         <Button
           type="button"
@@ -423,114 +508,12 @@ export function QuizEditor({
           size="sm"
           disabled={isSaving}
           onClick={() => setAiModalOpen(true)}
-          className="shrink-0 text-xs gap-2"
+          className="shrink-0 gap-2 self-start sm:self-auto"
         >
-          <LuSparkles className="size-4" />
-          <span>{isEs ? "Generar con IA" : "Auto-Generate with AI"}</span>
+          <LuSparkles className="size-4" aria-hidden="true" />
+          <span>{isEs ? "Generar con IA" : "Generate with AI"}</span>
         </Button>
       </div>
-
-      {/* Passing requirement card — lets admin configure passing answers count (e.g. 4 of 6) */}
-      {showPassingScore && working.questions.length > 0 && (
-        <div className="rounded-xl border border-[var(--color-line-2)] bg-[var(--color-surface)] p-4 sm:p-5 shadow-xs space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="space-y-1 min-w-0">
-              <div className="flex items-center gap-2">
-                <div className="flex size-7 items-center justify-center rounded-lg bg-[var(--color-brand-tint-2)] text-[var(--color-brand-600)] shrink-0">
-                  <LuTarget className="w-4 h-4" />
-                </div>
-                <h3 className="text-sm font-bold text-[var(--color-ink)]">
-                  Passing requirement
-                </h3>
-                <span className="text-xs font-semibold px-2 py-1 rounded-[var(--radius-sm)] bg-[var(--color-ok-tint)] text-[var(--color-ok)] border border-[var(--color-ok-tint-2)] shrink-0">
-                  {Math.round(
-                    ((working.minCorrectAnswers ??
-                      Math.max(1, Math.ceil(working.questions.length * 0.7))) /
-                      working.questions.length) *
-                      100,
-                  )}
-                  % required
-                </span>
-              </div>
-              <p className="text-xs text-[var(--color-ink-2)]">
-                Employees must answer at least{" "}
-                <strong className="text-[var(--color-ink)]">
-                  {working.minCorrectAnswers ??
-                    Math.max(1, Math.ceil(working.questions.length * 0.7))}{" "}
-                  of {working.questions.length} questions
-                </strong>{" "}
-                correctly to complete this chapter and unlock the next chapter.
-              </p>
-            </div>
-
-            {/* Stepper controls */}
-            <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
-              <div className="flex items-center rounded-xl border border-[var(--color-line-2)] bg-[var(--color-wash)] p-1">
-                <button
-                  type="button"
-                  disabled={
-                    isSaving ||
-                    (working.minCorrectAnswers ??
-                      Math.max(1, Math.ceil(working.questions.length * 0.7))) <=
-                      1
-                  }
-                  onClick={() =>
-                    setMinCorrect(
-                      Math.max(
-                        1,
-                        (working.minCorrectAnswers ??
-                          Math.max(
-                            1,
-                            Math.ceil(working.questions.length * 0.7),
-                          )) - 1,
-                      ),
-                    )
-                  }
-                  aria-label="Decrease passing score"
-                  className="flex size-8 items-center justify-center rounded-lg hover:bg-[var(--color-surface)] disabled:opacity-30 transition-colors text-[var(--color-ink)] cursor-pointer"
-                >
-                  <LuMinus className="w-4 h-4" />
-                </button>
-                <div className="px-3 text-center min-w-[72px]">
-                  <span className="text-sm font-bold text-[var(--color-ink)]">
-                    {working.minCorrectAnswers ??
-                      Math.max(1, Math.ceil(working.questions.length * 0.7))}
-                  </span>
-                  <span className="text-xs text-[var(--color-ink-2)]">
-                    {" "}
-                    / {working.questions.length}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  disabled={
-                    isSaving ||
-                    (working.minCorrectAnswers ??
-                      Math.max(1, Math.ceil(working.questions.length * 0.7))) >=
-                      working.questions.length
-                  }
-                  onClick={() =>
-                    setMinCorrect(
-                      Math.min(
-                        working.questions.length,
-                        (working.minCorrectAnswers ??
-                          Math.max(
-                            1,
-                            Math.ceil(working.questions.length * 0.7),
-                          )) + 1,
-                      ),
-                    )
-                  }
-                  aria-label="Increase passing score"
-                  className="flex size-8 items-center justify-center rounded-lg hover:bg-[var(--color-surface)] disabled:opacity-30 transition-colors text-[var(--color-ink)] cursor-pointer"
-                >
-                  <LuPlus className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Question list — each question has the exact bilingual component effect (one gets bigger, one becomes shorter) */}
       <ol className="space-y-6">
