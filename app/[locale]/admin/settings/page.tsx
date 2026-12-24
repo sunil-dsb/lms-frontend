@@ -12,7 +12,6 @@ import {
 import { canManageSettings } from "@/lib/rbac";
 import type { Location, Role, Station } from "@/lib/types";
 import { PageHeader } from "@/components/admin/page-header";
-import { FilterChips } from "@/components/ui/filter-chips";
 import { SettingsView } from "./settings-view";
 
 interface PageProps {
@@ -53,92 +52,39 @@ export default async function SettingsPage({
         roles = r.roles;
       })
       .catch((err: unknown) => {
-        if (err instanceof ApiException) loadError = err.code;
-        else loadError = "UNKNOWN";
+        loadError = err instanceof ApiException ? err.code : "UNKNOWN";
       }),
     listLocations(cookieHeader)
       .then((r) => {
         locations = r.locations;
       })
       .catch((err: unknown) => {
-        if (err instanceof ApiException) loadError = err.code;
-        else loadError = "UNKNOWN";
+        loadError = err instanceof ApiException ? err.code : "UNKNOWN";
       }),
     listStations(undefined, cookieHeader)
       .then((r) => {
         stations = r.stations;
       })
       .catch((err: unknown) => {
-        if (err instanceof ApiException) loadError = err.code;
-        else loadError = "UNKNOWN";
+        loadError = err instanceof ApiException ? err.code : "UNKNOWN";
       }),
   ]);
 
   const t = await getTranslations("admin");
 
   return (
-    <>
+    <div className="mx-auto w-full max-w-page space-y-5">
       <PageHeader
         title={t("settingsHeading")}
         subtitle={t("settingsSubtitle")}
       />
 
-      {loadError ? (
-        <p role="alert" className="text-sm text-[var(--color-bad)]">
-          {loadError}
-        </p>
-      ) : null}
-
       <SettingsView
         stations={stations}
         roles={roles}
         locations={locations}
-        labels={{
-          stationsHeading: t("settingsTabStations"),
-          rolesHeading: t("settingsTabRoles"),
-          locationsHeading: t("settingsTabLocations"),
-          addStation: t("settingsAddStation"),
-          addRole: t("settingsAddRole"),
-          addLocation: t("settingsAddLocation"),
-          emptyStations: t("stationsEmpty"),
-          emptyRoles: t("rolesEmpty"),
-          emptyLocations: t("locationsEmpty"),
-          employeesPlaceholder: t("settingsPanelEmployeesPlaceholder"),
-          drawerClose: t("drawerClose"),
-          stationName: t("stationsFieldName"),
-          stationCreateHeading: t("stationsCreateHeading"),
-          stationCreate: t("stationsCreate"),
-          stationCreating: t("stationsCreating"),
-          stationCancel: t("actionsCancel"),
-          stationSave: t("actionsSave"),
-          stationDelete: t("actionsDelete"),
-          stationEdit: t("actionsEdit"),
-          errorGeneric: t("errorGeneric"),
-          errorNotFound: t("errorNotFound"),
-          roleCreateHeading: t("rolesCreateHeading"),
-          roleCreate: t("rolesCreate"),
-          roleCreating: t("rolesCreating"),
-          roleCancel: t("actionsCancel"),
-          roleSave: t("actionsSave"),
-          roleName: t("rolesFieldName"),
-          roleStations: t("rolesFieldStations"),
-          roleStationsHint: t("rolesFieldStationsHint"),
-          roleStationsEmpty: t("rolesFieldStationsEmpty"),
-          roleDelete: t("actionsDelete"),
-          roleEdit: t("actionsEdit"),
-          roleErrorInUse: t("rolesErrorInUse"),
-          locationCreateHeading: t("locationsCreateHeading"),
-          locationCreate: t("locationsCreate"),
-          locationCreating: t("locationsCreating"),
-          locationCancel: t("actionsCancel"),
-          locationSave: t("actionsSave"),
-          locationName: t("locationsFieldName"),
-          locationDelete: t("actionsDelete"),
-          locationEdit: t("actionsEdit"),
-          locationErrorInUse: t("locationsErrorInUse"),
-          rowActionsLabel: t("rowActionsLabel"),
-        }}
+        loadError={loadError}
       />
-    </>
+    </div>
   );
 }

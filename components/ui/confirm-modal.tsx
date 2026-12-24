@@ -13,6 +13,7 @@ export interface ConfirmModalProps {
   cancelLabel?: string;
   variant?: "destructive" | "primary" | "secondary";
   isLoading?: boolean;
+  confirmDisabled?: boolean;
   /** Card width. Defaults to "sm" — only pass a wider size when the body holds a list. */
   size?: "sm" | "md" | "lg" | "xl";
   onConfirm: () => void | Promise<void>;
@@ -33,6 +34,7 @@ export function ConfirmModal({
   cancelLabel = "Cancel",
   variant = "destructive",
   isLoading = false,
+  confirmDisabled = false,
   size = "sm",
   onConfirm,
   onClose,
@@ -60,6 +62,7 @@ export function ConfirmModal({
           size="sm"
           disabled={isLoading}
           onClick={onClose}
+          autoFocus
           className="cursor-pointer"
         >
           {cancelLabel}
@@ -68,7 +71,7 @@ export function ConfirmModal({
           type="button"
           variant={variant}
           size="sm"
-          disabled={isLoading}
+          disabled={isLoading || confirmDisabled}
           onClick={onConfirm}
           className="cursor-pointer"
         >

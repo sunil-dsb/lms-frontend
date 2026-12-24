@@ -3,7 +3,6 @@ import type {
   AdminEmployee,
   ApiError,
   Category,
-  ClearanceLevel,
   CreateEmployeeInput,
   CreateLocationInput,
   CreateProcedureInput,
@@ -384,7 +383,6 @@ export async function createRole(
   const role: Role = {
     id: job.id,
     name: job.name,
-    clearanceLevel: input.clearanceLevel ?? "general",
     stationIds: job.stationIds ?? input.stationIds ?? [],
     createdAt: job.createdAt || new Date().toISOString(),
   };
@@ -408,7 +406,6 @@ export async function updateRole(
   const role: Role = {
     id: job.id,
     name: job.name,
-    clearanceLevel: patch.clearanceLevel ?? "general",
     stationIds: job.stationIds ?? payload.stationIds ?? [],
     createdAt: job.createdAt || new Date().toISOString(),
   };

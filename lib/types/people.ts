@@ -76,7 +76,6 @@ export interface Employee {
 export interface Role {
   id: string;
   name: string;
-  clearanceLevel: ClearanceLevel;
   stationIds: string[];
   createdAt: string;
 }
@@ -193,16 +192,12 @@ export interface UpdateStationInput {
 
 export interface CreateRoleInput {
   name: string;
-  // No backend equivalent (`jobs` carry `stationIds`, not a clearance tier).
-  // Kept optional for backward compatibility; new code sends `stationIds`.
-  clearanceLevel?: ClearanceLevel;
   /** Stations this role works on. Empty array = "any station". */
   stationIds?: string[];
 }
 
 export interface UpdateRoleInput {
   name?: string;
-  clearanceLevel?: ClearanceLevel;
   stationIds?: string[];
 }
 

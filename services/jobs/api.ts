@@ -4,9 +4,10 @@ import { ApiException } from "@/lib/errors";
 import type {
   Job,
   Role,
-  JobWithStations,
-  CreateRoleInput,
-  UpdateRoleInput,
+  // UNUSED imports (commented out)
+  // JobWithStations,
+  // CreateRoleInput,
+  // UpdateRoleInput,
 } from "./types";
 
 // No result cache — every call hits the API (in-flight requests only are coalesced).
@@ -57,26 +58,29 @@ export async function fetchJobs(
   jobsRequests.set(key, request);
   return request;
 }
-export async function fetchJobsWithStations(
-  cookieHeader?: string,
-): Promise<{ jobs: JobWithStations[] }> {
-  const { jobs } = await fetchJobs(cookieHeader);
-  return {
-    jobs: jobs.map((j) => ({
-      ...j,
-      stations: [],
-    })),
-  };
-}
+// UNUSED / DEAD CODE (commented out)
+// fetchJobsWithStations only called fetchJobs() and hardcoded `stations: []`.
+// fetchRoles() now calls fetchJobs() directly; each job already carries
+// `stationIds` from GET /api/v1/jobs.
+// export async function fetchJobsWithStations(
+//   cookieHeader?: string,
+// ): Promise<{ jobs: JobWithStations[] }> {
+//   const { jobs } = await fetchJobs(cookieHeader);
+//   return {
+//     jobs: jobs.map((j) => ({
+//       ...j,
+//       stations: [],
+//     })),
+//   };
+// }
 
 export async function fetchRoles(
   cookieHeader?: string,
 ): Promise<{ roles: Role[] }> {
-  const { jobs } = await fetchJobsWithStations(cookieHeader);
+  const { jobs } = await fetchJobs(cookieHeader);
   const roles: Role[] = jobs.map((j) => ({
     id: j.id,
     name: j.name,
-    clearanceLevel: "general",
     stationIds: j.stationIds ?? [],
     createdAt: j.createdAt || new Date().toISOString(),
   }));

@@ -263,8 +263,7 @@ export function NewEmployeeForm({
         const currentRoles: Role[] = fetchedJobs.map((j) => ({
           id: j.id,
           name: j.name,
-          clearanceLevel: "general",
-          stationIds: [],
+          stationIds: j.stationIds ?? [],
           createdAt: j.createdAt || new Date().toISOString(),
         }));
         setRoles(currentRoles);
