@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { LuUsers } from "react-icons/lu";
-import { Button } from "@/components/ui/button";
+import { LuPlus, LuUserMinus, LuUsers } from "react-icons/lu";
+import { Button, buttonClassName } from "@/components/ui/button";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { AdminEmployee } from "@/lib/types";
 import { initials } from "./employee-detail-helpers";
@@ -107,10 +107,12 @@ export function EmployeeDetailTeamTab({
                         {canManageSubordinates && (
                           <Button
                             type="button"
-                            variant="neutral"
+                            variant="surface"
                             size="sm"
+                            icon={LuUserMinus}
                             onClick={() => onRemoveTeamMember(subordinate.id)}
                             disabled={removingMemberId === subordinate.id}
+                            className="text-[var(--color-bad)] hover:border-[var(--color-bad)]/40 hover:bg-[var(--color-bad-tint)]"
                           >
                             {removingMemberId === subordinate.id
                               ? isEs
@@ -156,10 +158,17 @@ export function EmployeeDetailTeamTab({
                       ? `&locationId=${encodeURIComponent(employee.locationId)}`
                       : ""
                   }`}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-line-2)] bg-[var(--color-surface)] px-3 py-2 text-sm font-semibold text-[var(--color-ink)] transition-colors hover:bg-[var(--color-panel)]"
+                  className={buttonClassName({
+                    variant: "secondary",
+                    size: "default",
+                  })}
                 >
-                  <span aria-hidden="true">+</span>
-                  {isEs ? "Invitar empleado directo" : "Invite Direct Employee"}
+                  <LuPlus className="size-4" aria-hidden="true" />
+                  <span>
+                    {isEs
+                      ? "Invitar empleado directo"
+                      : "Invite Direct Employee"}
+                  </span>
                 </Link>
               )}
             </div>
@@ -267,10 +276,12 @@ export function EmployeeDetailTeamTab({
                       {canManageSubordinates && (
                         <Button
                           type="button"
-                          variant="neutral"
+                          variant="surface"
                           size="sm"
+                          icon={LuUserMinus}
                           onClick={() => onRemoveTeamMember(subordinate.id)}
                           disabled={removingMemberId === subordinate.id}
+                          className="text-[var(--color-bad)] hover:border-[var(--color-bad)]/40 hover:bg-[var(--color-bad-tint)]"
                         >
                           {removingMemberId === subordinate.id
                             ? isEs

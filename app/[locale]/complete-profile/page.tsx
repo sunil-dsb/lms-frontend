@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { LuCircleAlert } from "react-icons/lu";
 import { LoadingButton } from "@/components/ui/loading-button";
 import { ErrorState } from "@/components/ui/error-state";
+import { StatusPill } from "@/components/ui/status-pill";
 import { http } from "@/lib/http";
 import { ApiException } from "@/lib/errors";
 
@@ -242,36 +243,54 @@ export default function CompleteProfilePage() {
         {/* Existing Employee Info Card */}
         {me && step !== 4 && (
           <div className="mb-4 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="text-sm font-semibold text-[var(--color-ink)]">
-                  {me.name}
-                </p>
-                <p className="text-xs text-[var(--color-ink-2)]">{me.email}</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <p className="text-sm font-semibold text-[var(--color-ink)]">
+                    {me.name}
+                  </p>
+                  <p className="text-xs text-[var(--color-ink-2)]">
+                    {me.email}
+                  </p>
+                </div>
                 {me.role && (
-                  <span className="rounded-full border border-[#d4472a] bg-[var(--color-panel)] px-3 py-1 text-xs font-semibold capitalize text-[#d4472a]">
+                  <StatusPill
+                    tone="neutral"
+                    className="bg-[var(--color-brand-tint)] text-[var(--color-brand-700)] capitalize"
+                  >
                     {me.role.replace("_", " ")}
-                  </span>
+                  </StatusPill>
                 )}
-                {me.jobs?.map((j) => (
-                  <span
-                    key={j.id}
-                    className="rounded-full border border-[var(--color-line)] bg-[var(--color-panel)] px-3 py-1 text-xs font-medium text-[var(--color-ink)]"
-                  >
-                    {j.name}
-                  </span>
-                ))}
-                {me.stations?.map((s) => (
-                  <span
-                    key={s.id}
-                    className="rounded-full border border-[var(--color-line)] bg-[var(--color-panel)] px-3 py-1 text-xs text-[var(--color-ink-2)]"
-                  >
-                    {s.name}
-                  </span>
-                ))}
               </div>
+              {((me.jobs && me.jobs.length > 0) ||
+                (me.stations && me.stations.length > 0)) && (
+                <div className="space-y-2 border-t border-[var(--color-line)] pt-3">
+                  {me.jobs && me.jobs.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-medium text-[var(--color-ink-3)]">
+                        Roles:
+                      </span>
+                      {me.jobs.map((j) => (
+                        <StatusPill key={j.id} tone="neutral">
+                          {j.name}
+                        </StatusPill>
+                      ))}
+                    </div>
+                  )}
+                  {me.stations && me.stations.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-medium text-[var(--color-ink-3)]">
+                        Stations:
+                      </span>
+                      {me.stations.map((s) => (
+                        <StatusPill key={s.id} tone="neutral">
+                          {s.name}
+                        </StatusPill>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         )}

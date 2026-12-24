@@ -643,7 +643,7 @@ export function EmployeeDetailClient({
           <button
             type="button"
             onClick={() => setActiveTab("overview")}
-            className={`border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
+            className={`inline-flex h-10 items-center border-b-2 px-4 text-sm font-medium transition-colors ${
               activeTab === "overview"
                 ? "border-[var(--color-brand-500)] text-[var(--color-ink)]"
                 : "border-transparent text-[var(--color-ink-3)] hover:text-[var(--color-ink)]"
@@ -655,7 +655,7 @@ export function EmployeeDetailClient({
             <button
               type="button"
               onClick={() => setActiveTab("team")}
-              className={`inline-flex items-center gap-2 border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
+              className={`inline-flex h-10 items-center gap-2 border-b-2 px-4 text-sm font-medium transition-colors ${
                 activeTab === "team"
                   ? "border-[var(--color-brand-500)] text-[var(--color-ink)]"
                   : "border-transparent text-[var(--color-ink-3)] hover:text-[var(--color-ink)]"
@@ -669,7 +669,7 @@ export function EmployeeDetailClient({
             <button
               type="button"
               onClick={() => setActiveTab("training")}
-              className={`inline-flex items-center gap-2 border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
+              className={`inline-flex h-10 items-center gap-2 border-b-2 px-4 text-sm font-medium transition-colors ${
                 activeTab === "training"
                   ? "border-[var(--color-brand-500)] text-[var(--color-ink)]"
                   : "border-transparent text-[var(--color-ink-3)] hover:text-[var(--color-ink)]"

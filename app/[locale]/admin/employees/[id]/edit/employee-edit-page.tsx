@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/admin/page-header";
+import { BackLink } from "@/components/admin/back-link";
 import { useMe } from "@/services/auth/hooks";
 import {
   fetchEmployeeById,
@@ -387,14 +388,10 @@ export function EmployeeEditPage({
   }
 
   return (
-    <div className="mx-auto max-w-[760px] w-full space-y-6">
-      <button
-        type="button"
-        onClick={() => router.back()}
-        className="inline-flex items-center gap-2 rounded-full bg-[var(--color-panel)] px-4 py-2 text-sm font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-panel-2)]"
-      >
-        ← Back
-      </button>
+    <div className="mx-auto max-w-page w-full space-y-6 pb-12">
+      <BackLink href={`/${locale}/admin/employees/${id}`}>
+        {locale === "es" ? "Volver al empleado" : "Back to employee"}
+      </BackLink>
       <div>
         <PageHeader title={t("editHeading")} subtitle={t("editDescription")} />
       </div>
