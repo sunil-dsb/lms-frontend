@@ -489,20 +489,21 @@ export function BlockRenderer({
           source: Extract<ProcedureBlock, { kind: "table" }>,
         ) => (
           <div className="overflow-x-auto rounded-[var(--radius-lg)] my-2 border border-[var(--color-line)] -mx-1 sm:mx-0">
-            <table className="dtable min-w-full !border-0 !rounded-none">
+            <table
+              className={cn(
+                "dtable min-w-full !border-0 !rounded-none",
+                source.headers.length === 2 && "table-fixed",
+              )}
+            >
               <thead>
                 <tr>
                   {source.headers.map((h, j) => {
                     const textVal = pickText(h, locale);
-                    const isShort = textVal.length <= 4;
                     return (
                       <th
                         key={j}
                         scope="col"
-                        className={cn(
-                          "px-3 py-3 text-xs sm:text-sm font-semibold",
-                          isShort ? "w-12 text-center" : "min-w-[100px]",
-                        )}
+                        className="px-3 py-3 text-left text-xs sm:text-sm font-semibold align-top"
                       >
                         {textVal}
                       </th>
@@ -515,14 +516,10 @@ export function BlockRenderer({
                   <tr key={ri}>
                     {row.map((cell, j) => {
                       const textVal = pickText(cell, locale);
-                      const isShort = textVal.length <= 4;
                       return (
                         <td
                           key={j}
-                          className={cn(
-                            "align-top px-3 py-3 text-xs sm:text-sm",
-                            isShort ? "w-12 text-center" : "min-w-[100px]",
-                          )}
+                          className="align-top px-3 py-3 text-left text-xs sm:text-sm"
                         >
                           {textVal}
                         </td>
