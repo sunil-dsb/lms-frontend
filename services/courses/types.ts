@@ -163,7 +163,6 @@ export interface CreateCourseInput {
   purposeEn: string;
   purposeEs: string;
   coverImage?: string | null;
-  assignUsers?: string[];
   stationIds?: string[];
   chapters?: ChapterInput[];
 }
@@ -174,7 +173,6 @@ export interface UpdateCourseInput {
   purposeEn?: string;
   purposeEs?: string;
   coverImage?: string | null;
-  assignUsers?: string[];
   stationIds?: string[];
   chapters?: ChapterInput[];
   createNewVersion?: boolean;

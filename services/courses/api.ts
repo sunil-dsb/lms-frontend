@@ -481,7 +481,6 @@ export interface SaveCourseInput {
   purposeEn?: string;
   purposeEs?: string;
   coverImage?: string | null;
-  assignUsers?: string[];
   stationIds?: string[];
   linkedSops?: string[];
   chapters?: SaveCourseChapterInput[];
@@ -590,9 +589,6 @@ export async function saveCourse(
       ...(input.coverImage !== undefined
         ? { coverImage: input.coverImage }
         : {}),
-      ...(input.assignUsers !== undefined
-        ? { assignUsers: input.assignUsers }
-        : {}),
       ...(input.stationIds !== undefined
         ? { stationIds: input.stationIds }
         : {}),
@@ -614,9 +610,6 @@ export async function saveCourse(
       purposeEs,
       ...(input.coverImage !== undefined
         ? { coverImage: input.coverImage }
-        : {}),
-      ...(input.assignUsers !== undefined
-        ? { assignUsers: input.assignUsers }
         : {}),
       ...(input.stationIds !== undefined
         ? { stationIds: input.stationIds }
