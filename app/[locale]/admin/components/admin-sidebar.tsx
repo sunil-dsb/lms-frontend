@@ -20,7 +20,7 @@ import {
   LuX,
 } from "react-icons/lu";
 import { Icon } from "@/components/ui/icon";
-import { logout } from "@/lib/api";
+import { useSignOut } from "@/lib/use-sign-out";
 import type { IconType } from "react-icons";
 
 export type NavItem = {
@@ -199,17 +199,11 @@ export function Sidebar({
   closeLabel,
 }: SidebarProps): React.ReactElement {
   const isEs = locale === "es";
-  const [signingOut, setSigningOut] = React.useState(false);
+  const { signingOut, signOut } = useSignOut(locale);
 
-  async function handleSignOut(): Promise<void> {
-    if (signingOut) return;
-    setSigningOut(true);
+  function handleSignOut(): Promise<void> {
     onNavigate();
-    try {
-      await logout();
-    } finally {
-      window.location.assign(`/${locale}/login`);
-    }
+    return signOut();
   }
   const systemRole = normalizeRole(employee.role);
   const supervisorLocked =

@@ -180,11 +180,8 @@ export function SettingsView({
     setIsSaving(true);
     try {
       if (excludeId) {
-        const existing = roles.find((r) => r.id === excludeId);
-        await updateRole(excludeId, {
-          name: check.value,
-          stationIds: existing?.stationIds ?? [],
-        });
+        // Name only: sending stationIds here would overwrite newer changes.
+        await updateRole(excludeId, { name: check.value });
         toast.success(ui("toastRoleUpdated"));
       } else {
         await createRole({ name: check.value, stationIds: [] });

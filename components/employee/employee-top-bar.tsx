@@ -8,7 +8,7 @@ import { LocaleSwitch } from "@/components/ui/locale-switch";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { EmployeeTopBarBackButton } from "./employee-top-bar-back-button";
 import { THEME_COOKIE, THEME_MAX_AGE } from "@/lib/theme";
-import { logout } from "@/lib/api";
+import { useSignOut } from "@/lib/use-sign-out";
 
 interface EmployeeTopBarProps {
   locale: string;
@@ -45,19 +45,13 @@ export function EmployeeTopBar({
 }: EmployeeTopBarProps): React.ReactElement {
   const [isOpen, setIsOpen] = React.useState<boolean>(false);
   const [isDark, setIsDark] = React.useState<boolean>(false);
-  const [signingOut, setSigningOut] = React.useState<boolean>(false);
+  const { signingOut, signOut } = useSignOut(locale);
   const menuRef = React.useRef<HTMLDivElement>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
 
-  async function handleSignOut(): Promise<void> {
-    if (signingOut) return;
-    setSigningOut(true);
+  function handleSignOut(): Promise<void> {
     setIsOpen(false);
-    try {
-      await logout();
-    } finally {
-      window.location.assign(`/${locale}/login`);
-    }
+    return signOut();
   }
 
   // Sync theme with document & cookie

@@ -68,7 +68,6 @@ async function loginAttempt(
   const { data } = await http.post<{
     success: boolean;
     data: {
-      token?: string;
       user: { id: string; name: string; email: string };
       employee?: Employee;
       role?: string;
@@ -102,12 +101,9 @@ async function loginAttempt(
   return { employee: emp };
 }
 
+/** Rejects when the server could not end the session: the person is still signed in. */
 export async function logout(): Promise<{ ok: true }> {
-  try {
-    await http.post(AUTH_ENDPOINTS.SIGN_OUT);
-  } catch {
-    // Continue cleanup even if server sign-out fails
-  }
+  await http.post(AUTH_ENDPOINTS.SIGN_OUT);
 
   if (typeof window !== "undefined") {
     try {

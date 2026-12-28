@@ -1608,7 +1608,7 @@
       "toastLocationUpdated": "Ubicación actualizada.",
       "toastLocationDeleted": "Ubicación eliminada.",
       "deleteStationTitle": "¿Eliminar \"{name}\"?",
-      "deleteStationBody": "Si hay empleados asignados a esta estación, no se podrá eliminar hasta reasignarlos.",
+      "deleteStationBody": "No se puede eliminar una estación que aún usan empleados, procedimientos o cursos. Quítala de ellos primero.",
       "deleteStationConfirm": "Eliminar estación",
       "deleteRoleTitle": "¿Eliminar \"{name}\"?",
       "deleteRoleBody": "{count, plural, =0 {No hay estaciones vinculadas a este puesto. No se podrá eliminar si aún hay empleados con este puesto.} one {# estación pasará a \"Necesita un puesto de trabajo\" hasta que la reasignes. No se podrá eliminar si aún hay empleados con este puesto.} other {# estaciones pasarán a \"Necesita un puesto de trabajo\" hasta que las reasignes. No se podrá eliminar si aún hay empleados con este puesto.}}",
@@ -2108,6 +2108,7 @@
     "errorGeneric": "No pudimos verificar este enlace. Inténtalo de nuevo o pide a tu gerente uno nuevo."
   },
   "common": {
+    "signOutFailed": "No se pudo cerrar la sesión. Revisa tu conexión e inténtalo de nuevo.",
     "loading": "Cargando..."
   },
   "pdfViewer": {

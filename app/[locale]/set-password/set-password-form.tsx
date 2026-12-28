@@ -89,8 +89,9 @@ export function SetPasswordForm({
     startTransition(async () => {
       try {
         const res = await activate({ token, password, email: employeeEmail });
-        // Clear lingering magic link session so user must log in manually
-        await logout();
+        // The server already ended the invite session. This only clears its
+        // cookie, so a failure must not hide that the password was saved.
+        await logout().catch(() => undefined);
         const fallbackEmail = employeeEmail
           ? `&email=${encodeURIComponent(employeeEmail)}`
           : "";

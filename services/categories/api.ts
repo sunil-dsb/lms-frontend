@@ -134,7 +134,6 @@ interface BackendCategoryRow {
   id: string;
   nameEn: string;
   nameEs: string;
-  categoryType: string;
   categoryIcon: string;
   status?: "active" | "archived";
   proceduresCount?: number;

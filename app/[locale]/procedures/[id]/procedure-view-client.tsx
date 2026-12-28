@@ -22,8 +22,8 @@ import {
   getCachedProcedure,
   getProcedureBySlug,
   logRestrictedView,
-  logout,
 } from "@/lib/api";
+import { useSignOut } from "@/lib/use-sign-out";
 import { isPromoExpired } from "@/lib/promos";
 import { PROCEDURES_QUERY_KEY } from "@/services/library/hooks";
 import type { Employee, Procedure, ProcedureBlock } from "@/lib/types";
@@ -312,6 +312,7 @@ export function ProcedureViewClient({
   // below (loading / not-found) run after this point, and React requires
   // every render to call the same hooks in the same order.
   const [menuOpen, setMenuOpen] = React.useState(false);
+  const { signingOut, signOut } = useSignOut(locale);
   const [copied, setCopied] = React.useState(false);
   const menuRef = React.useRef<HTMLDivElement>(null);
 
@@ -388,11 +389,6 @@ export function ProcedureViewClient({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
-  };
-
-  const handleSignOut = async () => {
-    await logout();
-    window.location.href = `/${locale}/login`;
   };
 
   return (
@@ -507,7 +503,8 @@ export function ProcedureViewClient({
                         <button
                           type="button"
                           role="menuitem"
-                          onClick={handleSignOut}
+                          onClick={signOut}
+                          disabled={signingOut}
                           className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-[var(--color-bad)] hover:bg-[var(--color-bad-tint)] transition-colors mt-1 border-t border-[var(--color-line)] pt-2"
                         >
                           <LuLogOut aria-hidden="true" className="text-base" />

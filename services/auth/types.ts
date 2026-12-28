@@ -7,7 +7,6 @@ export interface LoginCredentials {
 }
 
 export interface LoginResponse {
-  token: string;
   user: {
     id: string;
     email: string;

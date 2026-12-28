@@ -20,6 +20,8 @@ import {
 import { IconTile } from "@/components/ui/icon-tile";
 import { Popover } from "@/components/ui/popover";
 import { RowActions, type RowActionItem } from "@/components/ui/row-actions";
+import { toast } from "@/components/ui/toast";
+import { ApiException } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 import {
   LuCheck,
@@ -153,12 +155,18 @@ export function SubcategoryAccordion({
   async function runDelete(): Promise<void> {
     if (!category.id || !subcategory.id) return;
     setPending(true);
-    setError(null);
     try {
       await deleteBackendSubcategory(category.id, subcategory.id);
       await queryClient.invalidateQueries({ queryKey: CATEGORIES_QUERY_KEY });
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      const inUse = err instanceof ApiException && err.status === 409;
+      if (inUse && isEs) {
+        toast.error(
+          "No se puede eliminar: hay procedimientos (activos o archivados) que aún usan esta subcategoría. Muévelos a otra primero.",
+        );
+      } else {
+        toast.error(err instanceof Error ? err.message : String(err));
+      }
     } finally {
       setPending(false);
     }
@@ -321,12 +329,6 @@ export function SubcategoryAccordion({
           )}
         </div>
       )}
-
-      {error && !renameOpen ? (
-        <span role="alert" className="sr-only">
-          {error}
-        </span>
-      ) : null}
 
       <Modal open={renameOpen} onClose={closeRename} size="md">
         <form

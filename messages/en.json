@@ -1608,7 +1608,7 @@
       "toastLocationUpdated": "Location updated.",
       "toastLocationDeleted": "Location deleted.",
       "deleteStationTitle": "Delete \"{name}\"?",
-      "deleteStationBody": "Employees assigned to this station will block deletion until reassigned.",
+      "deleteStationBody": "You can't delete a station that employees, procedures or courses still use. Remove it from them first.",
       "deleteStationConfirm": "Delete station",
       "deleteRoleTitle": "Delete \"{name}\"?",
       "deleteRoleBody": "{count, plural, =0 {No stations are linked to this job role. Deleting is blocked if any employees still have this job role.} one {# station will move to \"Needs a job role\" until you reassign it. Deleting is blocked if any employees still have this job role.} other {# stations will move to \"Needs a job role\" until you reassign them. Deleting is blocked if any employees still have this job role.}}",
@@ -2108,6 +2108,7 @@
     "errorGeneric": "We couldn\u0027t verify this link. Please try again or ask your manager for a new one."
   },
   "common": {
+    "signOutFailed": "Couldn't sign you out. Check your connection and try again.",
     "loading": "Loading..."
   },
   "pdfViewer": {
