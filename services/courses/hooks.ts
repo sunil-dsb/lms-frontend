@@ -149,11 +149,13 @@ export function useAssignCourse() {
       employeeIds,
       mode,
       isRequired,
+      dueDays,
     }: {
       courseId: string;
       employeeIds: string[];
       mode?: "add" | "replace";
       isRequired?: boolean;
+      dueDays?: number;
     }) =>
       assignCourseApi(
         courseId,
@@ -161,6 +163,10 @@ export function useAssignCourse() {
         undefined,
         mode,
         isRequired ?? false,
+        undefined,
+        undefined,
+        undefined,
+        dueDays,
       ),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({
@@ -168,6 +174,12 @@ export function useAssignCourse() {
       });
       queryClient.invalidateQueries({
         queryKey: [...COURSES_QUERY_KEY, variables.courseId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["employee", "training"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["admin-training-progress"],
       });
     },
   });

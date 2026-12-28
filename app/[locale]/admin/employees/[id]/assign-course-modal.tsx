@@ -3,7 +3,6 @@
 import * as React from "react";
 import { useState, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { useQuery } from "@tanstack/react-query";
 import {
   LuBookOpen,
   LuCalendar,
@@ -19,7 +18,8 @@ import {
   ModalFooter,
 } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
-import { fetchCourses, assignCourseApi } from "@/services/courses/api";
+import { LoadingButton } from "@/components/ui/loading-button";
+import { useCourses, useAssignCourse } from "@/services/courses/hooks";
 import { cn } from "@/lib/utils";
 
 interface AssignCourseModalProps {
@@ -50,7 +50,6 @@ export function AssignCourseModal({
   const [selectedCourseIds, setSelectedCourseIds] = useState<string[]>([]);
   const [dueDate, setDueDate] = useState<string>(getDefaultDueDate());
   const [isRequired, setIsRequired] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [quizErrorAction, setQuizErrorAction] = useState<{
@@ -59,12 +58,16 @@ export function AssignCourseModal({
     courseTitle: string;
   } | null>(null);
 
-  // Fetch published courses
-  const { data: coursesData, isLoading } = useQuery({
-    queryKey: ["courses-for-assignment"],
-    queryFn: () => fetchCourses({ status: "published", limit: 100 }),
-    enabled: open,
-  });
+  // Fetch published courses from the shared query cache
+  const { data: coursesData, isLoading } = useCourses(
+    { status: "published", limit: 100 },
+    open,
+  );
+
+  // Assign through the global mutation so pending state and cache
+  // invalidation are shared across the app.
+  const assignCourseMutation = useAssignCourse();
+  const isSubmitting = assignCourseMutation.isPending;
 
   const allCourses = coursesData?.items ?? [];
 
@@ -143,25 +146,20 @@ export function AssignCourseModal({
       return;
     }
 
-    setIsSubmitting(true);
     setError(null);
     setQuizErrorAction(null);
 
     try {
-      // Assign all selected courses in parallel
+      // Assign each selected course in sequence through the shared mutation
       for (const cId of selectedCourseIds) {
         try {
-          await assignCourseApi(
-            cId,
-            [employeeId],
-            undefined,
-            "add",
+          await assignCourseMutation.mutateAsync({
+            courseId: cId,
+            employeeIds: [employeeId],
+            mode: "add",
             isRequired,
-            undefined,
-            undefined,
-            undefined,
-            Number(dueDate),
-          );
+            dueDays: Number(dueDate),
+          });
         } catch (subErr: any) {
           const rawMsg: string = subErr?.message || "";
           const targetCourse = allCourses.find((c) => c.id === cId);
@@ -204,8 +202,6 @@ export function AssignCourseModal({
             ? "Ocurrió un error al asignar los cursos."
             : "Failed to assign courses. Please try again.";
       setError(msg);
-    } finally {
-      setIsSubmitting(false);
     }
   }
 
@@ -525,27 +521,25 @@ export function AssignCourseModal({
               >
                 {isEs ? "Cancelar" : "Cancel"}
               </Button>
-              <Button
+              <LoadingButton
                 type="submit"
                 variant="primary"
-                disabled={selectedCourseIds.length === 0 || isSubmitting}
+                disabled={selectedCourseIds.length === 0}
+                loading={isSubmitting}
+                loadingLabel={isEs ? "Asignando..." : "Assigning..."}
                 className="gap-2"
               >
                 <LuCheck className="size-4" />
                 <span>
-                  {isSubmitting
-                    ? isEs
-                      ? "Asignando..."
-                      : "Assigning..."
-                    : isEs
-                      ? selectedCourseIds.length > 1
-                        ? `Asignar ${selectedCourseIds.length} cursos`
-                        : "Asignar curso"
-                      : selectedCourseIds.length > 1
-                        ? `Assign ${selectedCourseIds.length} Courses`
-                        : "Assign Course"}
+                  {isEs
+                    ? selectedCourseIds.length > 1
+                      ? `Asignar ${selectedCourseIds.length} cursos`
+                      : "Asignar curso"
+                    : selectedCourseIds.length > 1
+                      ? `Assign ${selectedCourseIds.length} Courses`
+                      : "Assign Course"}
                 </span>
-              </Button>
+              </LoadingButton>
             </div>
           </ModalFooter>
         </form>

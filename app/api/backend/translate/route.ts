@@ -1,11 +1,39 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { generateText } from "ai";
 import { NextResponse } from "next/server";
+import { fetchMe } from "@/lib/api";
+import { canManageCourses, canManageProcedures } from "@/lib/rbac";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   try {
+    const cookieHeader = request.headers.get("cookie")?.trim();
+    if (!cookieHeader) {
+      return NextResponse.json(
+        { error: "Authentication required" },
+        { status: 401 },
+      );
+    }
+
+    let me: Awaited<ReturnType<typeof fetchMe>>;
+    try {
+      me = await fetchMe(cookieHeader, request.signal);
+    } catch {
+      return NextResponse.json(
+        { error: "Invalid or expired session" },
+        { status: 401 },
+      );
+    }
+
+    const role = me.employee?.role;
+    if (!canManageProcedures(role) && !canManageCourses(role)) {
+      return NextResponse.json(
+        { error: "Insufficient permissions" },
+        { status: 403 },
+      );
+    }
+
     let body: unknown;
     try {
       body = await request.json();
