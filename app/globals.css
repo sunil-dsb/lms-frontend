@@ -601,3 +601,61 @@ body {
   user-select: none !important;
   -webkit-touch-callout: none !important;
 }
+
+/* ============================================================================
+   Course screens inside the admin panel
+   The course, chapter and quiz screens are shared with the employee app, which
+   keeps its narrow reading column on a white page. Inside the admin panel
+   (.admin-page) they use the page width and the grey admin background.
+   ============================================================================ */
+.admin-page .course-screen {
+  --color-bg: var(--color-bg-admin);
+  min-height: 0;
+}
+
+.admin-page .course-screen > main {
+  max-width: var(--page-w);
+  padding-top: 0;
+  padding-inline: 0;
+}
+
+/* The fixed bottom button lines up with the admin content: past the sidebar,
+   with the same side padding as the admin shell. */
+.admin-course-bar {
+  padding-inline: 0.75rem;
+}
+
+.admin-course-bar > * {
+  max-width: var(--page-w);
+  padding: 1rem 0 max(1.5rem, env(safe-area-inset-bottom, 1.5rem));
+  background: linear-gradient(to top, var(--color-bg) 70%, transparent);
+}
+
+@media (width >= 640px) {
+  .admin-course-bar {
+    padding-inline: 1.5rem;
+  }
+}
+
+@media (width >= 1024px) {
+  .admin-course-bar {
+    left: var(--sidebar-w);
+    padding-inline: 2.5rem;
+  }
+}
+
+/* The button placeholder shown while a course screen opens. */
+.admin-page .training-skeleton-bar {
+  right: 0.75rem;
+  left: 0.75rem;
+  width: auto;
+  max-width: var(--page-w);
+  padding-inline: 0;
+}
+
+@media (width >= 1024px) {
+  .admin-page .training-skeleton-bar {
+    right: 2.5rem;
+    left: calc(var(--sidebar-w) + 2.5rem);
+  }
+}

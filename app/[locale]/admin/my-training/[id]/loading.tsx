@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function AdminMyTrainingDetailLoading(): React.ReactElement {
   return (
     <div
-      className="mx-auto w-full max-w-doc space-y-6 px-4 pt-6 pb-16"
+      className="mx-auto w-full max-w-page space-y-6 pb-16"
       aria-busy="true"
       aria-label="Loading training course"
     >

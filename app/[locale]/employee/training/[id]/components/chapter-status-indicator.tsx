@@ -18,6 +18,8 @@ export interface ChapterStatusIndicatorProps {
   contentType?: TrainingContentType | "procedure";
   subtitle: string;
   className?: string;
+  /** Show the check mark in front of a plain subtitle. */
+  showCheck?: boolean;
 }
 
 const CONTENT_TYPE_ICONS: Record<string, IconType> = {
@@ -37,6 +39,7 @@ export function ChapterStatusIndicator({
   contentType,
   subtitle,
   className = "",
+  showCheck = false,
 }: ChapterStatusIndicatorProps): React.ReactElement {
   const isComplete = status === "complete";
   const isLocked = status === "locked";
@@ -69,7 +72,7 @@ export function ChapterStatusIndicator({
     <div
       className={`flex items-center gap-2 text-xs font-medium ${textColorClass} ${className}`}
     >
-      {IconComp !== LuCheck && (
+      {(showCheck || IconComp !== LuCheck) && (
         <IconComp className="w-4 h-4 shrink-0 mr-1" aria-hidden="true" />
       )}
       <span>{subtitle}</span>

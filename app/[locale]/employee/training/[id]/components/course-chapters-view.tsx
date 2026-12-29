@@ -157,7 +157,7 @@ export function CourseChaptersView({
       enableCopyProtection={!canBypassCopyProtection}
       enablePrintProtection={!canBypassCopyProtection}
     >
-      <div className="relative min-h-screen bg-[var(--color-bg)]">
+      <div className="course-screen relative min-h-screen bg-[var(--color-bg)]">
         <main
           className="mx-auto w-full max-w-doc space-y-6 px-4 pt-5 sm:px-6 sm:pt-6"
           style={{ paddingBottom: "140px" }}
@@ -178,6 +178,7 @@ export function CourseChaptersView({
             backHref={backHref}
             extraActions={extraHeaderActions}
             showProgress={showProgress}
+            inAdmin={sidebarOffsetPx > 0}
           />
 
           {/* Course update notice and direct links to changed chapters. */}
@@ -335,6 +336,8 @@ export function CourseChaptersView({
                   locale={locale}
                   courseId={courseId}
                   basePath={effectiveBasePath}
+                  isPreview={isAdmin === true}
+                  inAdmin={sidebarOffsetPx > 0}
                 />
               ))}
             </ul>

@@ -169,7 +169,7 @@ export function CourseDetailSkeleton({
 }): React.ReactElement {
   return (
     <div
-      className="relative min-h-screen bg-[var(--color-bg)]"
+      className="course-screen relative min-h-screen bg-[var(--color-bg)]"
       aria-busy="true"
       aria-label="Loading course details"
     >
@@ -233,7 +233,7 @@ export function CourseDetailSkeleton({
       <div
         className={cn(
           "fixed bottom-0 right-0 z-40 flex justify-center left-0 pointer-events-none",
-          sidebarOffsetPx > 0 && "lg:left-[280px]",
+          sidebarOffsetPx > 0 && "admin-course-bar",
         )}
       >
         <div className="w-full max-w-doc px-4 py-3 sm:px-6 sm:py-4">

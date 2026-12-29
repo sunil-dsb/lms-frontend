@@ -21,6 +21,10 @@ interface CourseChapterItemProps {
   locale: string;
   courseId: string;
   basePath?: string;
+  /** An admin looking at the course: no progress, so no "Up next". */
+  isPreview?: boolean;
+  /** Inside the admin panel the badges are plain icon and text. */
+  inAdmin?: boolean;
 }
 
 /**
@@ -38,9 +42,13 @@ export function CourseChapterItem({
   locale,
   courseId,
   basePath,
+  isPreview = false,
+  inAdmin = false,
 }: CourseChapterItemProps): React.ReactElement {
   const { isAnyPending, isPendingHref, navigate } = usePendingNav();
   const isEs = locale === "es";
+  const badge = (pill: string): string =>
+    inAdmin ? "inline-flex min-w-0 max-w-full items-center gap-1" : pill;
   const isComplete = chapter.status === "complete";
   const isActive = chapter.status === "active";
   const isLocked = chapter.status === "locked";
@@ -140,7 +148,7 @@ export function CourseChapterItem({
             {isEs ? `CAPÍTULO ${chapter.number}` : `CHAPTER ${chapter.number}`}
           </span>
 
-          {isActive && (
+          {isActive && !isPreview && (
             <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md bg-[var(--color-brand-tint)] px-2 py-0_5 text-xs font-medium text-[var(--color-brand-700)] select-none">
               {isEs ? "Siguiente" : "Up next"}
             </span>
@@ -162,6 +170,7 @@ export function CourseChapterItem({
             status={chapter.status}
             contentType={chapter.contentType}
             subtitle={chapter.subtitle}
+            showCheck={inAdmin}
             className="mt-1"
           />
         )}
@@ -169,9 +178,15 @@ export function CourseChapterItem({
         {/* Chapter Metadata: Procedure, Video, Checklist, Recipe & Quiz — one
             badge chrome for all (same padding, radius, border), differing only
             in icon accent, so the row reads as a set rather than a grab bag. */}
-        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--color-ink-2)]">
+        <div
+          className={`mt-2 flex flex-wrap items-center gap-y-1 text-xs text-[var(--color-ink-2)] ${inAdmin ? "gap-x-4" : "gap-x-2"}`}
+        >
           {!isComplete && chapter.hasProcedure && (
-            <span className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-lg border border-[var(--color-line-2)] bg-[var(--color-wash)] px-3 py-[5px] font-medium text-[var(--color-ink-2)] shadow-2xs">
+            <span
+              className={badge(
+                "inline-flex min-w-0 max-w-full items-center gap-2 rounded-lg border border-[var(--color-line-2)] bg-[var(--color-wash)] px-3 py-[5px] font-medium text-[var(--color-ink-2)] shadow-2xs",
+              )}
+            >
               <LuBookOpen className="h-4 w-4 shrink-0" />
               <span className="truncate" title={linkedProcedureLabel}>
                 {linkedProcedureLabel}
@@ -179,27 +194,47 @@ export function CourseChapterItem({
             </span>
           )}
           {hasVideo && (
-            <span className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-[var(--color-line-2)] bg-[var(--color-panel)] px-3 py-1 font-medium text-[var(--color-ink-2)] shadow-e1">
+            <span
+              className={badge(
+                "inline-flex shrink-0 items-center gap-2 rounded-lg border border-[var(--color-line-2)] bg-[var(--color-panel)] px-3 py-1 font-medium text-[var(--color-ink-2)] shadow-e1",
+              )}
+            >
               <LuVideo className="h-4 w-4 shrink-0" />
               <span>Video</span>
             </span>
           )}
           {!isComplete && hasChecklist && (
-            <span className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-[var(--color-line-2)] bg-[var(--color-wash)] px-3 py-[5px] font-medium text-[var(--color-ink-2)] shadow-2xs">
-              <LuListChecks className="h-4 w-4 shrink-0 text-[var(--color-ok)]" />
+            <span
+              className={badge(
+                "inline-flex shrink-0 items-center gap-2 rounded-lg border border-[var(--color-line-2)] bg-[var(--color-wash)] px-3 py-[5px] font-medium text-[var(--color-ink-2)] shadow-2xs",
+              )}
+            >
+              <LuListChecks
+                className={`h-4 w-4 shrink-0 ${inAdmin ? "" : "text-[var(--color-ok)]"}`}
+              />
               <span>{isEs ? "Lista de verificación" : "Checklist"}</span>
             </span>
           )}
           {hasRecipe && (
-            <span className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-[var(--color-warn-tint-2)] bg-[var(--color-warn-tint)] px-3 py-1 font-medium text-[var(--color-warn-ink)] shadow-2xs">
+            <span
+              className={badge(
+                "inline-flex shrink-0 items-center gap-2 rounded-lg border border-[var(--color-warn-tint-2)] bg-[var(--color-warn-tint)] px-3 py-1 font-medium text-[var(--color-warn-ink)] shadow-2xs",
+              )}
+            >
               <LuUtensils className="h-4 w-4 shrink-0" />
               <span>{isEs ? "Receta" : "Recipe"}</span>
             </span>
           )}
           {typeof chapter.quizQuestionsCount === "number" &&
           chapter.quizQuestionsCount > 0 ? (
-            <span className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-lg border border-[var(--color-line-2)] bg-[var(--color-wash)] px-3 py-[5px] font-medium text-[var(--color-ink-2)] shadow-2xs">
-              <LuSparkles className="h-4 w-4 shrink-0 text-[var(--color-warn)]" />
+            <span
+              className={badge(
+                "inline-flex min-w-0 max-w-full items-center gap-2 rounded-lg border border-[var(--color-line-2)] bg-[var(--color-wash)] px-3 py-[5px] font-medium text-[var(--color-ink-2)] shadow-2xs",
+              )}
+            >
+              <LuSparkles
+                className={`h-4 w-4 shrink-0 ${inAdmin ? "" : "text-[var(--color-warn)]"}`}
+              />
               <span className="truncate">
                 {isComplete ? (
                   isEs ? (
@@ -296,11 +331,13 @@ export function CourseChapterItem({
               ? "pointer-events-none"
               : "cursor-pointer"
         } ${
-          isActive
-            ? "border-2 border-[var(--color-brand-600)] bg-[var(--color-surface)] shadow-xs hover:shadow-sm "
-            : isComplete
-              ? "border border-[var(--color-ok)]/30 bg-[var(--color-surface)] hover:border-[var(--color-ok)]/60 hover:shadow-xs"
-              : "border border-[var(--color-line-2)] bg-[var(--color-surface)] hover:border-[var(--color-line)] hover:shadow-xs"
+          isPreview
+            ? "border border-[var(--color-line-2)] bg-[var(--color-surface)] hover:border-[var(--color-brand-600)] hover:shadow-xs"
+            : isActive
+              ? "border-2 border-[var(--color-brand-600)] bg-[var(--color-surface)] shadow-xs hover:shadow-sm "
+              : isComplete
+                ? "border border-[var(--color-ok)]/30 bg-[var(--color-surface)] hover:border-[var(--color-ok)]/60 hover:shadow-xs"
+                : "border border-[var(--color-line-2)] bg-[var(--color-surface)] hover:border-[var(--color-line)] hover:shadow-xs"
         }`}
       >
         {content}

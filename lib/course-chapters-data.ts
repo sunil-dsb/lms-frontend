@@ -24,6 +24,7 @@ export function getCourseChaptersViewData(
   course: Procedure,
   assignment: TrainingAssignment | undefined,
   locale: string,
+  { preview = false }: { preview?: boolean } = {},
 ): CourseChaptersViewData {
   const isEs = locale === "es";
   const courseId = course.id;
@@ -157,7 +158,8 @@ export function getCourseChaptersViewData(
       };
     }
 
-    if (index === activeIndex) {
+    // Whoever previews a course can open every chapter.
+    if (preview || index === activeIndex) {
       const contentDesc = isEs ? def.contentEs : def.contentEn;
       return {
         id: def.id,

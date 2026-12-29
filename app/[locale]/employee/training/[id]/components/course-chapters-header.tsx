@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { PendingNavButton } from "../../components/pending-nav";
-import { LuChevronLeft, LuClock } from "react-icons/lu";
+import { LuArrowLeft, LuChevronLeft, LuClock } from "react-icons/lu";
 import { DueDateBadge } from "../../components/due-date-badge";
 import { StatusPill } from "@/components/ui/status-pill";
 import { HoverImagePreview } from "@/components/ui/hover-image-preview";
@@ -22,6 +22,8 @@ interface CourseChaptersHeaderProps {
   backHref?: string;
   extraActions?: React.ReactNode;
   showProgress?: boolean;
+  /** Inside the admin panel: plain arrow and plain time text. */
+  inAdmin?: boolean;
 }
 
 /**
@@ -47,6 +49,7 @@ export function CourseChaptersHeader({
   backHref,
   extraActions,
   showProgress = true,
+  inAdmin = false,
 }: CourseChaptersHeaderProps): React.ReactElement {
   const isEs = locale === "es";
 
@@ -71,7 +74,11 @@ export function CourseChaptersHeader({
           spinnerPosition="none"
           className="inline-flex min-h-tap items-center gap-2 text-sm font-semibold text-[var(--color-ink-2)] hover:text-[var(--color-ink)] transition-colors active:translate-x-[-2px]"
         >
-          <LuChevronLeft className="text-lg" aria-hidden="true" />
+          {inAdmin ? (
+            <LuArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+          ) : (
+            <LuChevronLeft className="text-lg" aria-hidden="true" />
+          )}
           <span>{backLabel}</span>
         </PendingNavButton>
         {extraActions}
@@ -115,7 +122,14 @@ export function CourseChaptersHeader({
       <div className="flex flex-wrap items-center gap-2 pt-1">
         {dueAt && <DueDateBadge dueAt={dueAt} locale={locale} />}
 
-        {estimatedMinutesLeft !== undefined && estimatedMinutesLeft > 0 && (
+        {estimatedMinutesLeft !== undefined &&
+        estimatedMinutesLeft > 0 &&
+        inAdmin ? (
+          <span className="inline-flex items-center gap-1 text-xs text-[var(--color-ink-2)]">
+            <LuClock className="size-4 shrink-0" aria-hidden="true" />
+            <span>{timeLeftText}</span>
+          </span>
+        ) : estimatedMinutesLeft !== undefined && estimatedMinutesLeft > 0 ? (
           <span
             className="inline-flex items-center rounded-full border border-[var(--color-line-2)] bg-[var(--color-wash)] text-[var(--color-ink)] select-none shadow-2xs"
             style={{
@@ -135,7 +149,7 @@ export function CourseChaptersHeader({
             />
             <span>{timeLeftText}</span>
           </span>
-        )}
+        ) : null}
       </div>
 
       {/* Progress Bar Row - Hidden in Admin View */}

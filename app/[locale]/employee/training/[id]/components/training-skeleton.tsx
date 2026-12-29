@@ -19,7 +19,7 @@ export function TrainingSkeleton({
 
   return (
     <div
-      className="relative min-h-screen bg-[var(--color-bg)]"
+      className="course-screen relative min-h-screen bg-[var(--color-bg)]"
       role="status"
       aria-busy="true"
       aria-label={label}
@@ -118,7 +118,7 @@ export function TrainingSkeleton({
         )}
       </main>
 
-      <div className="fixed bottom-0 left-0 right-0 z-30 mx-auto w-full max-w-doc bg-gradient-to-t from-[var(--color-bg)] via-[var(--color-bg)]/95 to-transparent px-4 pb-6 pt-4 sm:px-6">
+      <div className="training-skeleton-bar fixed bottom-0 left-0 right-0 z-30 mx-auto w-full max-w-doc bg-gradient-to-t from-[var(--color-bg)] via-[var(--color-bg)]/95 to-transparent px-4 pb-6 pt-4 sm:px-6">
         <Skeleton className="h-12 w-full rounded-full bg-[var(--color-brand-tint)]" />
       </div>
     </div>

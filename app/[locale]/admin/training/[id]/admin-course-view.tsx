@@ -268,18 +268,13 @@ export function AdminCourseView({
   const effectiveRole = me?.role || initialRole;
   const canManage = canManageCourses(effectiveRole);
 
-  // Default chapters view data (all chapters unlocked for admin inspection)
-  const chaptersViewData = React.useMemo(() => {
-    const raw = getCourseChaptersViewData(activeCourse, undefined, locale);
-    return {
-      ...raw,
-      chapters: raw.chapters.map((ch) => ({
-        ...ch,
-        status: (ch.status === "locked" ? "active" : ch.status) as
-          "active" | "complete" | "locked",
-      })),
-    };
-  }, [activeCourse, locale]);
+  const chaptersViewData = React.useMemo(
+    () =>
+      getCourseChaptersViewData(activeCourse, undefined, locale, {
+        preview: true,
+      }),
+    [activeCourse, locale],
+  );
 
   // --- 2. CONDITIONAL RENDERING (ALL HOOKS HAVE COMPLETED) ---
 
@@ -340,7 +335,7 @@ export function AdminCourseView({
   // Loading state when course is being fetched
   if (isLoading && !course) {
     return (
-      <div className="pt-12 lg:pt-0">
+      <div>
         <CourseDetailSkeleton sidebarOffsetPx={280} />
       </div>
     );
@@ -378,7 +373,7 @@ export function AdminCourseView({
   if (chapterNumber && !isNaN(chapterNumber) && mode === "quiz") {
     if (isChapterLoading && !apiChapter) {
       return (
-        <div className="pt-12 lg:pt-0">
+        <div>
           <CourseDetailSkeleton sidebarOffsetPx={280} />
         </div>
       );
@@ -407,7 +402,7 @@ export function AdminCourseView({
 
     if (questions.length === 0) {
       return (
-        <div className="pt-12 lg:pt-0">
+        <div>
           <main className="mx-auto w-full max-w-doc space-y-6 px-4 pt-8 text-center sm:px-6">
             <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-panel)] p-8">
               <h2 className="font-[family-name:var(--font-ui)] text-xl font-bold text-[var(--color-ink)]">
@@ -469,7 +464,7 @@ export function AdminCourseView({
       Math.max(1, Math.ceil(questions.length * 0.7));
 
     return (
-      <div className="pt-12 lg:pt-0">
+      <div>
         <ChapterQuizView
           courseId={courseId}
           courseTitle={courseTitle}
@@ -518,7 +513,7 @@ export function AdminCourseView({
 
     if ((isChapterLoading && !apiChapter) || isProcedureLoading) {
       return (
-        <div className="pt-12 lg:pt-0">
+        <div>
           <CourseDetailSkeleton sidebarOffsetPx={280} />
         </div>
       );
@@ -558,7 +553,7 @@ export function AdminCourseView({
       Boolean(quizId);
 
     return (
-      <div className="pt-12 lg:pt-0">
+      <div>
         <ChapterLearnView
           courseId={courseId}
           courseTitle={courseTitle}
@@ -587,7 +582,7 @@ export function AdminCourseView({
 
   // 3. Default View: Course Chapters Overview (Admin View)
   return (
-    <div className="pt-12 lg:pt-0">
+    <div>
       <CourseChaptersView
         data={chaptersViewData}
         locale={locale}

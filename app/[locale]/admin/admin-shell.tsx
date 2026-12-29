@@ -315,7 +315,7 @@ export function AdminShell({
               than on every render. */}
           <div
             key={locale}
-            className="content-in pt-10 lg:pt-0 max-w-full overflow-x-clip"
+            className="admin-page content-in pt-10 lg:pt-0 max-w-full overflow-x-clip"
           >
             {children}
           </div>
