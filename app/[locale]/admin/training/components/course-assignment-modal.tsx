@@ -1002,7 +1002,9 @@ export function CourseAssignmentModal({
 
       <Modal
         open={open && !isPageRedirecting}
-        onClose={onClose}
+        onClose={() => {
+          if (!isSubmitting) onClose();
+        }}
         size="xl"
         className="p-0 overflow-hidden w-full max-w-[900px] h-[94vh] sm:h-[900px] max-h-[96vh] rounded-[var(--radius-xl)] shadow-xl flex flex-col border border-[var(--color-line)] bg-[var(--color-surface)]"
       >

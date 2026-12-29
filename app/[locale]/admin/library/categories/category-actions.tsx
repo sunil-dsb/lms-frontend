@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations, useLocale } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { LoadingButton } from "@/components/ui/loading-button";
 import {
   Modal,
   ModalBody,
@@ -179,6 +180,7 @@ export function CategoryActions({
       <Modal
         open={renameOpen}
         onClose={() => {
+          if (pending) return;
           setRenameOpen(false);
           setError(null);
         }}
@@ -197,6 +199,7 @@ export function CategoryActions({
             router.refresh();
           }}
           onCancel={() => {
+            if (pending) return;
             setRenameOpen(false);
             setError(null);
           }}
@@ -220,6 +223,10 @@ export function CreateCategoryButton(): React.ReactElement {
     setError(null);
   }
 
+  function cancel(): void {
+    if (!pending) close();
+  }
+
   return (
     <>
       <Button
@@ -232,7 +239,7 @@ export function CreateCategoryButton(): React.ReactElement {
         <span>{t("addButton")}</span>
       </Button>
 
-      <Modal open={open} onClose={close} size="md">
+      <Modal open={open} onClose={cancel} size="md">
         <CategoryForm
           key="create"
           mode="create"
@@ -245,7 +252,7 @@ export function CreateCategoryButton(): React.ReactElement {
             close();
             router.refresh();
           }}
-          onCancel={close}
+          onCancel={cancel}
           cancelLabel={t("cancel")}
           saveLabel={t("save")}
         />
@@ -370,27 +377,28 @@ function CategoryForm({
 
       {/* The header draws no icon: the chosen one is previewed beside Choose
           icon below, and a second copy in the header was the same mark twice. */}
-      <ModalBody className="max-h-[calc(100dvh-14rem)] overscroll-contain space-y-4">
-        {/* Bilingual adaptive input for category name */}
-        <div className="space-y-2">
-          <BilingualInput
-            label={isEs ? "Nombre de la categoría" : "Category name"}
-            value={name}
-            onChange={setName}
-            maxLength={100}
-            placeholder={{
-              en: "e.g. Food Safety",
-              es: "e.g. Seguridad Baysics",
-            }}
-          />
-          <p className="text-xs text-[var(--color-ink-3)]">
-            {isEs
-              ? "Al menos uno de los dos nombres es obligatorio."
-              : "At least one of the two names is required."}
-          </p>
-        </div>
+      <ModalBody className="max-h-[calc(100dvh-14rem)] overscroll-contain">
+        <fieldset disabled={pending} className="min-w-0 space-y-4">
+          {/* Bilingual adaptive input for category name */}
+          <div className="space-y-2">
+            <BilingualInput
+              label={isEs ? "Nombre de la categoría" : "Category name"}
+              value={name}
+              onChange={setName}
+              maxLength={100}
+              placeholder={{
+                en: "e.g. Food Safety",
+                es: "e.g. Seguridad Baysics",
+              }}
+            />
+            <p className="text-xs text-[var(--color-ink-3)]">
+              {isEs
+                ? "Al menos uno de los dos nombres es obligatorio."
+                : "At least one of the two names is required."}
+            </p>
+          </div>
 
-        {/* Category-kind picker — previously used to select General vs Station-tied.
+          {/* Category-kind picker — previously used to select General vs Station-tied.
             Station selection is now handled flexibly per procedure for all categories,
             so category type defaults to 'general' behind the scenes.
             Retained as commented code:
@@ -431,54 +439,55 @@ function CategoryForm({
         )}
         */}
 
-        <div className="space-y-2">
-          <Label htmlFor="cat-icon-toggle">{isEs ? "Icono" : "Icon"}</Label>
-          <div className="flex items-center gap-3">
-            <IconTile size="md" icon={CurrentIconComp} />
-            <Button
-              id="cat-icon-toggle"
-              type="button"
-              variant="neutral"
-              icon={LuChevronDown}
-              aria-expanded={showIconPicker}
-              onClick={() => setShowIconPicker(!showIconPicker)}
-            >
-              {isEs ? "Elegir icono" : "Choose icon"}
-            </Button>
-          </div>
-
-          {showIconPicker && (
-            <div className="mt-2 grid grid-cols-4 gap-2 rounded-[var(--radius-md)] border border-[var(--color-line-2)] bg-[var(--color-wash)] p-2">
-              {AVAILABLE_ICONS.map((item) => {
-                const isSelected = icon === item.id;
-                const IconComponent = item.icon;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    title={item.label}
-                    aria-pressed={isSelected}
-                    onClick={() => {
-                      setIcon(item.id);
-                      setShowIconPicker(false);
-                    }}
-                    className={cn(
-                      "flex flex-col items-center gap-1 rounded-[var(--radius-md)] border p-2 text-sm transition-colors",
-                      isSelected
-                        ? "border-[var(--color-ring)] bg-[var(--color-brand-tint)] font-semibold text-[var(--color-brand-700)]"
-                        : "border-[var(--color-line-2)] bg-[var(--color-surface)] text-[var(--color-ink-2)] hover:bg-[var(--color-panel)]",
-                    )}
-                  >
-                    <IconComponent aria-hidden="true" className="text-lg" />
-                    <span className="w-full truncate text-center">
-                      {item.label}
-                    </span>
-                  </button>
-                );
-              })}
+          <div className="space-y-2">
+            <Label htmlFor="cat-icon-toggle">{isEs ? "Icono" : "Icon"}</Label>
+            <div className="flex items-center gap-3">
+              <IconTile size="md" icon={CurrentIconComp} />
+              <Button
+                id="cat-icon-toggle"
+                type="button"
+                variant="neutral"
+                icon={LuChevronDown}
+                aria-expanded={showIconPicker}
+                onClick={() => setShowIconPicker(!showIconPicker)}
+              >
+                {isEs ? "Elegir icono" : "Choose icon"}
+              </Button>
             </div>
-          )}
-        </div>
+
+            {showIconPicker && (
+              <div className="mt-2 grid grid-cols-4 gap-2 rounded-[var(--radius-md)] border border-[var(--color-line-2)] bg-[var(--color-wash)] p-2">
+                {AVAILABLE_ICONS.map((item) => {
+                  const isSelected = icon === item.id;
+                  const IconComponent = item.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      title={item.label}
+                      aria-pressed={isSelected}
+                      onClick={() => {
+                        setIcon(item.id);
+                        setShowIconPicker(false);
+                      }}
+                      className={cn(
+                        "flex flex-col items-center gap-1 rounded-[var(--radius-md)] border p-2 text-sm transition-colors",
+                        isSelected
+                          ? "border-[var(--color-ring)] bg-[var(--color-brand-tint)] font-semibold text-[var(--color-brand-700)]"
+                          : "border-[var(--color-line-2)] bg-[var(--color-surface)] text-[var(--color-ink-2)] hover:bg-[var(--color-panel)]",
+                      )}
+                    >
+                      <IconComponent aria-hidden="true" className="text-lg" />
+                      <span className="w-full truncate text-center">
+                        {item.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </fieldset>
       </ModalBody>
 
       <ModalFooter className="mb-3">
@@ -499,22 +508,16 @@ function CategoryForm({
               {error}
             </p>
           ) : null}
-          <Button
+          <LoadingButton
             type="button"
             variant="primary"
+            loading={pending}
+            loadingLabel={isEs ? "Guardando..." : "Saving..."}
             disabled={!canSubmit}
             onClick={() => void submitCategory()}
           >
-            {pending
-              ? isEs
-                ? "Guardando..."
-                : "Saving..."
-              : mode === "create"
-                ? isEs
-                  ? "Crear"
-                  : "Create"
-                : saveLabel}
-          </Button>
+            {mode === "create" ? (isEs ? "Crear" : "Create") : saveLabel}
+          </LoadingButton>
         </div>
       </ModalFooter>
     </form>

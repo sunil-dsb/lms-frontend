@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
+import { LoadingButton } from "@/components/ui/loading-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -217,7 +218,9 @@ export function PromoConfigModal({
   return (
     <Modal
       open={open}
-      onClose={onClose}
+      onClose={() => {
+        if (!isSaving) onClose();
+      }}
       size="xl"
       className="p-0 overflow-hidden w-full max-w-[700px] max-h-[90vh] rounded-[var(--radius-xl)] shadow-2xl flex flex-col border border-[var(--color-line)] bg-[var(--color-surface)]"
     >
@@ -259,6 +262,7 @@ export function PromoConfigModal({
               <input
                 type="checkbox"
                 checked={isPromo}
+                disabled={isSaving}
                 onChange={(e) => setIsPromo(e.target.checked)}
                 className="size-4 cursor-pointer accent-[var(--color-brand-600)]"
               />
@@ -275,7 +279,10 @@ export function PromoConfigModal({
         </div>
 
         {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 sm:space-y-6">
+        <fieldset
+          disabled={isSaving}
+          className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 sm:space-y-6"
+        >
           {/* Start Date & Time */}
           <div className="space-y-2">
             <Label className="text-xs font-semibold text-[var(--color-ink)] block">
@@ -459,7 +466,7 @@ export function PromoConfigModal({
               </div>
             </div>
           )}
-        </div>
+        </fieldset>
 
         {validationError && (
           <div className="px-4 sm:px-6 py-2 bg-[var(--color-bad-tint)] border-t border-[var(--color-bad)]/20 text-xs font-semibold text-[var(--color-bad)]">
@@ -480,26 +487,23 @@ export function PromoConfigModal({
           </Button>
 
           <div className="flex items-center gap-2">
-            <Button
+            <LoadingButton
               type="button"
               variant="primary"
               size="sm"
               icon={LuSparkles}
               onClick={handleSubmit}
-              disabled={isSaving}
+              loading={isSaving}
+              loadingLabel={isEs ? "Guardando..." : "Saving..."}
             >
-              {isSaving
+              {isPromo
                 ? isEs
-                  ? "Guardando..."
-                  : "Saving..."
-                : isPromo
-                  ? isEs
-                    ? "Guardar promoción"
-                    : "Save promo"
-                  : isEs
-                    ? "Guardar cambios"
-                    : "Save changes"}
-            </Button>
+                  ? "Guardar promoción"
+                  : "Save promo"
+                : isEs
+                  ? "Guardar cambios"
+                  : "Save changes"}
+            </LoadingButton>
           </div>
         </div>
       </div>

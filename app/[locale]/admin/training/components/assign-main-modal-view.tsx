@@ -8,6 +8,7 @@ import type { Procedure } from "@/lib/types";
 import type { MockEmployee } from "@/lib/mock-training";
 import type { FutureScope } from "@/services/courses/types";
 import { Button } from "@/components/ui/button";
+import { LoadingButton } from "@/components/ui/loading-button";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { useMe } from "@/services/auth/hooks";
@@ -169,8 +170,8 @@ export function AssignMainModalView({
   const audienceSummary =
     scope === "people"
       ? isEs
-        ? `${selectedPeopleCount} personas seleccionadas`
-        : `${selectedPeopleCount} people selected`
+        ? `${selectedPeopleCount} ${selectedPeopleCount === 1 ? "persona seleccionada" : "personas seleccionadas"}`
+        : `${selectedPeopleCount} ${selectedPeopleCount === 1 ? "person" : "people"} selected`
       : scope === "everyone"
         ? `${everyoneRoleFilter === "supervisors" ? (isEs ? "Supervisores" : "Supervisors") : isEs ? "Todos" : "Everyone"}${locationSuffix}`
         : `${selectedRuleLabels.length > 0 ? selectedRuleLabels.join(" or ") : isEs ? "Todos los roles, cualquier estación" : "All roles, any station"}${locationSuffix}`;
@@ -228,7 +229,8 @@ export function AssignMainModalView({
             <button
               type="button"
               onClick={onClose}
-              className="-mr-2 -mt-1 inline-flex h-tap-admin w-tap-admin shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--color-ink-2)] transition-colors hover:bg-[var(--color-wash)] hover:text-[var(--color-ink)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-600)]/40"
+              disabled={isSubmitting}
+              className="-mr-2 -mt-1 inline-flex h-tap-admin w-tap-admin shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--color-ink-2)] transition-colors hover:bg-[var(--color-wash)] hover:text-[var(--color-ink)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-600)]/40 disabled:cursor-not-allowed disabled:opacity-50"
               aria-label={isEs ? "Cerrar" : "Close"}
             >
               <LuX aria-hidden="true" className="size-5" />
@@ -340,7 +342,7 @@ export function AssignMainModalView({
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-[var(--color-ink)]">
                   {scope === "people"
-                    ? `${selectedPeopleCount} ${isEs ? "personas seleccionadas" : "people selected"}`
+                    ? audienceSummary
                     : scope === "everyone"
                       ? everyoneRoleFilter === "supervisors"
                         ? isEs
@@ -420,21 +422,23 @@ export function AssignMainModalView({
       </div>
 
       {step === 2 && (
-        <AssignMainSettingsStep
-          isEs={isEs}
-          summaryStrip={summaryStrip}
-          scope={scope}
-          alsoAssignFutureHires={alsoAssignFutureHires}
-          setAlsoAssignFutureHires={setAlsoAssignFutureHires}
-          futureLoadFailed={futureLoadFailed}
-          futureChangeFrom={futureChangeFrom}
-          updatedCount={matchedAssignedCount}
-          isRequired={isRequired}
-          setIsRequired={setIsRequired}
-          showRequiredOption={!isSupervisor(me?.role)}
-          dueAt={dueAt}
-          setDueAt={setDueAt}
-        />
+        <fieldset disabled={isSubmitting} className="contents">
+          <AssignMainSettingsStep
+            isEs={isEs}
+            summaryStrip={summaryStrip}
+            scope={scope}
+            alsoAssignFutureHires={alsoAssignFutureHires}
+            setAlsoAssignFutureHires={setAlsoAssignFutureHires}
+            futureLoadFailed={futureLoadFailed}
+            futureChangeFrom={futureChangeFrom}
+            updatedCount={matchedAssignedCount}
+            isRequired={isRequired}
+            setIsRequired={setIsRequired}
+            showRequiredOption={!isSupervisor(me?.role)}
+            dueAt={dueAt}
+            setDueAt={setDueAt}
+          />
+        </fieldset>
       )}
 
       {/* Pinned Footer Actions */}
@@ -445,6 +449,7 @@ export function AssignMainModalView({
             variant="ghost"
             size="sm"
             onClick={() => setStep(1)}
+            disabled={isSubmitting}
             className="text-xs sm:text-sm text-[var(--color-ink-2)] hover:text-[var(--color-ink)] px-3"
           >
             {isEs ? "Volver" : "Back"}
@@ -452,10 +457,20 @@ export function AssignMainModalView({
         ) : (
           <span />
         )}
-        <Button
+        <LoadingButton
           type="button"
           variant="primary"
           size="sm"
+          loading={isSubmitting}
+          loadingLabel={
+            targetEmployeeCount === 0
+              ? isEs
+                ? "Guardando..."
+                : "Saving..."
+              : isEs
+                ? "Asignando..."
+                : "Assigning..."
+          }
           disabled={step === 1 ? !canContinue : !canAssign}
           onClick={step === 1 ? () => setStep(2) : onExecuteAssign}
           title={
@@ -471,24 +486,20 @@ export function AssignMainModalView({
             ? isEs
               ? "Siguiente"
               : "Next"
-            : isSubmitting
+            : isLoadingData
               ? isEs
-                ? "Asignando..."
-                : "Assigning..."
-              : isLoadingData
+                ? "Cargando..."
+                : "Loading..."
+              : hasMissingQuizQuestions
                 ? isEs
-                  ? "Cargando..."
-                  : "Loading..."
-                : hasMissingQuizQuestions
+                  ? "Preguntas requeridas"
+                  : "Questions required"
+                : targetEmployeeCount === 0
                   ? isEs
-                    ? "Preguntas requeridas"
-                    : "Questions required"
-                  : targetEmployeeCount === 0
-                    ? isEs
-                      ? "Guardar cambios"
-                      : "Save changes"
-                    : `${isEs ? "Asignar a " : "Assign to "}${targetEmployeeCount} ${isEs ? "personas" : "people"}`}
-        </Button>
+                    ? "Guardar cambios"
+                    : "Save changes"
+                  : `${isEs ? "Asignar a " : "Assign to "}${targetEmployeeCount} ${targetEmployeeCount === 1 ? (isEs ? "persona" : "person") : isEs ? "personas" : "people"}`}
+        </LoadingButton>
       </div>
     </div>
   );

@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getSubcategoryIcon } from "@/lib/category-icons";
 import type { Category, Procedure, Subcategory } from "@/lib/types";
 import { Button } from "@/components/ui/button";
+import { LoadingButton } from "@/components/ui/loading-button";
 import {
   Modal,
   ModalBody,
@@ -473,70 +474,75 @@ export function CategoryDetailClient({
             }}
           />
           <ModalBody className="max-h-[calc(100dvh-14rem)] overscroll-contain">
-            <BilingualInput
-              label={isEs ? "Nombre de subcategoría" : "Subcategory name"}
-              value={newSubcategoryName}
-              onChange={setNewSubcategoryName}
-              maxLength={200}
-              placeholder={{ en: "e.g. Plating", es: "p. ej. Emplatado" }}
-            />
-            <div className="space-y-2 mt-4">
-              <Label>{isEs ? "Icono" : "Icon"}</Label>
-              <div className="flex items-center gap-3">
-                <IconTile
-                  size="md"
-                  icon={
-                    (
-                      AVAILABLE_ICONS.find(
-                        (i) => i.id === newSubcategoryIcon,
-                      ) ?? AVAILABLE_ICONS[AVAILABLE_ICONS.length - 1]
-                    ).icon
-                  }
-                />
-                <Button
-                  type="button"
-                  variant="neutral"
-                  icon={LuChevronDown}
-                  aria-expanded={showSubcategoryIconPicker}
-                  onClick={() =>
-                    setShowSubcategoryIconPicker(!showSubcategoryIconPicker)
-                  }
-                >
-                  {isEs ? "Elegir icono" : "Choose icon"}
-                </Button>
-              </div>
-              {showSubcategoryIconPicker ? (
-                <div className="mt-2 grid grid-cols-4 gap-2 rounded-[var(--radius-md)] border border-[var(--color-line-2)] bg-[var(--color-wash)] p-2">
-                  {AVAILABLE_ICONS.map((item) => {
-                    const isSelected = newSubcategoryIcon === item.id;
-                    const IconComponent = item.icon;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        title={item.label}
-                        aria-pressed={isSelected}
-                        onClick={() => {
-                          setNewSubcategoryIcon(item.id);
-                          setShowSubcategoryIconPicker(false);
-                        }}
-                        className={cn(
-                          "flex flex-col items-center gap-1 rounded-[var(--radius-md)] border p-2 text-sm transition-colors",
-                          isSelected
-                            ? "border-[var(--color-ring)] bg-[var(--color-brand-tint)] font-semibold text-[var(--color-brand-700)]"
-                            : "border-[var(--color-line-2)] bg-[var(--color-surface)] text-[var(--color-ink-2)] hover:bg-[var(--color-panel)]",
-                        )}
-                      >
-                        <IconComponent aria-hidden="true" className="text-lg" />
-                        <span className="w-full truncate text-center">
-                          {item.label}
-                        </span>
-                      </button>
-                    );
-                  })}
+            <fieldset disabled={creatingSubcategory} className="min-w-0">
+              <BilingualInput
+                label={isEs ? "Nombre de subcategoría" : "Subcategory name"}
+                value={newSubcategoryName}
+                onChange={setNewSubcategoryName}
+                maxLength={200}
+                placeholder={{ en: "e.g. Plating", es: "p. ej. Emplatado" }}
+              />
+              <div className="space-y-2 mt-4">
+                <Label>{isEs ? "Icono" : "Icon"}</Label>
+                <div className="flex items-center gap-3">
+                  <IconTile
+                    size="md"
+                    icon={
+                      (
+                        AVAILABLE_ICONS.find(
+                          (i) => i.id === newSubcategoryIcon,
+                        ) ?? AVAILABLE_ICONS[AVAILABLE_ICONS.length - 1]
+                      ).icon
+                    }
+                  />
+                  <Button
+                    type="button"
+                    variant="neutral"
+                    icon={LuChevronDown}
+                    aria-expanded={showSubcategoryIconPicker}
+                    onClick={() =>
+                      setShowSubcategoryIconPicker(!showSubcategoryIconPicker)
+                    }
+                  >
+                    {isEs ? "Elegir icono" : "Choose icon"}
+                  </Button>
                 </div>
-              ) : null}
-            </div>
+                {showSubcategoryIconPicker ? (
+                  <div className="mt-2 grid grid-cols-4 gap-2 rounded-[var(--radius-md)] border border-[var(--color-line-2)] bg-[var(--color-wash)] p-2">
+                    {AVAILABLE_ICONS.map((item) => {
+                      const isSelected = newSubcategoryIcon === item.id;
+                      const IconComponent = item.icon;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          title={item.label}
+                          aria-pressed={isSelected}
+                          onClick={() => {
+                            setNewSubcategoryIcon(item.id);
+                            setShowSubcategoryIconPicker(false);
+                          }}
+                          className={cn(
+                            "flex flex-col items-center gap-1 rounded-[var(--radius-md)] border p-2 text-sm transition-colors",
+                            isSelected
+                              ? "border-[var(--color-ring)] bg-[var(--color-brand-tint)] font-semibold text-[var(--color-brand-700)]"
+                              : "border-[var(--color-line-2)] bg-[var(--color-surface)] text-[var(--color-ink-2)] hover:bg-[var(--color-panel)]",
+                          )}
+                        >
+                          <IconComponent
+                            aria-hidden="true"
+                            className="text-lg"
+                          />
+                          <span className="w-full truncate text-center">
+                            {item.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
+              </div>
+            </fieldset>
             {subcategoryError ? (
               <p role="alert" className="text-sm text-[var(--color-bad)]">
                 {subcategoryError}
@@ -552,22 +558,17 @@ export function CategoryDetailClient({
             >
               {isEs ? "Cancelar" : "Cancel"}
             </Button>
-            <Button
+            <LoadingButton
               type="submit"
               variant="primary"
+              loading={creatingSubcategory}
+              loadingLabel={isEs ? "Guardando..." : "Saving..."}
               disabled={
-                creatingSubcategory ||
-                (!newSubcategoryName.en.trim() && !newSubcategoryName.es.trim())
+                !newSubcategoryName.en.trim() && !newSubcategoryName.es.trim()
               }
             >
-              {creatingSubcategory
-                ? isEs
-                  ? "Guardando..."
-                  : "Saving..."
-                : isEs
-                  ? "Crear"
-                  : "Create"}
-            </Button>
+              {isEs ? "Crear" : "Create"}
+            </LoadingButton>
           </ModalFooter>
         </form>
       </Modal>
