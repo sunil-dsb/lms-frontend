@@ -17,7 +17,7 @@ import {
 import type { ProcedureQuizQuestion, Employee } from "@/lib/types";
 import { completeMyTrainingChapter } from "@/services/courses/api";
 import { MY_TRAINING_QUERY_KEY } from "@/services/courses/hooks";
-import { ApiException, checkQuizBatchAnswersApi } from "@/lib/api";
+import { ApiException } from "@/lib/api";
 import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { Modal } from "@/components/ui/modal";
@@ -33,6 +33,24 @@ import {
   SequenceSortableList,
   shuffleSequence,
 } from "@/components/quiz/sequence-sortable-list";
+
+/** People taking the quiz get its ordering steps already shuffled, never in the
+ *  right order, so they start as they arrive. The admin preview gets the real
+ *  order and is shuffled here. */
+function startingOrders(
+  questions: ProcedureQuizQuestion[],
+  isAdmin: boolean,
+): Record<number, string[]> {
+  const orders: Record<number, string[]> = {};
+  questions.forEach((q, idx) => {
+    if (q.type === "sequence" && q.sequenceItems?.length) {
+      orders[idx] = isAdmin
+        ? shuffleSequence(q.sequenceItems)
+        : q.sequenceItems.map((item) => item.id);
+    }
+  });
+  return orders;
+}
 
 interface ChapterQuizViewProps {
   courseId: string;
@@ -119,11 +137,15 @@ export function ChapterQuizView({
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [score, setScore] = React.useState(0);
   const [hasPassed, setHasPassed] = React.useState(false);
+  const [marked, setMarked] = React.useState<{
+    total: number;
+    required: number;
+  } | null>(null);
   const [submissionError, setSubmissionError] = React.useState(false);
 
   // Local draft: persisted per browser session so "Your answers are saved" in
   // the leave dialog is truthful. This is UI state only; scoring still runs
-  // through the existing batch-check API on submit.
+  // happens on the server on submit.
   const draftKey = React.useMemo(() => {
     if (isCompleted) return null;
     const owner = employee?.id ?? "me";
@@ -159,20 +181,9 @@ export function ChapterQuizView({
     };
   }, []);
 
-  // Initialize sequence questions with shuffled items on mount
   React.useEffect(() => {
-    const initial: Record<number, string[]> = {};
-    questions.forEach((q, idx) => {
-      if (
-        q.type === "sequence" &&
-        q.sequenceItems &&
-        q.sequenceItems.length > 0
-      ) {
-        initial[idx] = shuffleSequence(q.sequenceItems);
-      }
-    });
-    setSequenceAnswers(initial);
-  }, [questions]);
+    setSequenceAnswers(startingOrders(questions, isAdmin));
+  }, [questions, isAdmin]);
 
   // Restore a saved attempt once per draft key (after hydration).
   React.useEffect(() => {
@@ -219,7 +230,7 @@ export function ChapterQuizView({
           if (validSaved) {
             restoredSequence[idx] = saved.map(String);
           } else if (q.sequenceItems && q.sequenceItems.length > 0) {
-            restoredSequence[idx] = shuffleSequence(q.sequenceItems);
+            restoredSequence[idx] = itemIds;
           }
         });
 
@@ -400,91 +411,39 @@ export function ChapterQuizView({
     setSubmissionError(false);
 
     try {
-      // Prepare all question answers for 1 single batch check call
-      const batchAnswers = questions.map((q, idx) => ({
-        questionId: q.id,
-        sequenceOrder:
+      if (!chapterId) {
+        toast.error(
+          isEs ? "ID del capítulo no encontrado" : "Chapter ID not found",
+        );
+        setSubmissionError(true);
+        return;
+      }
+
+      // The server marks the answers and moves progress on only for a pass.
+      const result = await completeMyTrainingChapter(
+        courseId,
+        chapterId,
+        questions.map((q, idx) =>
           q.type === "sequence"
-            ? sequenceAnswers[idx] || (q.sequenceItems || []).map((s) => s.id)
-            : undefined,
-        choiceId: q.type !== "sequence" ? answers[idx] : undefined,
-      }));
-
-      const targetQuizId =
-        quizId ||
-        (questions[0] as any)?.quizId ||
-        (questions[0] as any)?.sourceProcedureId;
-
-      let calculatedScore = 0;
-
-      if (targetQuizId) {
-        try {
-          const batchRes = await checkQuizBatchAnswersApi(
-            targetQuizId,
-            batchAnswers,
-          );
-          calculatedScore = batchRes.score;
-        } catch {
-          setSubmissionError(true);
-          toast.error(
-            isEs
-              ? "No se pudieron verificar las respuestas. Inténtalo de nuevo."
-              : "Could not check your answers. Please retry.",
-          );
-          return;
-        }
-      } else {
-        calculatedScore = questions.filter((q, idx) => {
-          if (q.type === "sequence") {
-            const userOrder = sequenceAnswers[idx] || [];
-            const correctOrder = (q.sequenceItems || []).map((item) => item.id);
-            return (
-              userOrder.length === correctOrder.length &&
-              userOrder.length > 0 &&
-              userOrder.every((id, i) => id === correctOrder[i])
-            );
-          }
-          return Boolean(answers[idx] && answers[idx] === q.correctChoiceId);
-        }).length;
+            ? { questionId: q.id, sequenceOrder: sequenceAnswers[idx] }
+            : { questionId: q.id, choiceId: answers[idx] },
+        ),
+      );
+      if (result.completedChapterId) {
+        await queryClient.invalidateQueries({
+          queryKey: MY_TRAINING_QUERY_KEY,
+        });
+        router.refresh();
+      }
+      // The quiz was removed while it was open: there is no score to show.
+      if (!result.quiz) {
+        navigateWithLock(effectiveBasePath);
+        return;
       }
 
-      const passed = calculatedScore >= passingRequirement;
-
-      // Only record completion on backend if chapter is not already completed!
-      if (passed && !isCompleted) {
-        if (chapterId) {
-          try {
-            await completeMyTrainingChapter(courseId, chapterId);
-            await queryClient.invalidateQueries({
-              queryKey: MY_TRAINING_QUERY_KEY,
-            });
-            router.refresh();
-          } catch (err: unknown) {
-            const apiMsg =
-              err instanceof ApiException
-                ? err.message
-                : (err as any)?.response?.data?.message ||
-                  (err as any)?.message;
-            const fallbackMsg = isEs
-              ? "No se pudo guardar tu progreso. Inténtalo de nuevo."
-              : "Could not save your progress. Please try again.";
-            const finalMsg = apiMsg || fallbackMsg;
-            toast.error(finalMsg);
-            setSubmissionError(true);
-            return;
-          }
-        } else {
-          const msg = isEs
-            ? "ID del capítulo no encontrado"
-            : "Chapter ID not found";
-          toast.error(msg);
-          setSubmissionError(true);
-          return;
-        }
-      }
-
-      setScore(calculatedScore);
-      setHasPassed(passed);
+      setMarked({ total: result.quiz.total, required: result.quiz.required });
+      setScore(result.quiz.score);
+      setHasPassed(result.quiz.passed);
       setIsSubmitted(true);
       setShowSaved(false);
       if (draftKey) {
@@ -494,6 +453,14 @@ export function ChapterQuizView({
           // Session storage is optional; scoring already succeeded.
         }
       }
+    } catch (err: unknown) {
+      toast.error(
+        (err instanceof ApiException && err.message) ||
+          (isEs
+            ? "No se pudo guardar tu progreso. Inténtalo de nuevo."
+            : "Could not save your progress. Please try again."),
+      );
+      setSubmissionError(true);
     } finally {
       setIsSubmitting(false);
     }
@@ -509,17 +476,7 @@ export function ChapterQuizView({
       }
     }
     setAnswers({});
-    const reshuffled: Record<number, string[]> = {};
-    questions.forEach((q, idx) => {
-      if (
-        q.type === "sequence" &&
-        q.sequenceItems &&
-        q.sequenceItems.length > 0
-      ) {
-        reshuffled[idx] = shuffleSequence(q.sequenceItems);
-      }
-    });
-    setSequenceAnswers(reshuffled);
+    setSequenceAnswers(startingOrders(questions, isAdmin));
     setCurrentIndex(0);
     setIsSubmitted(false);
     setScore(0);
@@ -537,8 +494,8 @@ export function ChapterQuizView({
       return (
         <ChapterQuizPassedScreen
           score={score}
-          totalQuestions={totalQuestions}
-          passingRequirement={passingRequirement}
+          totalQuestions={marked?.total ?? totalQuestions}
+          passingRequirement={marked?.required ?? passingRequirement}
           chapterNumber={chapterNumber}
           totalChapters={totalChapters}
           isEs={isEs}
@@ -552,8 +509,8 @@ export function ChapterQuizView({
     return (
       <ChapterQuizFailedScreen
         score={score}
-        totalQuestions={totalQuestions}
-        passingRequirement={passingRequirement}
+        totalQuestions={marked?.total ?? totalQuestions}
+        passingRequirement={marked?.required ?? passingRequirement}
         chapterNumber={chapterNumber}
         isEs={isEs}
         effectiveBasePath={effectiveBasePath}

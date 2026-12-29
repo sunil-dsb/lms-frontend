@@ -72,29 +72,40 @@ export async function fetchEmployeeQuiz(
   return data.data.quiz;
 }
 
-/** Mark the employee's current chapter quiz complete and advance progress. */
+export interface QuizAnswerInput {
+  questionId: string;
+  choiceId?: string;
+  sequenceOrder?: string[];
+}
+
+export interface ChapterCompletion {
+  courseId: string;
+  /** Null when the quiz was not passed: nothing was recorded. */
+  completedChapterId: string | null;
+  currentChapterId: string | null;
+  courseCompletedAt: string | null;
+  /** The server's marking; null for a chapter without a quiz. */
+  quiz: {
+    score: number;
+    total: number;
+    required: number;
+    passed: boolean;
+  } | null;
+}
+
+/** Finish the current chapter. A chapter with a quiz needs its answers: the
+ *  server marks them and only moves progress on when the quiz is passed. */
 export async function completeMyTrainingChapter(
   courseId: string,
   chapterId: string,
-  cookieHeader?: string,
-): Promise<{
-  courseId: string;
-  completedChapterId: string;
-  currentChapterId: string | null;
-  courseCompletedAt: string | null;
-}> {
+  answers?: QuizAnswerInput[],
+): Promise<ChapterCompletion> {
   const { data } = await http.post<{
     success: boolean;
-    data: {
-      courseId: string;
-      completedChapterId: string;
-      currentChapterId: string | null;
-      courseCompletedAt: string | null;
-    };
+    data: ChapterCompletion;
   }>(
     COURSES_ENDPOINTS.COMPLETE_CHAPTER(courseId, chapterId),
-    {},
-    { headers: authHeaders(cookieHeader) },
+    answers ? { answers } : {},
   );
   return data.data;
 }

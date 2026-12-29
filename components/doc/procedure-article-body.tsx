@@ -19,7 +19,7 @@ import { ContentProtection } from "@/components/security/content-protection";
 import { normalizeRole } from "@/lib/rbac";
 import { LuSparkles, LuArrowDown, LuCheck, LuLoader } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
-import { getQuizById } from "@/lib/api";
+import { getPracticeQuiz } from "@/lib/api";
 import { markProcedureReviewed } from "@/services/library/api";
 import { useQueryClient } from "@tanstack/react-query";
 import { PROCEDURES_QUERY_KEY } from "@/services/library/hooks";
@@ -186,7 +186,7 @@ export function ProcedureArticleBody({
 
   // Resolve the procedure's quiz after mount to keep server rendering and
   // initial hydration aligned with the client-side quiz cache.
-  const rawQuiz = mounted && proc.quizId ? getQuizById(proc.quizId) : null;
+  const rawQuiz = mounted && proc.quizId ? getPracticeQuiz(proc.quizId) : null;
   // A procedure page must ONLY render quizzes whose type is 'procedure' (never 'course' quizzes)
   const quiz =
     rawQuiz && (!rawQuiz.quizType || rawQuiz.quizType === "procedure")

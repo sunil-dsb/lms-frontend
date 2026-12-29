@@ -232,36 +232,6 @@ export async function renderTrainingCoursePage({
       }
     }
 
-    // If chapter doesn't have an inline quiz, resolve from linked procedure
-    if ((!chapterQuiz || !chapterQuiz.questions?.length) && chapterDetail) {
-      const procId = chapterDetail.procedureId || chapterDetail.procedureSlug;
-
-      if (procId) {
-        try {
-          const proc = await fetchProcedureById(procId, true, cookieHeader, id);
-          if (proc?.quizId) {
-            const loadedQuiz = await fetchEmployeeQuiz(
-              proc.quizId,
-              cookieHeader,
-            );
-            if (loadedQuiz?.questions?.length) {
-              chapterQuiz = {
-                id: loadedQuiz.id || proc.quizId,
-                attached: true,
-                questions: loadedQuiz.questions,
-                minCorrectAnswers:
-                  chapterDetail.minCorrectAnswers ??
-                  Math.max(1, Math.ceil(loadedQuiz.questions.length * 0.7)),
-              };
-            }
-          }
-        } catch (err) {
-          console.warn("Could not load linked procedure quiz:", err);
-        }
-      }
-    }
-
-    // Prefer chapter/linked procedure quiz questions, otherwise course quizId or fallback
     const questions =
       chapterQuiz?.questions && chapterQuiz.questions.length > 0
         ? chapterQuiz.questions

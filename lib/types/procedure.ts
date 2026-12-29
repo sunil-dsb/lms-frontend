@@ -273,6 +273,8 @@ export interface ProcedureQuizQuestion {
  *  quiz records and shared editor compatibility. */
 export interface ProcedureQuiz {
   id?: string;
+  answersHidden?: boolean;
+  practiceLocked?: boolean;
   questions: ProcedureQuizQuestion[];
   attached: boolean;
   minCorrectAnswers?: number;

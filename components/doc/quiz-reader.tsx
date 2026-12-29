@@ -26,7 +26,8 @@ import {
   LuRotateCcw,
   LuX,
 } from "react-icons/lu";
-import { checkQuizAnswerApi } from "@/lib/api";
+import { ApiException, checkQuizAnswerApi } from "@/lib/api";
+import { toast } from "@/components/ui/toast";
 import {
   SequenceSortableList,
   shuffleSequence,
@@ -87,6 +88,14 @@ export function QuizReader({
     questions[0]?.id ?? null,
   );
   const [answers, setAnswers] = React.useState<Record<string, string>>({});
+  const [choiceResults, setChoiceResults] = React.useState<
+    Record<string, boolean>
+  >({});
+  const [checkingChoice, setCheckingChoice] = React.useState<
+    Record<string, boolean>
+  >({});
+  const [lockedNow, setLockedNow] = React.useState(false);
+  const isLocked = lockedNow || quiz.practiceLocked === true;
   const [sequenceOrders, setSequenceOrders] = React.useState<
     Record<string, string[]>
   >(() => {
@@ -97,7 +106,10 @@ export function QuizReader({
         q.sequenceItems &&
         q.sequenceItems.length > 0
       ) {
-        initial[q.id] = shuffleSequence(q.sequenceItems);
+        // Without the answers, the steps arrive already shuffled.
+        initial[q.id] = quiz.answersHidden
+          ? q.sequenceItems.map((item) => item.id)
+          : shuffleSequence(q.sequenceItems);
       }
     }
     return initial;
@@ -112,11 +124,43 @@ export function QuizReader({
     Record<string, boolean>
   >({});
 
-  const handleSelectChoice = (questionId: string, choiceId: string) => {
-    setAnswers((prev) => ({
-      ...prev,
-      [questionId]: choiceId,
-    }));
+  // The server checks every answer; null means it could not be checked.
+  const checkAnswer = async (
+    input: Parameters<typeof checkQuizAnswerApi>[1],
+  ): Promise<boolean | null> => {
+    try {
+      const result = await checkQuizAnswerApi(quiz.id ?? "", input);
+      return Boolean(result.isCorrect);
+    } catch (err) {
+      if (err instanceof ApiException && err.code === "QUIZ_PRACTICE_LOCKED") {
+        setLockedNow(true);
+      } else {
+        toast.error(t("checkFailed"));
+      }
+      return null;
+    }
+  };
+
+  const handleSelectChoice = async (questionId: string, choiceId: string) => {
+    if (checkingChoice[questionId]) return;
+    setAnswers((prev) => ({ ...prev, [questionId]: choiceId }));
+    setChoiceResults((prev) => {
+      const next = { ...prev };
+      delete next[questionId];
+      return next;
+    });
+    setCheckingChoice((prev) => ({ ...prev, [questionId]: true }));
+    const isCorrect = await checkAnswer({ questionId, choiceId });
+    if (isCorrect === null) {
+      setAnswers((prev) => {
+        const next = { ...prev };
+        delete next[questionId];
+        return next;
+      });
+    } else {
+      setChoiceResults((prev) => ({ ...prev, [questionId]: isCorrect }));
+    }
+    setCheckingChoice((prev) => ({ ...prev, [questionId]: false }));
   };
 
   const handleSequenceChange = (questionId: string, newIds: string[]) => {
@@ -137,39 +181,15 @@ export function QuizReader({
 
   const handleCheckSequence = async (question: ProcedureQuizQuestion) => {
     const questionId = question.id;
-    const current =
-      sequenceOrders[questionId] ||
-      (question.sequenceItems || []).map((s) => s.id);
-    const correct = (question.sequenceItems || []).map((s) => s.id);
-
     setCheckingSequence((prev) => ({ ...prev, [questionId]: true }));
-
-    let isCorrectResult = false;
-    const targetQuizId = quiz.id;
-
-    if (targetQuizId) {
-      try {
-        const res = await checkQuizAnswerApi(targetQuizId, {
-          questionId,
-          sequenceOrder: current,
-        });
-        isCorrectResult = Boolean(res.isCorrect);
-      } catch {
-        // Fallback to client check if backend route is unreachable or offline
-        isCorrectResult =
-          current.length === correct.length &&
-          current.length > 0 &&
-          current.every((id, idx) => id === correct[idx]);
-      }
-    } else {
-      isCorrectResult =
-        current.length === correct.length &&
-        current.length > 0 &&
-        current.every((id, idx) => id === correct[idx]);
+    const isCorrect = await checkAnswer({
+      questionId,
+      sequenceOrder: sequenceOrders[questionId] ?? [],
+    });
+    if (isCorrect !== null) {
+      setSequenceResults((prev) => ({ ...prev, [questionId]: isCorrect }));
+      setSequenceChecked((prev) => ({ ...prev, [questionId]: true }));
     }
-
-    setSequenceResults((prev) => ({ ...prev, [questionId]: isCorrectResult }));
-    setSequenceChecked((prev) => ({ ...prev, [questionId]: true }));
     setCheckingSequence((prev) => ({ ...prev, [questionId]: false }));
   };
 
@@ -192,15 +212,8 @@ export function QuizReader({
     });
   };
 
-  const isSequenceCorrect = (question: ProcedureQuizQuestion) => {
-    if (sequenceResults[question.id] !== undefined) {
-      return sequenceResults[question.id];
-    }
-    const current = sequenceOrders[question.id] || [];
-    const correct = (question.sequenceItems || []).map((s) => s.id);
-    if (current.length === 0 || current.length !== correct.length) return false;
-    return current.every((id, idx) => id === correct[idx]);
-  };
+  const isSequenceCorrect = (question: ProcedureQuizQuestion) =>
+    sequenceResults[question.id] === true;
 
   const correctLabel = locale === "es" ? "Correcta" : "Correct";
   const incorrectLabel = locale === "es" ? "Incorrecta" : "Incorrect";
@@ -214,16 +227,18 @@ export function QuizReader({
           {t("count", { count: questions.length })}
         </span>
       </h2>
-      <p className="doc-purpose">{t("intro")}</p>
+      <p className="doc-purpose">{isLocked ? t("locked") : t("intro")}</p>
 
       <ol className="mt-6 space-y-4">
-        {questions.map((q, i) => {
+        {(isLocked ? [] : questions).map((q, i) => {
           const isOpen = openId === q.id;
           const selectedChoiceId = answers[q.id];
-          const hasAnswered = Boolean(selectedChoiceId);
-          const hasCorrectId = Boolean(
-            q.correctChoiceId && q.correctChoiceId.trim(),
-          );
+          const result = choiceResults[q.id];
+          const isChecking = Boolean(checkingChoice[q.id]);
+          // Managers and admins have the answers, so a wrong pick also shows
+          // them the right one. Everyone else only learns "right" or "wrong".
+          const correctId =
+            result === true ? selectedChoiceId : q.correctChoiceId?.trim();
 
           return (
             <li
@@ -274,8 +289,13 @@ export function QuizReader({
                           handleSequenceChange(q.id, newIds)
                         }
                         locale={locale}
+                        disabled={checkingSequence[q.id]}
                         isReview={Boolean(sequenceChecked[q.id])}
-                        correctIds={(q.sequenceItems || []).map((s) => s.id)}
+                        correctIds={
+                          isSequenceCorrect(q)
+                            ? sequenceOrders[q.id]
+                            : undefined
+                        }
                       />
                       <div className="flex flex-wrap items-center gap-3 pt-2">
                         <button
@@ -337,50 +357,47 @@ export function QuizReader({
                       {(q.choices || []).map((c) => {
                         const isSelected = selectedChoiceId === c.id;
                         const isCorrect =
-                          hasCorrectId && c.id === q.correctChoiceId;
-                        const isWrongSelection =
-                          hasAnswered &&
-                          isSelected &&
-                          hasCorrectId &&
-                          !isCorrect;
+                          result !== undefined && c.id === correctId;
+                        const isWrongSelection = isSelected && result === false;
 
                         let stateStyle =
                           "border border-[var(--line-2)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--line-3)] hover:bg-[var(--panel)]";
                         let badge = null;
 
-                        if (hasCorrectId) {
-                          if (hasAnswered && isCorrect) {
-                            stateStyle =
-                              "border-2 border-[var(--ok)] bg-[var(--ok-tint)] text-[var(--ink)]";
+                        if (isCorrect) {
+                          stateStyle =
+                            "border-2 border-[var(--ok)] bg-[var(--ok-tint)] text-[var(--ink)]";
+                          badge = (
+                            <span className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--ok)]/15 px-3 py-2 text-xs font-semibold text-[var(--ok)]">
+                              <LuCheck
+                                className="size-4 stroke-[3]"
+                                aria-hidden="true"
+                              />
+                              {correctLabel}
+                            </span>
+                          );
+                        } else if (isWrongSelection) {
+                          stateStyle =
+                            "border-2 border-[var(--bad)] bg-[var(--bad-tint)] text-[var(--ink)]";
+                          badge = (
+                            <span className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--bad)]/15 px-3 py-2 text-xs font-semibold text-[var(--bad)]">
+                              <LuX
+                                className="size-4 stroke-[3]"
+                                aria-hidden="true"
+                              />
+                              {incorrectLabel}
+                            </span>
+                          );
+                        } else if (isSelected) {
+                          stateStyle =
+                            "border-2 border-[var(--brand-600)] bg-[var(--brand-tint)]/25 text-[var(--ink)]";
+                          if (isChecking) {
                             badge = (
-                              <span className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--ok)]/15 px-3 py-2 text-xs font-semibold text-[var(--ok)]">
-                                <LuCheck
-                                  className="size-4 stroke-[3]"
-                                  aria-hidden="true"
-                                />
-                                {correctLabel}
-                              </span>
+                              <LuLoader
+                                className="size-4 animate-spin text-[var(--ink-3)]"
+                                aria-hidden="true"
+                              />
                             );
-                          } else if (isWrongSelection) {
-                            stateStyle =
-                              "border-2 border-[var(--bad)] bg-[var(--bad-tint)] text-[var(--ink)]";
-                            badge = (
-                              <span className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--bad)]/15 px-3 py-2 text-xs font-semibold text-[var(--bad)]">
-                                <LuX
-                                  className="size-4 stroke-[3]"
-                                  aria-hidden="true"
-                                />
-                                {incorrectLabel}
-                              </span>
-                            );
-                          } else if (isSelected) {
-                            stateStyle =
-                              "border-2 border-[var(--brand-600)] bg-[var(--brand-tint)]/25 text-[var(--ink)]";
-                          }
-                        } else {
-                          if (isSelected) {
-                            stateStyle =
-                              "border-2 border-[var(--brand-600)] bg-[var(--brand-tint)]/25 text-[var(--ink)]";
                           }
                         }
 
@@ -388,6 +405,7 @@ export function QuizReader({
                           <button
                             key={c.id}
                             type="button"
+                            disabled={isChecking}
                             onClick={() => handleSelectChoice(q.id, c.id)}
                             className={cn(
                               "flex w-full cursor-pointer items-center gap-4 rounded-[var(--radius-md)] px-4 py-3 sm:py-4 text-left text-sm sm:text-base font-medium transition-all select-none focus:outline-none",
@@ -396,9 +414,7 @@ export function QuizReader({
                           >
                             <RadioDot
                               selected={isSelected}
-                              isCorrect={
-                                hasCorrectId && hasAnswered && isCorrect
-                              }
+                              isCorrect={isCorrect}
                               isWrong={isWrongSelection}
                             />
                             <span className="flex-1 leading-snug text-[var(--ink)]">

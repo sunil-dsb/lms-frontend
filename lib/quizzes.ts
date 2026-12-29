@@ -23,6 +23,10 @@ export interface Quiz {
   questions: ProcedureQuizQuestion[];
   /** Legacy compatibility field; quizzes are treated as attached. */
   attached: boolean;
+  /** The server left the correct answers out: this person takes the quiz. */
+  answersHidden?: boolean;
+  /** Practice is off until the same questions are passed in a course. */
+  practiceLocked?: boolean;
   createdAt: string;
   updatedAt: string;
 }

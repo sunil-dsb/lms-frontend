@@ -117,6 +117,15 @@ export function ChapterLearnView({
         // chapter, or the course finished meanwhile): safe to move on.
         const alreadyDone =
           err instanceof ApiException && ALREADY_DONE_CODES.has(err.code);
+        // A quiz was added to the chapter after this page was opened.
+        if (
+          err instanceof ApiException &&
+          err.code === "QUIZ_ANSWERS_REQUIRED"
+        ) {
+          navigate(`${effectiveBasePath}?chapter=${chapterNumber}&mode=quiz`);
+          setIsAdvancing(false);
+          return;
+        }
         if (!alreadyDone) {
           toast.error(
             locale === "es"

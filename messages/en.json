@@ -317,7 +317,9 @@
         "checkOrder": "Check order",
         "orderCorrect": "All steps are in the correct sequence!",
         "orderIncorrect": "The order is not quite right yet. Drag or use arrows to rearrange.",
-        "shuffleAgain": "Shuffle again"
+        "shuffleAgain": "Shuffle again",
+        "locked": "This quick check opens once you've passed the same quiz in your course.",
+        "checkFailed": "Could not check your answer. Please try again."
       }
     },
     "training": {

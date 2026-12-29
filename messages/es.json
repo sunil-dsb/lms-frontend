@@ -317,7 +317,9 @@
         "checkOrder": "Verificar orden",
         "orderCorrect": "¡Todos los pasos están en el orden correcto!",
         "orderIncorrect": "El orden aún no es correcto. Arrastra o usa las flechas para reordenar.",
-        "shuffleAgain": "Mezclar de nuevo"
+        "shuffleAgain": "Mezclar de nuevo",
+        "locked": "Esta práctica se abre cuando apruebes el mismo cuestionario en tu curso.",
+        "checkFailed": "No se pudo comprobar tu respuesta. Inténtalo de nuevo."
       }
     },
     "training": {

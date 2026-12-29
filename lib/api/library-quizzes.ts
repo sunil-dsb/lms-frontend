@@ -53,7 +53,21 @@ function normalizeQuiz(raw: any): Quiz {
     attached: raw.attached ?? true,
     createdAt: raw.createdAt || new Date().toISOString(),
     updatedAt: raw.updatedAt || new Date().toISOString(),
+    ...(raw.answersHidden
+      ? { answersHidden: true, practiceLocked: Boolean(raw.practiceLocked) }
+      : {}),
   };
+}
+
+/** Quizzes the server sent without answers, for people who take them. They stay
+ *  out of the stored quizzes: the editors read those, and would save a quiz with
+ *  no correct answers and its steps in the wrong order. */
+const practiceQuizzes = new Map<string, Quiz>();
+
+/** The quiz to show on a procedure page for whoever is signed in. */
+export function getPracticeQuiz(id: string | null): Quiz | null {
+  if (!id) return null;
+  return practiceQuizzes.get(id) ?? getQuizById(id);
 }
 
 /** Look up every quiz in the centralised store / backend API.
@@ -139,6 +153,15 @@ export async function fetchQuizById(id: string): Promise<Quiz | null> {
       if (raw && (raw.id || raw.questions)) {
         const q = normalizeQuiz(raw);
         const store = getQuizzesStore();
+        if (q.answersHidden) {
+          practiceQuizzes.set(q.id, q);
+          setStored(
+            "quizzes",
+            store.filter((s) => s.id !== q.id),
+          );
+          return q;
+        }
+        practiceQuizzes.delete(q.id);
         const idx = store.findIndex((s) => s.id === q.id);
         if (idx !== -1) {
           store[idx] = q;
@@ -408,8 +431,8 @@ export async function deleteQuiz(id: string): Promise<{ ok: true }> {
   return { ok: true };
 }
 
-/** Check an answer via POST /api/v1/quizzes/:id/check-answer.
- *  Validates sequence order or multiple-choice answer against server state. */
+/** Check one practice answer via POST /api/v1/quizzes/:id/check-answer. Refused
+ *  with `QUIZ_PRACTICE_LOCKED` while a course still has to be passed with it. */
 export async function checkQuizAnswerApi(
   quizId: string,
   input: { questionId: string; sequenceOrder?: string[]; choiceId?: string },
@@ -418,26 +441,6 @@ export async function checkQuizAnswerApi(
     `/api/v1/quizzes/${quizId}/check-answer`,
     input,
   );
-  const data = res.data?.data ?? res.data;
-  return data;
-}
-
-/** Check batch answers via POST /api/v1/quizzes/:id/check-answers in 1 single call. */
-export async function checkQuizBatchAnswersApi(
-  quizId: string,
-  answers: Array<{
-    questionId: string;
-    sequenceOrder?: string[];
-    choiceId?: string;
-  }>,
-): Promise<{
-  score: number;
-  total: number;
-  results: Array<{ questionId: string; isCorrect: boolean; type: string }>;
-}> {
-  const res = await http.post<any>(`/api/v1/quizzes/${quizId}/check-answers`, {
-    answers,
-  });
   const data = res.data?.data ?? res.data;
   return data;
 }
