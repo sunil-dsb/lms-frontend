@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { LoadingButton } from "@/components/ui/loading-button";
 import { PageHeader } from "@/components/admin/page-header";
 import { LuUserPlus } from "react-icons/lu";
 import {
@@ -599,18 +600,15 @@ export function NewEmployeeForm({
               {t("cancel")}
             </Button>
           </Link>
-          <Button
+          <LoadingButton
             type="submit"
-            disabled={
-              isPending ||
-              isLoadingLocations ||
-              isLoadingRoles ||
-              isLoadingStations
-            }
+            loading={isPending}
+            loadingLabel={t("submitting")}
+            disabled={isLoadingLocations || isLoadingRoles || isLoadingStations}
             icon={LuUserPlus}
           >
-            {isPending ? t("submitting") : t("submit")}
-          </Button>
+            {t("submit")}
+          </LoadingButton>
         </div>
       </form>
     </div>

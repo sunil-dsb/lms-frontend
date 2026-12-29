@@ -63,6 +63,8 @@ export function ResetPasswordForm({
     return () => clearInterval(interval);
   }, [resendCooldown]);
 
+  const [resending, setResending] = React.useState(false);
+
   const isCodeComplete = /^\d{6}$/.test(code);
   const isMinLength = password.length >= 8;
   const isMatching = password.length > 0 && password === confirmPassword;
@@ -99,8 +101,9 @@ export function ResetPasswordForm({
   }
 
   async function handleResendCode(): Promise<void> {
-    if (resendCooldown > 0 || !email.trim()) return;
+    if (resending || resendCooldown > 0 || !email.trim()) return;
     setError(null);
+    setResending(true);
     try {
       await requestPasswordReset({ email: email.trim() });
       setResendCooldown(60);
@@ -108,6 +111,8 @@ export function ResetPasswordForm({
       setTimeout(() => setResendSuccess(false), 4000);
     } catch (err: any) {
       setError(err?.message || t("errorGeneric"));
+    } finally {
+      setResending(false);
     }
   }
 
@@ -308,18 +313,29 @@ export function ResetPasswordForm({
               <button
                 type="button"
                 onClick={handleResendCode}
-                disabled={resendCooldown > 0 || isPending || !email.trim()}
-                className={`font-semibold transition-colors ${
+                disabled={
+                  resending || resendCooldown > 0 || isPending || !email.trim()
+                }
+                aria-busy={resending || undefined}
+                className={`inline-flex items-center gap-1 font-semibold transition-colors ${
                   resendCooldown > 0 || !email.trim()
                     ? "text-[var(--color-ink-3)] cursor-not-allowed"
                     : "text-[var(--color-brand-600)] hover:underline cursor-pointer"
                 }`}
               >
-                {resendSuccess
-                  ? "Code sent!"
-                  : resendCooldown > 0
-                    ? `Resend in ${resendCooldown}s`
-                    : "Resend code"}
+                {resending ? (
+                  <LuLoader
+                    className="size-3 animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : null}
+                {resending
+                  ? "Sending…"
+                  : resendSuccess
+                    ? "Code sent!"
+                    : resendCooldown > 0
+                      ? `Resend in ${resendCooldown}s`
+                      : "Resend code"}
               </button>
             </div>
           </div>

@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useTransition } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { LuCircleAlert } from "react-icons/lu";
+import { LuCircleAlert, LuLoader } from "react-icons/lu";
 import { LoadingButton } from "@/components/ui/loading-button";
 import { ErrorState } from "@/components/ui/error-state";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -575,10 +575,17 @@ export default function CompleteProfilePage() {
                     <button
                       type="button"
                       disabled={submitting}
+                      aria-busy={submitting || undefined}
                       onClick={handleSubmit}
-                      className="h-12 flex-1 rounded-full bg-[#d4472a] text-sm font-medium text-white hover:bg-[#b83b21] disabled:opacity-50"
+                      className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[#d4472a] text-sm font-medium text-white hover:bg-[#b83b21] disabled:opacity-50"
                     >
-                      {submitting ? "Saving..." : "Complete profile"}
+                      {submitting ? (
+                        <LuLoader
+                          className="size-4 animate-spin"
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                      {submitting ? "Saving…" : "Complete profile"}
                     </button>
                   </div>
                 </div>

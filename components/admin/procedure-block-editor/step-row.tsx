@@ -6,6 +6,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { useSortable } from "@dnd-kit/sortable";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { LoadingButton } from "@/components/ui/loading-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RowActions } from "@/components/ui/row-actions";
@@ -484,19 +485,17 @@ export function StepRow({
                   className="hidden"
                   aria-hidden="true"
                 />
-                <Button
-                  type="button"
+                <LoadingButton
                   variant="secondary"
                   size="sm"
-                  disabled={upload.state === "uploading"}
+                  loading={upload.state === "uploading"}
+                  loadingLabel={tComp("video.uploading")}
                   onClick={() => videoFileRef.current?.click()}
                   className="gap-1 text-sm"
                 >
                   <LuCloudUpload aria-hidden="true" />
-                  {upload.state === "uploading"
-                    ? tComp("video.uploading")
-                    : tComp("video.uploadChange")}
-                </Button>
+                  {tComp("video.uploadChange")}
+                </LoadingButton>
               </div>
             </Field>
             {upload.state === "uploading" && (

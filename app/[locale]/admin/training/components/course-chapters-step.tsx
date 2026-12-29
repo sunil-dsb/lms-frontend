@@ -617,11 +617,11 @@ export function CourseChaptersStep({
             >
               {isEs ? "Cancelar" : "Cancel"}
             </Button>
-            <Button
-              type="button"
+            <LoadingButton
               variant="destructive"
               size="sm"
-              disabled={isDeletingLocal}
+              loading={isDeletingLocal}
+              loadingLabel={isEs ? "Eliminando…" : "Deleting…"}
               onClick={async () => {
                 if (!chapterToDelete) return;
                 setIsDeletingLocal(true);
@@ -633,14 +633,8 @@ export function CourseChaptersStep({
                 }
               }}
             >
-              {isDeletingLocal
-                ? isEs
-                  ? "Eliminando..."
-                  : "Deleting..."
-                : isEs
-                  ? "¿Eliminar este capítulo?"
-                  : "Delete this chapter?"}
-            </Button>
+              {isEs ? "¿Eliminar este capítulo?" : "Delete this chapter?"}
+            </LoadingButton>
           </ModalFooter>
         </Modal>
       </div>

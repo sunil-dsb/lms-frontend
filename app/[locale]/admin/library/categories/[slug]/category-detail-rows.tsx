@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getSubcategoryIcon } from "@/lib/category-icons";
 import type { Category, Procedure, Subcategory } from "@/lib/types";
 import { Button } from "@/components/ui/button";
+import { LoadingButton } from "@/components/ui/loading-button";
 import {
   Modal,
   ModalBody,
@@ -330,7 +331,13 @@ export function SubcategoryAccordion({
         </div>
       )}
 
-      <Modal open={renameOpen} onClose={closeRename} size="md">
+      <Modal
+        open={renameOpen}
+        onClose={() => {
+          if (!pending) closeRename();
+        }}
+        size="md"
+      >
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -345,11 +352,13 @@ export function SubcategoryAccordion({
                 ? "Cambia el nombre en cualquiera de los dos idiomas."
                 : "Change the name in either language."
             }
-            onClose={closeRename}
+            onClose={() => {
+              if (!pending) closeRename();
+            }}
             closeLabel={isEs ? "Cerrar" : "Close"}
           />
           <ModalBody className="max-h-[calc(100dvh-14rem)] overscroll-contain space-y-4">
-            <div className="space-y-2">
+            <fieldset disabled={pending} className="min-w-0 space-y-2">
               <BilingualInput
                 label={isEs ? "Nombre de la subcategoría" : "Subcategory name"}
                 value={draft}
@@ -370,7 +379,7 @@ export function SubcategoryAccordion({
                   {error}
                 </p>
               ) : null}
-            </div>
+            </fieldset>
           </ModalBody>
           <ModalFooter className="mb-3">
             <Button
@@ -381,14 +390,14 @@ export function SubcategoryAccordion({
             >
               {isEs ? "Cancelar" : "Cancel"}
             </Button>
-            <Button
+            <LoadingButton
               type="submit"
-              variant="primary"
-              disabled={pending}
+              loading={pending}
+              loadingLabel={isEs ? "Guardando…" : "Saving…"}
               className="font-semibold"
             >
               {isEs ? "Guardar" : "Save"}
-            </Button>
+            </LoadingButton>
           </ModalFooter>
         </form>
       </Modal>

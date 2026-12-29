@@ -14,6 +14,7 @@ import {
 import { useMe } from "@/services/auth/hooks";
 import { canAccessAdminPortal } from "@/lib/rbac";
 import { Pagination } from "@/components/ui/pagination";
+import { LuLoader } from "react-icons/lu";
 
 const PAGE_SIZE = 15;
 
@@ -205,10 +206,14 @@ export default function NotificationsPage() {
             <button
               type="button"
               disabled={markAllMutation.isPending}
+              aria-busy={markAllMutation.isPending || undefined}
               onClick={() => markAllMutation.mutate()}
-              className="text-xs font-medium text-[var(--color-brand-600)] hover:underline disabled:opacity-50"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--color-brand-600)] hover:underline disabled:opacity-50"
             >
-              {markAllMutation.isPending ? "Marking..." : "Mark all read"}
+              {markAllMutation.isPending ? (
+                <LuLoader className="size-3 animate-spin" aria-hidden="true" />
+              ) : null}
+              {markAllMutation.isPending ? "Marking…" : "Mark all read"}
             </button>
           )}
         </div>

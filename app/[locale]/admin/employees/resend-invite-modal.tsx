@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Modal, ModalBody, ModalFooter } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
+import { LoadingButton } from "@/components/ui/loading-button";
 import { Avatar } from "@/components/ui/avatar";
 import { StatusPill } from "@/components/ui/status-pill";
 import { resendInvite } from "@/services/employees/api";
@@ -113,7 +114,9 @@ export function ResendInviteModal({
   return (
     <Modal
       open={open}
-      onClose={onClose}
+      onClose={() => {
+        if (!isPending) onClose();
+      }}
       size="md"
       className="max-w-[520px] w-full"
     >
@@ -124,6 +127,7 @@ export function ResendInviteModal({
             <button
               type="button"
               onClick={onClose}
+              disabled={isPending}
               className="absolute right-4 top-4 rounded-full p-2 text-[var(--color-ink-3)] hover:bg-[var(--color-panel)] hover:text-[var(--color-ink)] transition-colors focus:outline-none"
               aria-label="Close"
             >
@@ -196,15 +200,14 @@ export function ResendInviteModal({
             >
               {t("actionsCancel")}
             </Button>
-            <Button
-              type="button"
-              variant="primary"
+            <LoadingButton
               onClick={() => void handleSend()}
-              disabled={isPending}
+              loading={isPending}
+              loadingLabel={t("resendModalSending")}
               icon={LuSend}
             >
-              {isPending ? t("resendModalSending") : t("resendModalConfirmBtn")}
-            </Button>
+              {t("resendModalConfirmBtn")}
+            </LoadingButton>
           </ModalFooter>
         </>
       ) : (

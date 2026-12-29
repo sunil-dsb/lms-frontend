@@ -3,6 +3,7 @@
 import * as React from "react";
 import { LuGraduationCap, LuTrash2, LuUpload } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
+import { LoadingButton } from "@/components/ui/loading-button";
 import { toast } from "@/components/ui/toast";
 import { uploadMedia } from "@/lib/api";
 
@@ -164,26 +165,22 @@ export function CourseCoverPicker({
         </div>
 
         <div className="ml-auto flex shrink-0 flex-wrap items-center gap-2">
-          <Button
-            type="button"
+          <LoadingButton
             variant="secondary"
             size="sm"
             icon={LuUpload}
-            disabled={uploading}
+            loading={uploading}
+            loadingLabel={isEs ? "Subiendo…" : "Uploading…"}
             onClick={pick}
           >
-            {uploading
+            {imageUrl
               ? isEs
-                ? "Subiendo…"
-                : "Uploading…"
-              : imageUrl
-                ? isEs
-                  ? "Cambiar imagen"
-                  : "Change image"
-                : isEs
-                  ? "Subir imagen"
-                  : "Upload image"}
-          </Button>
+                ? "Cambiar imagen"
+                : "Change image"
+              : isEs
+                ? "Subir imagen"
+                : "Upload image"}
+          </LoadingButton>
           {imageUrl && !uploading ? (
             <Button
               type="button"

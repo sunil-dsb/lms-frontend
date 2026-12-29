@@ -18,6 +18,7 @@ import {
   LuUserPlus,
   LuUsers,
   LuX,
+  LuLoader,
 } from "react-icons/lu";
 import { Icon } from "@/components/ui/icon";
 import { useSignOut } from "@/lib/use-sign-out";
@@ -200,11 +201,6 @@ export function Sidebar({
 }: SidebarProps): React.ReactElement {
   const isEs = locale === "es";
   const { signingOut, signOut } = useSignOut(locale);
-
-  function handleSignOut(): Promise<void> {
-    onNavigate();
-    return signOut();
-  }
   const systemRole = normalizeRole(employee.role);
   const supervisorLocked =
     systemRole === "supervisor" && employee.supervisorPortalUnlocked !== true;
@@ -346,8 +342,9 @@ export function Sidebar({
             and can clear the HttpOnly session cookie directly. */}
         <button
           type="button"
-          onClick={handleSignOut}
+          onClick={signOut}
           disabled={signingOut}
+          aria-busy={signingOut || undefined}
           aria-label={signOutLabel}
           title={signOutLabel}
           className={cn(
@@ -358,7 +355,11 @@ export function Sidebar({
             "disabled:cursor-not-allowed disabled:opacity-50",
           )}
         >
-          <LuLogOut aria-hidden="true" className="text-md" />
+          {signingOut ? (
+            <LuLoader aria-hidden="true" className="text-md animate-spin" />
+          ) : (
+            <LuLogOut aria-hidden="true" className="text-md" />
+          )}
         </button>
       </div>
     </aside>

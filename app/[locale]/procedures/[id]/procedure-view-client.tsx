@@ -42,6 +42,7 @@ import {
   LuCopy,
   LuEllipsisVertical,
   LuLogOut,
+  LuLoader,
 } from "react-icons/lu";
 
 interface ProcedureViewClientProps {
@@ -505,9 +506,20 @@ export function ProcedureViewClient({
                           role="menuitem"
                           onClick={signOut}
                           disabled={signingOut}
+                          aria-busy={signingOut || undefined}
                           className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-[var(--color-bad)] hover:bg-[var(--color-bad-tint)] transition-colors mt-1 border-t border-[var(--color-line)] pt-2"
                         >
-                          <LuLogOut aria-hidden="true" className="text-base" />
+                          {signingOut ? (
+                            <LuLoader
+                              aria-hidden="true"
+                              className="text-base animate-spin"
+                            />
+                          ) : (
+                            <LuLogOut
+                              aria-hidden="true"
+                              className="text-base"
+                            />
+                          )}
                           <span>
                             {locale === "es" ? "Cerrar sesión" : "Sign out"}
                           </span>

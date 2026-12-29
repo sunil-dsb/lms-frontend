@@ -13,6 +13,7 @@ import {
   resolveNotificationHref,
   type NotificationItem,
 } from "@/lib/api/notifications";
+import { LuLoader } from "react-icons/lu";
 
 function formatRelativeTime(iso: string): string {
   const diffMs = Date.now() - new Date(iso).getTime();
@@ -261,10 +262,17 @@ export function NotificationBell({
               <button
                 type="button"
                 disabled={markAllMutation.isPending}
+                aria-busy={markAllMutation.isPending || undefined}
                 onClick={() => markAllMutation.mutate()}
-                className="text-xs font-medium text-[var(--color-brand-600)] hover:underline disabled:opacity-50"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[var(--color-brand-600)] hover:underline disabled:opacity-50"
               >
-                {markAllMutation.isPending ? "Marking..." : "Mark all read"}
+                {markAllMutation.isPending ? (
+                  <LuLoader
+                    className="size-3 animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : null}
+                {markAllMutation.isPending ? "Marking…" : "Mark all read"}
               </button>
             )}
           </div>

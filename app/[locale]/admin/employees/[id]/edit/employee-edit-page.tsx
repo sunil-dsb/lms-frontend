@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { LuSave } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
+import { LoadingButton } from "@/components/ui/loading-button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/admin/page-header";
@@ -483,9 +484,14 @@ export function EmployeeEditPage({
           >
             {t("cancel")}
           </Button>
-          <Button type="submit" disabled={pending} icon={LuSave}>
-            {pending ? t("saving") : t("save")}
-          </Button>
+          <LoadingButton
+            type="submit"
+            loading={pending}
+            loadingLabel={t("saving")}
+            icon={LuSave}
+          >
+            {t("save")}
+          </LoadingButton>
         </div>
       </form>
       {pendingLocationId ? (

@@ -3,7 +3,13 @@
 import * as React from "react";
 import Link from "next/link";
 import { flushSync } from "react-dom";
-import { LuArrowUpRight, LuLogOut, LuMoon, LuUserRound } from "react-icons/lu";
+import {
+  LuArrowUpRight,
+  LuLogOut,
+  LuMoon,
+  LuUserRound,
+  LuLoader,
+} from "react-icons/lu";
 import { LocaleSwitch } from "@/components/ui/locale-switch";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { EmployeeTopBarBackButton } from "./employee-top-bar-back-button";
@@ -48,11 +54,6 @@ export function EmployeeTopBar({
   const { signingOut, signOut } = useSignOut(locale);
   const menuRef = React.useRef<HTMLDivElement>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
-
-  function handleSignOut(): Promise<void> {
-    setIsOpen(false);
-    return signOut();
-  }
 
   // Sync theme with document & cookie
   React.useEffect(() => {
@@ -287,15 +288,23 @@ export function EmployeeTopBar({
               <div className="pt-1">
                 <button
                   type="button"
-                  onClick={handleSignOut}
+                  onClick={signOut}
                   disabled={signingOut}
+                  aria-busy={signingOut || undefined}
                   className="flex items-center text-xs sm:text-sm font-semibold text-[var(--color-brand-600)] hover:text-[var(--color-brand-700)] transition-colors cursor-pointer w-full text-left disabled:cursor-not-allowed disabled:opacity-50"
                   style={{ gap: "10px" }}
                 >
-                  <LuLogOut
-                    className="size-4 shrink-0 text-[var(--color-brand-600)]"
-                    aria-hidden="true"
-                  />
+                  {signingOut ? (
+                    <LuLoader
+                      className="size-4 shrink-0 animate-spin text-[var(--color-brand-600)]"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <LuLogOut
+                      className="size-4 shrink-0 text-[var(--color-brand-600)]"
+                      aria-hidden="true"
+                    />
+                  )}
                   <span>{labels.signOut}</span>
                 </button>
               </div>
