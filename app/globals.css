@@ -112,6 +112,7 @@
 @import "./lms/cook-mode.css" layer(components);
 @import "./lms/cook-mode-detail.css" layer(components);
 @import "./lms/cook-mode-navigation.css" layer(components);
+@import "./lms/admin-reading.css" layer(components);
 
 /* ============================================================
    Baysics LMS — design tokens

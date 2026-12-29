@@ -1,0 +1,92 @@
+/* ============================================================
+   ADMIN READING
+   How a procedure or chapter reads inside the admin panel: a clear type
+   scale, comfortable lines and more space between sections. Scoped to
+   .admin-page, so the employee reader is unchanged.
+   ============================================================ */
+
+@media screen {
+  .admin-page .doc .doc-purpose {
+    max-width: 62ch;
+    font-size: clamp(1.0625rem, 3.8vw, 1.125rem);
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+
+  /* Sections */
+  .admin-page .doc .doc-sec {
+    margin-top: var(--s-12);
+  }
+
+  .admin-page .doc .doc-sec > h2 {
+    margin-bottom: var(--s-4);
+    font-size: clamp(1.375rem, 5vw, 1.5rem);
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+  }
+
+  .admin-page .doc .doc-sec > h3 {
+    margin-bottom: var(--s-2);
+    font-size: 1.125rem;
+    font-weight: 650;
+    line-height: 1.35;
+  }
+
+  .admin-page .doc .doc-sec > * + h3 {
+    margin-top: var(--s-8);
+  }
+
+  /* Paragraphs, bullets and notes */
+  .admin-page .doc .doc-sec > p,
+  .admin-page .doc .triggers li,
+  .admin-page .doc .note-block p {
+    font-size: 1.0625rem;
+    line-height: 1.65;
+  }
+
+  .admin-page .doc .doc-sec > * + p,
+  .admin-page .doc .doc-sec > * + .triggers,
+  .admin-page .doc .doc-sec > * + .note-block,
+  .admin-page .doc .doc-sec > * + .shot {
+    margin-top: var(--s-5);
+  }
+
+  .admin-page .doc .triggers {
+    gap: var(--s-3);
+  }
+
+  .admin-page .doc .triggers li {
+    grid-template-columns: 6px 1fr;
+    gap: var(--s-3);
+  }
+
+  .admin-page .doc .triggers li::before {
+    margin-top: calc(0.5lh - 3px);
+    background: var(--brand-600);
+    opacity: 0.55;
+  }
+
+  .admin-page .doc .note-block {
+    padding: var(--s-4) var(--s-5);
+    border-radius: var(--r-lg);
+  }
+}
+
+/* Text keeps clear of the card edge on a phone. */
+@media screen and (width < 600px) {
+  .admin-page .doc .doc-sec,
+  .admin-page .doc .doc-head,
+  .admin-page .doc .doc-purpose {
+    padding-right: var(--s-4);
+    padding-left: var(--s-4);
+  }
+}
+
+/* The last line of a chapter does not sit on the card's bottom edge. */
+@media screen {
+  .admin-page .doc.chapter-column,
+  .admin-page .chapter-column:not(.doc) .doc {
+    padding-bottom: var(--s-6);
+  }
+}
