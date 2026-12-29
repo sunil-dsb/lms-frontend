@@ -40,8 +40,8 @@ export default async function AdminLibraryDetailPage({
   }
 
   return (
-    // Matches the demo procedure view reading column width (`max-w-doc`).
-    <div className="mx-auto max-w-doc space-y-6 pb-12">
+    // The buttons span the page; the document keeps its own reading width.
+    <div className="mx-auto w-full max-w-page space-y-6 pb-12">
       <AdminProcedureDetailLoader locale={locale} id={id} employee={employee} />
     </div>
   );

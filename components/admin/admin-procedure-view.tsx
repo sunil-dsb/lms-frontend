@@ -222,7 +222,7 @@ export function AdminProcedureView({
   }, [proc]);
 
   return (
-    <div className="mx-auto w-full max-w-doc space-y-4 sm:space-y-6 overflow-hidden">
+    <div className="w-full space-y-4 sm:space-y-6 overflow-hidden">
       {/* Top chrome bar: back arrow + breadcrumb on the left, Edit + kebab on the right */}
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         <div className="flex items-center gap-2 sm:gap-2 shrink-0">

@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
  */
 export function AdminProcedureDetailSkeleton(): React.ReactElement {
   return (
-    <div aria-hidden="true" className="mx-auto w-full max-w-doc space-y-6">
+    <div aria-hidden="true" className="w-full space-y-6">
       {/* Top chrome bar: back link left, Start cooking + Edit + kebab right */}
       <div className="flex items-center justify-between gap-3">
         <Skeleton className="h-5 w-[96px] rounded-[var(--radius-md)]" />
@@ -26,23 +26,23 @@ export function AdminProcedureDetailSkeleton(): React.ReactElement {
       </div>
 
       {/* Doc head: icon tile + category + title */}
-      <div className="space-y-3 pt-2">
+      <div className="mx-auto w-full max-w-doc space-y-3 pt-2">
         <Skeleton className="size-12 rounded-[var(--radius-md)]" />
         <Skeleton className="h-4 w-20" />
         <Skeleton className="h-10 w-3/5 rounded-[var(--radius-md)]" />
       </div>
 
       {/* Allergen banner */}
-      <Skeleton className="h-[96px] w-full rounded-[var(--radius-lg)] bg-[var(--color-warn-tint)]" />
+      <Skeleton className="mx-auto h-[96px] w-full max-w-doc rounded-[var(--radius-lg)] bg-[var(--color-warn-tint)]" />
 
       {/* Purpose lines */}
-      <div className="space-y-2">
+      <div className="mx-auto w-full max-w-doc space-y-2">
         <Skeleton className="h-4 w-full bg-[var(--color-panel)]" />
         <Skeleton className="h-4 w-2/3 bg-[var(--color-panel)]" />
       </div>
 
       {/* Yield section: heading + batch pills + facts grid */}
-      <div className="space-y-3">
+      <div className="mx-auto w-full max-w-doc space-y-3">
         <Skeleton className="h-6 w-[96px] rounded-[var(--radius-md)]" />
         <div className="flex items-center gap-2">
           <Skeleton className="h-4 w-12" />
@@ -61,7 +61,7 @@ export function AdminProcedureDetailSkeleton(): React.ReactElement {
       </div>
 
       {/* Body blocks: numbered steps */}
-      <div className="space-y-4">
+      <div className="mx-auto w-full max-w-doc space-y-4">
         <Skeleton className="h-6 w-[160px] rounded-[var(--radius-md)]" />
         {[0, 1, 2].map((i) => (
           <div key={i} className="flex items-start gap-3">

@@ -11,7 +11,7 @@ import { AdminProcedureDetailSkeleton } from "@/components/admin/admin-procedure
  */
 export default function AdminLibraryDetailLoading(): React.ReactElement {
   return (
-    <div className="mx-auto max-w-doc space-y-6 pb-12">
+    <div className="mx-auto w-full max-w-page space-y-6 pb-12">
       <AdminProcedureDetailSkeleton />
     </div>
   );
