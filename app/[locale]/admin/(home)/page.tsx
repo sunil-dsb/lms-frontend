@@ -613,7 +613,7 @@ export default async function AdminHomePage({
     ...recentProcedures(procedures, 3).map((p) => ({
       key: `proc-${p.id}`,
       updatedAt: new Date(p.updatedAt).getTime(),
-      href: `/${locale}/procedures/${p.slug}`,
+      href: `/${locale}/admin/library/${p.slug}`,
       title: titleOf(p, locale),
       cover: coverOf(p, locale),
       icon: p.category ? getCategoryIcon(p.category) : LuFileText,
