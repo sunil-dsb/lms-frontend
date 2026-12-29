@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
+  LuArrowLeft,
   LuChevronLeft,
   LuChevronRight,
   LuCheck,
@@ -535,7 +536,7 @@ export function ChapterQuizView({
       enableCopyProtection={!canBypassCopyProtection}
       enablePrintProtection={!canBypassCopyProtection}
     >
-      <div className="relative min-h-screen bg-[var(--color-bg)]">
+      <div className="course-screen relative min-h-screen bg-[var(--color-bg)]">
         <main
           className="mx-auto w-full max-w-doc space-y-5 px-4 pt-5 sm:px-6 sm:pt-6"
           style={{ paddingBottom: "120px" }}
@@ -559,7 +560,11 @@ export function ChapterQuizView({
               disabled={isSubmitting}
               className="inline-flex min-h-tap items-center gap-2 text-sm font-semibold text-[var(--color-ink-2)] hover:text-[var(--color-ink)] transition-colors active:translate-x-[-2px] disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <LuChevronLeft className="text-lg" aria-hidden="true" />
+              {sidebarOffsetPx > 0 ? (
+                <LuArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <LuChevronLeft className="text-lg" aria-hidden="true" />
+              )}
               <span>
                 {isEs
                   ? `Capítulo ${chapterNumber} · Pregunta ${currentIndex + 1} de ${totalQuestions}`
@@ -684,7 +689,7 @@ export function ChapterQuizView({
 
           {/* Question Eyebrow & Prompt */}
           <div
-            className={`space-y-3 ${totalQuestions > 1 ? "pt-2" : "pt-4 sm:pt-6"}`}
+            className={`chapter-column mx-auto w-full space-y-3 ${totalQuestions > 1 ? "pt-2" : "pt-4 sm:pt-6"}`}
           >
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-[family-name:var(--font-display)] text-xs font-bold uppercase tracking-wider text-[var(--color-brand-600)]">
@@ -712,7 +717,7 @@ export function ChapterQuizView({
 
           {/* Question Body: Sequence vs Multiple Choice */}
           {currentQuestion.type === "sequence" ? (
-            <div className="space-y-3 pt-2">
+            <div className="chapter-column mx-auto w-full space-y-3 pt-2">
               <p className="text-xs font-semibold text-[var(--color-ink-2)]">
                 {t("sequenceInstructions") ||
                   "Drag or use the arrows to arrange these steps in the correct order:"}
@@ -741,7 +746,7 @@ export function ChapterQuizView({
           ) : (
             /* Answer Choices List (Multiple Choice) */
             <fieldset
-              className="space-y-3 pt-2"
+              className="chapter-column mx-auto w-full space-y-3 pt-2"
               aria-label={t("questionOfN", {
                 current: currentIndex + 1,
                 total: totalQuestions,

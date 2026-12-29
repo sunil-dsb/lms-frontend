@@ -66,16 +66,13 @@ export function ChapterQuizFooterNav({
     <div
       className={cn(
         "fixed bottom-0 right-0 z-30 flex justify-center left-0",
-        hasSidebar &&
-          "border-t border-[var(--color-line)] bg-[var(--color-surface)]/95 backdrop-blur-sm lg:h-footbar lg:items-center lg:left-[280px]",
+        hasSidebar && "admin-course-bar",
       )}
     >
       <div
         className={cn(
-          "flex w-full max-w-doc items-center gap-3 px-4 sm:px-6",
-          hasSidebar
-            ? "pt-3 pb-[max(1rem,env(safe-area-inset-bottom,1rem))] lg:py-0"
-            : "pt-4",
+          "chapter-column flex w-full max-w-doc items-center gap-3 px-4 sm:px-6",
+          !hasSidebar && "pt-4",
         )}
         style={
           hasSidebar
