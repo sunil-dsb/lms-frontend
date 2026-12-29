@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
+  LuArrowLeft,
   LuChevronLeft,
   LuPlay,
   LuArrowRight,
@@ -261,7 +262,7 @@ export function ChapterLearnView({
       enableCopyProtection={!canBypassCopyProtection}
       enablePrintProtection={!canBypassCopyProtection}
     >
-      <div className="relative min-h-screen bg-[var(--color-bg)]">
+      <div className="course-screen relative min-h-screen bg-[var(--color-bg)]">
         <main
           className="mx-auto w-full max-w-doc space-y-5 px-3 pt-5 sm:px-6 sm:pt-6"
           style={{ paddingBottom: "120px" }}
@@ -274,7 +275,11 @@ export function ChapterLearnView({
               disabled={isAdvancing}
               className="inline-flex min-h-tap items-center gap-2 text-sm font-semibold text-[var(--color-ink-2)] hover:text-[var(--color-ink)] transition-colors active:translate-x-[-2px]"
             >
-              <LuChevronLeft className="text-lg" aria-hidden="true" />
+              {sidebarOffsetPx > 0 ? (
+                <LuArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <LuChevronLeft className="text-lg" aria-hidden="true" />
+              )}
               <span>
                 {t("backToCourseChapter", {
                   title: courseTitle,
@@ -307,7 +312,7 @@ export function ChapterLearnView({
             <p className="text-xs font-bold uppercase tracking-wider text-[var(--color-brand-700)]">
               {t("eyebrowLearn")}
             </p>
-            <h1 className="font-[family-name:var(--font-ui)] text-xl sm:text-2xl font-medium tracking-tight text-[var(--color-ink)]">
+            <h1 className="chapter-title font-[family-name:var(--font-ui)] text-xl sm:text-2xl font-medium tracking-tight text-[var(--color-ink)]">
               {chapterTitle}
             </h1>
             {chapterSubtitle ? (
@@ -319,7 +324,7 @@ export function ChapterLearnView({
 
           {/* Render chapter blocks if available */}
           {hasBlocks ? (
-            <div className="doc pt-2 pb-1 space-y-5">
+            <div className="chapter-column doc pt-2 pb-1 space-y-5">
               {hasCookMode && (
                 <div className="doc-sec-cta flex justify-end pb-1">
                   <button
@@ -357,7 +362,7 @@ export function ChapterLearnView({
             </div>
           ) : standaloneProcedure ? (
             /* When there are no custom chapter blocks, render the procedure in full */
-            <div className="pt-2">
+            <div className="chapter-column mx-auto w-full pt-2">
               <ProcedureArticleBody
                 proc={standaloneProcedure}
                 employee={employee}
@@ -366,7 +371,7 @@ export function ChapterLearnView({
                 hideQuiz={true}
                 docBar={
                   hasCookMode ? (
-                    <div className="flex items-center justify-end pb-3">
+                    <div className="chapter-cook-bar flex items-center justify-end pb-3">
                       <button
                         type="button"
                         onClick={handleOpenCookMode}
@@ -402,12 +407,13 @@ export function ChapterLearnView({
         {/* Sticky Bottom CTA Button: Continue to quiz or Advance to next chapter */}
         <div
           className={cn(
-            "fixed bottom-0 right-0 z-30 flex justify-center left-0 bg-[var(--color-surface)]/95 backdrop-blur-sm lg:h-footbar lg:items-center",
-            sidebarOffsetPx > 0 &&
-              "border-t border-[var(--color-line)] lg:left-[280px]",
+            "fixed bottom-0 right-0 z-30 flex justify-center left-0",
+            sidebarOffsetPx > 0
+              ? "admin-course-bar"
+              : "bg-[var(--color-surface)]/95 backdrop-blur-sm lg:h-footbar lg:items-center",
           )}
         >
-          <div className="w-full max-w-doc px-3 sm:px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom,1rem))] lg:py-0">
+          <div className="chapter-column w-full max-w-doc px-3 sm:px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom,1rem))] lg:py-0">
             {hasQuiz && !isCourseCompleted ? (
               <PendingNavButton
                 href={`${effectiveBasePath}?chapter=${chapterNumber}&mode=quiz`}
