@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { LuLoader, LuX } from "react-icons/lu";
 import type { Procedure } from "@/lib/types";
 import type { MockEmployee } from "@/lib/mock-training";
+import type { FutureScope } from "@/services/courses/types";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -39,6 +40,11 @@ interface AssignMainModalViewProps {
   setIsRequired: (required: boolean) => void;
   alsoAssignFutureHires?: boolean;
   setAlsoAssignFutureHires?: (value: boolean) => void;
+  /** Automatic assignment that is on now, one line per saved setting. */
+  futureSettings?: Array<{ scope: FutureScope; label: string }>;
+  onStopFuture?: (scope: FutureScope) => void;
+  futureLoadFailed?: boolean;
+  futureChangeFrom?: string | null;
   targetEmployeeCount: number;
   matchedAssignedCount?: number;
   peopleContent?: ReactNode;
@@ -89,6 +95,10 @@ export function AssignMainModalView({
   setIsRequired,
   alsoAssignFutureHires = false,
   setAlsoAssignFutureHires,
+  futureSettings = [],
+  onStopFuture,
+  futureLoadFailed = false,
+  futureChangeFrom = null,
   targetEmployeeCount,
   matchedAssignedCount = 0,
   peopleContent,
@@ -250,6 +260,33 @@ export function AssignMainModalView({
               step === 1 ? "flex min-h-0 flex-1 flex-col gap-3" : "hidden"
             }
           >
+            {futureSettings.length > 0 && (
+              <div className="space-y-2 rounded-[var(--radius-md)] border border-[var(--color-brand-600)]/20 bg-[var(--color-brand-tint)] px-4 py-3">
+                <p className="text-xs font-semibold text-[var(--color-brand-700)]">
+                  {isEs
+                    ? "Las personas nuevas reciben este curso automáticamente"
+                    : "New people get this course automatically"}
+                </p>
+                {futureSettings.map((setting) => (
+                  <div
+                    key={setting.scope}
+                    className="flex items-center justify-between gap-3"
+                  >
+                    <p className="min-w-0 break-words text-sm text-[var(--color-ink)]">
+                      {setting.label}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => onStopFuture?.(setting.scope)}
+                      className="shrink-0 cursor-pointer text-xs font-semibold text-[var(--color-brand-700)] underline"
+                    >
+                      {isEs ? "Desactivar" : "Turn off"}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {/* Assign to: Tabs [Everyone] [By station] [People] */}
             <div className="space-y-3 pt-1">
               <Label className="text-sm font-semibold text-[var(--color-ink)]">
@@ -389,6 +426,9 @@ export function AssignMainModalView({
           scope={scope}
           alsoAssignFutureHires={alsoAssignFutureHires}
           setAlsoAssignFutureHires={setAlsoAssignFutureHires}
+          futureLoadFailed={futureLoadFailed}
+          futureChangeFrom={futureChangeFrom}
+          updatedCount={matchedAssignedCount}
           isRequired={isRequired}
           setIsRequired={setIsRequired}
           showRequiredOption={!isSupervisor(me?.role)}
@@ -443,7 +483,11 @@ export function AssignMainModalView({
                   ? isEs
                     ? "Preguntas requeridas"
                     : "Questions required"
-                  : `${isEs ? "Asignar a " : "Assign to "}${targetEmployeeCount} ${isEs ? "personas" : "people"}`}
+                  : targetEmployeeCount === 0
+                    ? isEs
+                      ? "Guardar cambios"
+                      : "Save changes"
+                    : `${isEs ? "Asignar a " : "Assign to "}${targetEmployeeCount} ${isEs ? "personas" : "people"}`}
         </Button>
       </div>
     </div>

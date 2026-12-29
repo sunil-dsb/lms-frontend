@@ -12,6 +12,11 @@ interface AssignMainSettingsStepProps {
   scope: AssignScope;
   alsoAssignFutureHires: boolean;
   setAlsoAssignFutureHires?: (value: boolean) => void;
+  futureLoadFailed: boolean;
+  /** The saved setting, when saving would change it. */
+  futureChangeFrom: string | null;
+  /** People who already have the course and get the new due date. */
+  updatedCount: number;
   isRequired: boolean;
   setIsRequired: (required: boolean) => void;
   showRequiredOption: boolean;
@@ -25,6 +30,9 @@ export function AssignMainSettingsStep({
   scope,
   alsoAssignFutureHires,
   setAlsoAssignFutureHires,
+  futureLoadFailed,
+  futureChangeFrom,
+  updatedCount,
   isRequired,
   setIsRequired,
   showRequiredOption,
@@ -34,11 +42,19 @@ export function AssignMainSettingsStep({
   return (
     <div className="shrink-0 space-y-3 px-4 py-3 sm:px-6 border-t border-[var(--color-line)] bg-[var(--color-surface)]">
       {summaryStrip}
+      {scope === "station" && updatedCount > 0 && (
+        <p className="rounded-xl border border-[var(--color-line)] px-3 py-2 text-xs text-[var(--color-ink-2)]">
+          {isEs
+            ? `${updatedCount} ya lo tienen: conservan su progreso y reciben la nueva fecha límite${showRequiredOption ? " y el ajuste de obligatorio" : ""}.`
+            : `${updatedCount} already have it: they keep their progress and get the new due date${showRequiredOption ? " and required setting" : ""}.`}
+        </p>
+      )}
       {scope !== "people" ? (
         <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[var(--color-line-2)] p-3">
           <input
             type="checkbox"
             checked={alsoAssignFutureHires}
+            disabled={futureLoadFailed}
             onChange={(event) =>
               setAlsoAssignFutureHires?.(event.target.checked)
             }
@@ -55,6 +71,19 @@ export function AssignMainSettingsStep({
                 ? "Las personas nuevas que coincidan se agregarán automáticamente."
                 : "New people who match are added automatically when they join or change role."}
             </span>
+            {futureLoadFailed ? (
+              <span className="mt-1 block text-xs font-medium text-[var(--color-warn-ink)]">
+                {isEs
+                  ? "No se pudo cargar este ajuste, así que no cambiará. Cierra y vuelve a abrir para intentarlo de nuevo."
+                  : "This setting could not be loaded, so it will not change. Close and open this window to try again."}
+              </span>
+            ) : futureChangeFrom ? (
+              <span className="mt-1 block text-xs font-medium text-[var(--color-warn-ink)]">
+                {isEs
+                  ? `Ahora: ${futureChangeFrom}. Al guardar se reemplaza por lo que elegiste.`
+                  : `On now: ${futureChangeFrom}. Saving replaces it with what you picked.`}
+              </span>
+            ) : null}
           </span>
         </label>
       ) : (

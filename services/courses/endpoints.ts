@@ -12,6 +12,7 @@ export const COURSES_ENDPOINTS = {
   ARCHIVE: (id: string) => `/api/v1/courses/${id}/archive`,
   UNARCHIVE: (id: string) => `/api/v1/courses/${id}/unarchive`,
   ASSIGN: (id: string) => `/api/v1/courses/${id}/assign`,
+  FUTURE_ASSIGNMENT: (id: string) => `/api/v1/courses/${id}/future-assignment`,
   UNASSIGN: (id: string) => `/api/v1/courses/${id}/unassign`,
   ASSIGNMENTS: (id: string) => `/api/v1/courses/${id}/assignments`,
   ASSIGNMENT_READINESS: (id: string) =>

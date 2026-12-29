@@ -10,6 +10,8 @@ import type {
   EmployeeTrainingCourseDetail,
   EmployeeTrainingResponse,
   CourseAssignmentRow,
+  FutureAssignment,
+  FutureScope,
 } from "./types";
 
 function authHeaders(
@@ -290,6 +292,29 @@ export async function assignCourseApi(
   }>(COURSES_ENDPOINTS.ASSIGN(courseId), payload);
 
   return data.data;
+}
+
+/** GET /api/v1/courses/:id/future-assignment — Who gets the course automatically */
+export async function fetchFutureAssignments(
+  courseId: string,
+): Promise<FutureAssignment[]> {
+  const { data } = await http.get<{
+    data: { settings: FutureAssignment[] };
+  }>(COURSES_ENDPOINTS.FUTURE_ASSIGNMENT(courseId));
+  return data.data.settings;
+}
+
+/**
+ * DELETE /api/v1/courses/:id/future-assignment/:scope — Stops assigning the
+ * course automatically. People who already have it keep it.
+ */
+export async function stopFutureAssignment(
+  courseId: string,
+  scope: FutureScope,
+): Promise<void> {
+  await http.delete(
+    `${COURSES_ENDPOINTS.FUTURE_ASSIGNMENT(courseId)}/${scope}`,
+  );
 }
 
 /**

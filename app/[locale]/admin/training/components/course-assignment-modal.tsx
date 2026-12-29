@@ -8,9 +8,18 @@ import { Modal } from "@/components/ui/modal";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { getQuizById, isQuizQuestionAuthored } from "@/lib/api";
 import type { MockEmployee } from "@/lib/mock-training";
-import type { CourseAssignmentRow } from "@/services/courses/types";
+import type {
+  CourseAssignmentRow,
+  FutureAssignment,
+  FutureScope,
+} from "@/services/courses/types";
 import { getChapterDefinitions } from "@/lib/course-chapters-data";
-import { fetchCourseById } from "@/services/courses/api";
+import {
+  fetchCourseById,
+  fetchFutureAssignments,
+  stopFutureAssignment,
+} from "@/services/courses/api";
+import { toast } from "@/components/ui/toast";
 import type { BackendCourse } from "@/services/courses/types";
 import { fetchStations } from "@/services/stations/api";
 import { fetchLocations } from "@/services/locations/api";
@@ -30,6 +39,10 @@ import {
   type AssignScope,
 } from "./assign-main-modal-view";
 import { AssignPeopleTabContent } from "./assign-people-tab-content";
+import {
+  describeFutureAssignment,
+  isSameFutureAssignment,
+} from "./future-assignment";
 
 interface CourseAssignmentModalProps {
   open: boolean;
@@ -42,6 +55,26 @@ interface CourseAssignmentModalProps {
 
 function defaultDueDate(): string {
   return "7";
+}
+
+/** The choices of one tab. Kept so each tab shows its own saved setting. */
+interface AssignChoices {
+  stations: Set<string>;
+  jobs: Set<string>;
+  locations: Set<string>;
+  isRequired: boolean;
+  dueAt: string;
+}
+
+type ChoicesKey = FutureScope | "people";
+
+function futureScopeOf(
+  scope: AssignScope,
+  roleFilter: "all" | "supervisors",
+): FutureScope | null {
+  if (scope === "people") return null;
+  if (scope === "station") return "role_station";
+  return roleFilter === "supervisors" ? "supervisors_only" : "everyone";
 }
 
 export function CourseAssignmentModal({
@@ -109,8 +142,20 @@ export function CourseAssignmentModal({
   // Due date & submission
   const [dueAt, setDueAt] = React.useState<string>(defaultDueDate());
   const [isRequired, setIsRequired] = React.useState(false);
-  const [alsoAssignFutureHires, setAlsoAssignFutureHires] =
-    React.useState(false);
+  // What is saved now. Null when it could not be loaded.
+  const [futureSettings, setFutureSettings] = React.useState<
+    FutureAssignment[] | null
+  >([]);
+  // Boxes ticked or unticked in this window; other tabs show what is saved.
+  const [futureTicks, setFutureTicks] = React.useState<
+    Partial<Record<FutureScope, boolean>>
+  >({});
+  const [confirmStopFuture, setConfirmStopFuture] =
+    React.useState<FutureScope | null>(null);
+  const [isStoppingFuture, setIsStoppingFuture] = React.useState(false);
+  const savedChoices = React.useRef<Partial<Record<ChoicesKey, AssignChoices>>>(
+    {},
+  );
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [unassigningEmployeeId, setUnassigningEmployeeId] = React.useState<
     string | null
@@ -124,6 +169,13 @@ export function CourseAssignmentModal({
     employeeId: string;
     name: string;
   } | null>(null);
+
+  const futureScope = futureScopeOf(scope, everyoneRoleFilter);
+  const savedFuture =
+    futureSettings?.find((setting) => setting.scope === futureScope) ?? null;
+  const alsoAssignFutureHires = futureScope
+    ? (futureTicks[futureScope] ?? savedFuture !== null)
+    : false;
 
   // Available unique stations from backend stations API and active employees
   const availableStations = React.useMemo(() => {
@@ -156,66 +208,124 @@ export function CourseAssignmentModal({
       fetchStations().catch(() => ({ stations: [] })),
       fetchLocations().catch(() => ({ locations: [] })),
       fetchJobs().catch(() => ({ jobs: [] })),
+      fetchFutureAssignments(course.id).catch(() => null),
     ])
-      .then(([empRes, assignRes, detailRes, stationsRes, locRes, jobsRes]) => {
-        if (!isMounted) return;
-        if (empRes.success) {
-          setEmployees(empRes.data);
-        }
-        if (assignRes.success) {
-          setExistingAssignments(assignRes.data);
-        }
-        if (detailRes) {
-          setCourseDetail(detailRes);
-          if (detailRes.locationIds && Array.isArray(detailRes.locationIds)) {
-            setSelectedLocations(new Set(detailRes.locationIds));
+      .then(
+        ([
+          empRes,
+          assignRes,
+          detailRes,
+          stationsRes,
+          locRes,
+          jobsRes,
+          settings,
+        ]) => {
+          if (!isMounted) return;
+          if (empRes.success) {
+            setEmployees(empRes.data);
           }
-          if (detailRes.jobIds && Array.isArray(detailRes.jobIds)) {
-            setSelectedJobs(new Set(detailRes.jobIds));
+          if (assignRes.success) {
+            setExistingAssignments(assignRes.data);
           }
-        }
-
-        const rawStations = stationsRes?.stations || [];
-        setStationList(rawStations);
-        const realStations = rawStations
-          .map((s) => s.name.trim())
-          .filter(Boolean);
-        setDbStations(realStations);
-
-        const rawLocs = locRes?.locations || [];
-        setLocationsList(rawLocs);
-        setJobsList(jobsRes?.jobs || []);
-
-        // If there is only 1 location, select it by default
-        if (rawLocs.length === 1) {
-          setSelectedLocations(new Set([rawLocs[0].id]));
-        } else if (
-          detailRes?.locationIds &&
-          Array.isArray(detailRes.locationIds) &&
-          detailRes.locationIds.length > 0
-        ) {
-          setSelectedLocations(new Set(detailRes.locationIds));
-        }
-
-        // When the course already has assignments, pre-select the stations
-        // that currently have assigned employees; otherwise pre-select all.
-        const assignedIds = new Set(
-          assignRes.success ? assignRes.data.map((a) => a.employeeId) : [],
-        );
-        const initialStations = new Set<string>();
-        const empList = empRes.success ? empRes.data : [];
-        for (const st of realStations) {
-          if (assignedIds.size > 0) {
-            const emps = empList.filter(
-              (e) => e.station === st || e.stations?.includes(st),
-            );
-            if (emps.some((e) => assignedIds.has(e.id))) {
-              initialStations.add(st);
+          if (detailRes) {
+            setCourseDetail(detailRes);
+            if (detailRes.locationIds && Array.isArray(detailRes.locationIds)) {
+              setSelectedLocations(new Set(detailRes.locationIds));
+            }
+            if (detailRes.jobIds && Array.isArray(detailRes.jobIds)) {
+              setSelectedJobs(new Set(detailRes.jobIds));
             }
           }
-        }
-        setSelectedStations(initialStations);
-      })
+
+          const rawStations = stationsRes?.stations || [];
+          setStationList(rawStations);
+          const realStations = rawStations
+            .map((s) => s.name.trim())
+            .filter(Boolean);
+          setDbStations(realStations);
+
+          const rawLocs = locRes?.locations || [];
+          setLocationsList(rawLocs);
+          setJobsList(jobsRes?.jobs || []);
+
+          // If there is only 1 location, select it by default
+          if (rawLocs.length === 1) {
+            setSelectedLocations(new Set([rawLocs[0].id]));
+          } else if (
+            detailRes?.locationIds &&
+            Array.isArray(detailRes.locationIds) &&
+            detailRes.locationIds.length > 0
+          ) {
+            setSelectedLocations(new Set(detailRes.locationIds));
+          }
+
+          // When the course already has assignments, pre-select the stations
+          // that currently have assigned employees; otherwise pre-select all.
+          const assignedIds = new Set(
+            assignRes.success ? assignRes.data.map((a) => a.employeeId) : [],
+          );
+          const initialStations = new Set<string>();
+          const empList = empRes.success ? empRes.data : [];
+          for (const st of realStations) {
+            if (assignedIds.size > 0) {
+              const emps = empList.filter(
+                (e) => e.station === st || e.stations?.includes(st),
+              );
+              if (emps.some((e) => assignedIds.has(e.id))) {
+                initialStations.add(st);
+              }
+            }
+          }
+          setSelectedStations(initialStations);
+
+          // The save applies one "required" value to everyone it matches, so
+          // start from what the people who have the course already have.
+          const assignedRows = assignRes.success ? assignRes.data : [];
+          const allRequired =
+            assignedRows.length > 0 && assignedRows.every((a) => a.isRequired);
+          setIsRequired(allRequired);
+
+          setFutureSettings(settings);
+          if (settings && settings.length > 0) {
+            const base: AssignChoices = {
+              stations: initialStations,
+              jobs: new Set(),
+              locations: new Set(rawLocs.length === 1 ? [rawLocs[0].id] : []),
+              isRequired: allRequired,
+              dueAt: defaultDueDate(),
+            };
+            const choices: Partial<Record<ChoicesKey, AssignChoices>> = {
+              everyone: base,
+              supervisors_only: base,
+              role_station: base,
+              people: base,
+            };
+            for (const setting of settings) {
+              choices[setting.scope] = {
+                stations: new Set(
+                  rawStations
+                    .filter((s) => setting.stationIds.includes(s.id))
+                    .map((s) => s.name.trim()),
+                ),
+                jobs: new Set(setting.jobIds),
+                locations: new Set(setting.locationIds),
+                isRequired: setting.isRequired,
+                dueAt: String(setting.daysToComplete),
+              };
+            }
+            savedChoices.current = choices;
+
+            // Open on what is already set up.
+            const first =
+              settings.find((s) => s.scope === "everyone") ?? settings[0];
+            setScope(first.scope === "role_station" ? "station" : "everyone");
+            setEveryoneRoleFilter(
+              first.scope === "supervisors_only" ? "supervisors" : "all",
+            );
+            applyChoices(choices[first.scope]);
+          }
+        },
+      )
       .finally(() => {
         if (isMounted) {
           setIsLoadingData(false);
@@ -233,7 +343,10 @@ export function CourseAssignmentModal({
     setStationFilter("all");
     setDueAt(defaultDueDate());
     setIsRequired(false);
-    setAlsoAssignFutureHires(false);
+    setFutureSettings([]);
+    setFutureTicks({});
+    setConfirmStopFuture(null);
+    savedChoices.current = {};
     setCourseDetail(null);
     setDbStations([]);
     setIsSubmitting(false);
@@ -275,6 +388,30 @@ export function CourseAssignmentModal({
     assignedEmployeeIds,
     selectedPeopleIds,
   ]);
+
+  function applyChoices(choices: AssignChoices | undefined): void {
+    if (!choices) return;
+    setSelectedStations(choices.stations);
+    setSelectedJobs(choices.jobs);
+    setSelectedLocations(choices.locations);
+    setIsRequired(choices.isRequired);
+    setDueAt(choices.dueAt);
+  }
+
+  // Each tab has its own saved setting, so swap the choices along with it.
+  // Without any saved setting the tabs share their choices.
+  function switchChoices(next: ChoicesKey): void {
+    const current: ChoicesKey = futureScope ?? "people";
+    if (next === current || !savedChoices.current[next]) return;
+    savedChoices.current[current] = {
+      stations: selectedStations,
+      jobs: selectedJobs,
+      locations: selectedLocations,
+      isRequired,
+      dueAt,
+    };
+    applyChoices(savedChoices.current[next]);
+  }
 
   function toggleLocation(id: string): void {
     skipInitialScopeRequest.current = false;
@@ -603,6 +740,79 @@ export function CourseAssignmentModal({
   const isEs = locale === "es";
   if (!open || !course) return null;
 
+  const selectedStationIdList = stationList
+    .filter(
+      (s) =>
+        selectedStations.has(s.name) ||
+        selectedStations.has(s.name.trim()) ||
+        selectedStations.has(s.id),
+    )
+    .map((s) => s.id);
+  // Someone who cannot pick locations must not widen a saved setting.
+  const sendsLocations =
+    selectedLocations.size > 0 &&
+    ((scope === "station" &&
+      (selectedStations.size > 0 || selectedJobs.size > 0)) ||
+      (scope === "everyone" &&
+        (showLocationFilter || Boolean(savedFuture?.locationIds.length))));
+
+  const describeFuture = (setting: FutureAssignment): string =>
+    describeFutureAssignment(setting, {
+      stations: stationList,
+      jobs: jobsList,
+      locations: locationsList,
+      isEs,
+    });
+  const futureWillChange =
+    savedFuture !== null &&
+    alsoAssignFutureHires &&
+    !isSameFutureAssignment(savedFuture, {
+      scope: savedFuture.scope,
+      locationIds: sendsLocations ? Array.from(selectedLocations) : [],
+      jobIds: scope === "station" ? Array.from(selectedJobs) : [],
+      stationIds: scope === "station" ? selectedStationIdList : [],
+      isRequired,
+      daysToComplete: Number(dueAt),
+    });
+
+  function handleFutureTick(checked: boolean): void {
+    if (!futureScope) return;
+    // Turning off something that is saved takes effect right away, so ask.
+    if (!checked && savedFuture) {
+      setConfirmStopFuture(futureScope);
+      return;
+    }
+    setFutureTicks((prev) => ({ ...prev, [futureScope]: checked }));
+  }
+
+  async function handleStopFuture(): Promise<void> {
+    if (!course || !confirmStopFuture || isStoppingFuture) return;
+    const stopped = confirmStopFuture;
+    setIsStoppingFuture(true);
+    try {
+      await stopFutureAssignment(course.id, stopped);
+      setFutureSettings(
+        (prev) => prev?.filter((setting) => setting.scope !== stopped) ?? null,
+      );
+      setFutureTicks((prev) => ({ ...prev, [stopped]: false }));
+      toast.success(
+        isEs
+          ? "La asignación automática está desactivada."
+          : "Automatic assignment is off.",
+      );
+      setConfirmStopFuture(null);
+    } catch (err) {
+      console.error("Failed to stop automatic assignment:", err);
+      toast.error(
+        isEs
+          ? "No se pudo desactivar. Inténtalo de nuevo."
+          : "Could not turn it off. Please try again.",
+      );
+    } finally {
+      setIsStoppingFuture(false);
+    }
+  }
+
   function toggleStation(st: string): void {
     skipInitialScopeRequest.current = false;
     setSelectedStations((prev) => {
@@ -638,11 +848,13 @@ export function CourseAssignmentModal({
 
   function handleScopeChange(nextScope: AssignScope): void {
     skipInitialScopeRequest.current = false;
+    switchChoices(futureScopeOf(nextScope, everyoneRoleFilter) ?? "people");
     setScope(nextScope);
   }
 
   function handleEveryoneRoleFilterChange(filter: "all" | "supervisors"): void {
     skipInitialScopeRequest.current = false;
+    switchChoices(futureScopeOf(scope, filter) ?? "people");
     setEveryoneRoleFilter(filter);
   }
 
@@ -682,23 +894,12 @@ export function CourseAssignmentModal({
 
     const selectedStationIds =
       scope === "station" && selectedStations.size > 0
-        ? stationList
-            .filter(
-              (s) =>
-                selectedStations.has(s.name) ||
-                selectedStations.has(s.name.trim()) ||
-                selectedStations.has(s.id),
-            )
-            .map((s) => s.id)
+        ? selectedStationIdList
         : undefined;
 
-    const selectedLocationIds =
-      selectedLocations.size > 0 &&
-      ((scope === "station" &&
-        (selectedStations.size > 0 || selectedJobs.size > 0)) ||
-        (scope === "everyone" && showLocationFilter))
-        ? Array.from(selectedLocations)
-        : undefined;
+    const selectedLocationIds = sendsLocations
+      ? Array.from(selectedLocations)
+      : undefined;
 
     const selectedJobIds =
       scope === "station" && selectedJobs.size > 0
@@ -710,7 +911,6 @@ export function CourseAssignmentModal({
       (!selectedStationIds || selectedStationIds.length === 0) &&
       (!selectedLocationIds || selectedLocationIds.length === 0) &&
       (!selectedJobIds || selectedJobIds.length === 0) &&
-      !(scope === "station" && assignedEmployeeIds.size > 0) &&
       !alsoAssignFutureHires
     ) {
       return;
@@ -745,14 +945,7 @@ export function CourseAssignmentModal({
         scope,
         isRequired,
         alsoAssignFutureHires: scope !== "people" && alsoAssignFutureHires,
-        futureScope:
-          scope === "everyone"
-            ? everyoneRoleFilter === "supervisors"
-              ? "supervisors_only"
-              : "everyone"
-            : scope === "station"
-              ? "role_station"
-              : undefined,
+        futureScope: futureScope ?? undefined,
         mode:
           scope === "station" && assignedEmployeeIds.size > 0
             ? "replace"
@@ -840,7 +1033,18 @@ export function CourseAssignmentModal({
             isRequired={isRequired}
             setIsRequired={setIsRequired}
             alsoAssignFutureHires={alsoAssignFutureHires}
-            setAlsoAssignFutureHires={setAlsoAssignFutureHires}
+            setAlsoAssignFutureHires={handleFutureTick}
+            futureSettings={(futureSettings ?? []).map((setting) => ({
+              scope: setting.scope,
+              label: describeFuture(setting),
+            }))}
+            onStopFuture={setConfirmStopFuture}
+            futureLoadFailed={futureSettings === null}
+            futureChangeFrom={
+              futureWillChange && savedFuture
+                ? describeFuture(savedFuture)
+                : null
+            }
             targetEmployeeCount={mainScopeEmployeeIds.length}
             matchedAssignedCount={
               scopeEmployees.filter((person) =>
@@ -883,8 +1087,7 @@ export function CourseAssignmentModal({
                 ? selectedPeopleIds.size > 0
                 : mainScopeEmployeeIds.length > 0) ||
                 (scope === "station" &&
-                  (selectedStations.size > 0 ||
-                    assignedEmployeeIds.size > 0)) ||
+                  (selectedStations.size > 0 || selectedJobs.size > 0)) ||
                 (scope !== "people" && alsoAssignFutureHires)) &&
               Number.isInteger(Number(dueAt)) &&
               Number(dueAt) >= 1 &&
@@ -955,6 +1158,25 @@ export function CourseAssignmentModal({
       />
 
       <ConfirmModal
+        open={confirmStopFuture !== null}
+        title={
+          isEs
+            ? "¿Dejar de asignar automáticamente?"
+            : "Stop assigning automatically?"
+        }
+        description={
+          isEs
+            ? "Las personas nuevas ya no recibirán este curso. Quienes ya lo tienen lo conservan, con su progreso."
+            : "New people will no longer get this course. People who already have it keep it, with their progress."
+        }
+        confirmLabel={isEs ? "Desactivar" : "Turn off"}
+        cancelLabel={isEs ? "Cancelar" : "Cancel"}
+        isLoading={isStoppingFuture}
+        onConfirm={handleStopFuture}
+        onClose={() => setConfirmStopFuture(null)}
+      />
+
+      <ConfirmModal
         open={confirmStationMismatch}
         size="md"
         title={isEs ? "Aviso de estación requerida" : "Station Access Warning"}
@@ -970,13 +1192,7 @@ export function CourseAssignmentModal({
         isLoading={isSubmitting}
         onConfirm={async () => {
           setConfirmStationMismatch(false);
-          const targetIds: string[] =
-            scope === "everyone"
-              ? employees.map((e) => e.id)
-              : scope === "station"
-                ? mainScopeEmployeeIds
-                : Array.from(selectedPeopleIds);
-          await executeAssignment(targetIds);
+          await executeAssignment(mainScopeEmployeeIds);
         }}
         onClose={() => setConfirmStationMismatch(false)}
       >

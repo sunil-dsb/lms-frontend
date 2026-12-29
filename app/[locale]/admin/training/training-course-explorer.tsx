@@ -283,9 +283,14 @@ export function TrainingCourseExplorer({
           ? assigningCourse.titleEs || assigningCourse.titleEn
           : assigningCourse.titleEn || assigningCourse.titleEs) ||
         assigningCourse.slug;
-      const message = isEs
-        ? `Se asignó correctamente a ${count} ${count === 1 ? "empleado" : "empleados"} a "${courseTitle}".`
-        : `Successfully assigned ${count} ${count === 1 ? "employee" : "employees"} to "${courseTitle}".`;
+      const message =
+        count === 0
+          ? isEs
+            ? `Se guardaron los cambios de asignación de "${courseTitle}".`
+            : `Saved the assignment changes for "${courseTitle}".`
+          : isEs
+            ? `Se asignó correctamente a ${count} ${count === 1 ? "empleado" : "empleados"} a "${courseTitle}".`
+            : `Successfully assigned ${count} ${count === 1 ? "employee" : "employees"} to "${courseTitle}".`;
       setSuccessToast(message);
     }
   }

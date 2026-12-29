@@ -307,7 +307,7 @@ export function AdminShell({
 
         <main
           className={cn(
-            "min-w-0 max-w-full flex-1 px-3 sm:px-6 lg:px-10 pb-12 pt-6 lg:pb-12 lg:pt-8 overflow-x-hidden",
+            "min-w-0 max-w-full flex-1 px-3 sm:px-6 lg:px-10 pb-12 pt-6 lg:pb-12 lg:pt-8 overflow-x-clip",
             isProcedureDetailPage && "bg-[var(--color-bg)]",
           )}
         >
@@ -315,7 +315,7 @@ export function AdminShell({
               than on every render. */}
           <div
             key={locale}
-            className="content-in pt-10 lg:pt-0 max-w-full overflow-x-hidden"
+            className="content-in pt-10 lg:pt-0 max-w-full overflow-x-clip"
           >
             {children}
           </div>

@@ -220,6 +220,18 @@ export interface PaginatedCoursesResponse {
  *  a specific training course, with derived per-person progress. Chapter
  *  counts come from the course itself; `currentChapterNumber` from the row's
  *  current chapter pointer. */
+export type FutureScope = "everyone" | "supervisors_only" | "role_station";
+
+/** Who gets a course automatically from now on. One entry per scope. */
+export interface FutureAssignment {
+  scope: FutureScope;
+  locationIds: string[];
+  jobIds: string[];
+  stationIds: string[];
+  isRequired: boolean;
+  daysToComplete: number;
+}
+
 export interface CourseAssignmentRow {
   id: string;
   courseId: string;
